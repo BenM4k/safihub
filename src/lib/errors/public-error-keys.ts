@@ -24,7 +24,7 @@ export type PublicErrorTranslationKey =
   (typeof PUBLIC_ERROR_CODE_TO_KEY)[PublicErrorCode];
 
 export function isPublicErrorCode(value: string): value is PublicErrorCode {
-  return value in PUBLIC_ERROR_CODE_TO_KEY;
+  return Object.prototype.hasOwnProperty.call(PUBLIC_ERROR_CODE_TO_KEY, value);
 }
 
 /**

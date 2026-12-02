@@ -70,6 +70,18 @@ describe("Public Phase 1 Shared Foundation", () => {
       expect(frTime).toContain("00:30");
       expect(enDate).toContain("16");
       expect(swDateTime).toContain("16");
+      expect(formatBukavuDate(utcDate, "en", { dateStyle: "medium" })).toContain(
+        "16"
+      );
+      expect(formatBukavuTime(utcDate, "fr", { timeStyle: "short" })).toContain(
+        "00:30"
+      );
+      expect(
+        formatBukavuDateTime(utcDate, "en", {
+          dateStyle: "short",
+          timeStyle: "short",
+        })
+      ).toContain("16");
       expect(formatBukavuDate(null, "fr")).toBe("—");
       expect(formatBukavuDate("not-a-date", "en")).toBe("—");
     });
@@ -109,6 +121,12 @@ describe("Public Phase 1 Shared Foundation", () => {
       expect(
         resolvePublicErrorKey("DrizzleQueryError: invalid input syntax for uuid")
       ).toBe("generic");
+      expect(resolvePublicErrorKey("toString")).toBe("generic");
+      expect(resolvePublicErrorKey("__proto__")).toBe("generic");
+      expect(resolvePublicErrorKey("constructor")).toBe("generic");
+      expect(resolvePublicErrorKey("valueOf", "networkError")).toBe(
+        "networkError"
+      );
       expect(resolvePublicErrorKey(null)).toBe("generic");
     });
 

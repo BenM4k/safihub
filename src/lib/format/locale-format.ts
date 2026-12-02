@@ -32,13 +32,21 @@ export function formatBukavuDate(
   const date = toValidDate(value);
   if (!date) return "—";
 
-  return new Intl.DateTimeFormat(resolveIntlLocale(locale), {
-    timeZone: BUKAVU_TIMEZONE,
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    ...options,
-  }).format(date);
+  const hasStyle = Boolean(options?.dateStyle || options?.timeStyle);
+  const resolvedOptions: Intl.DateTimeFormatOptions = hasStyle
+    ? { timeZone: BUKAVU_TIMEZONE, ...options }
+    : {
+        timeZone: BUKAVU_TIMEZONE,
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        ...options,
+      };
+
+  return new Intl.DateTimeFormat(
+    resolveIntlLocale(locale),
+    resolvedOptions
+  ).format(date);
 }
 
 /**
@@ -52,12 +60,20 @@ export function formatBukavuTime(
   const date = toValidDate(value);
   if (!date) return "—";
 
-  return new Intl.DateTimeFormat(resolveIntlLocale(locale), {
-    timeZone: BUKAVU_TIMEZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-    ...options,
-  }).format(date);
+  const hasStyle = Boolean(options?.dateStyle || options?.timeStyle);
+  const resolvedOptions: Intl.DateTimeFormatOptions = hasStyle
+    ? { timeZone: BUKAVU_TIMEZONE, ...options }
+    : {
+        timeZone: BUKAVU_TIMEZONE,
+        hour: "2-digit",
+        minute: "2-digit",
+        ...options,
+      };
+
+  return new Intl.DateTimeFormat(
+    resolveIntlLocale(locale),
+    resolvedOptions
+  ).format(date);
 }
 
 /**
@@ -71,15 +87,23 @@ export function formatBukavuDateTime(
   const date = toValidDate(value);
   if (!date) return "—";
 
-  return new Intl.DateTimeFormat(resolveIntlLocale(locale), {
-    timeZone: BUKAVU_TIMEZONE,
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    ...options,
-  }).format(date);
+  const hasStyle = Boolean(options?.dateStyle || options?.timeStyle);
+  const resolvedOptions: Intl.DateTimeFormatOptions = hasStyle
+    ? { timeZone: BUKAVU_TIMEZONE, ...options }
+    : {
+        timeZone: BUKAVU_TIMEZONE,
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        ...options,
+      };
+
+  return new Intl.DateTimeFormat(
+    resolveIntlLocale(locale),
+    resolvedOptions
+  ).format(date);
 }
 
 /**
