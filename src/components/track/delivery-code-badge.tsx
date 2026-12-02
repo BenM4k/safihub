@@ -11,20 +11,20 @@ export function DeliveryCodeBadge({ code }: DeliveryCodeBadgeProps) {
   if (!code) return null;
 
   return (
-    <div className="bg-gradient-to-br from-emerald-500 to-teal-700 text-white rounded-3xl p-6 sm:p-7 shadow-lg relative overflow-hidden">
+    <div className="bg-gradient-to-br from-success to-success/85 text-success-foreground rounded-3xl p-6 sm:p-7 shadow-lg relative overflow-hidden">
       <div className="relative z-10 space-y-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="size-5 text-emerald-200" />
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-100">
+          <ShieldCheck className="size-5 opacity-90" />
+          <span className="text-xs font-bold uppercase tracking-wider opacity-90">
             {t("codeLabel")}
           </span>
         </div>
 
-        <div className="text-4xl sm:text-5xl font-black tracking-widest text-white py-1">
+        <div className="text-4xl sm:text-5xl font-black tracking-widest tabular-nums text-success-foreground py-1">
           {code}
         </div>
 
-        <p className="text-xs sm:text-sm text-emerald-100 leading-relaxed max-w-lg">
+        <p className="text-xs sm:text-sm opacity-90 leading-relaxed max-w-lg">
           {t("codeExplanation")}
         </p>
       </div>

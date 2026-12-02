@@ -365,6 +365,17 @@ export function rateLimitCoverageRequest(
 }
 
 /**
+ * Aggregate IP rate limit for guest tracking-link mutations:
+ * max 40 per 10 minutes per IP (accommodates shared NAT/proxy traffic while blocking token spraying).
+ */
+export function rateLimitTrackingMutationByIp(
+  ip: string
+): Promise<RateLimitResult> {
+  const safeIp = ip.trim() || "unknown";
+  return recordRateLimitHit(`track_mut_ip:${safeIp}`, 40, 10 * 60);
+}
+
+/**
  * Rate limit guest tracking-link mutations (approve/decline/confirm slot): max 10 per 10 minutes per IP + token.
  */
 export function rateLimitTrackingMutation(

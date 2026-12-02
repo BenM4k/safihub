@@ -7,7 +7,6 @@ import { getTranslations } from "next-intl/server";
 import { SessionNavbar } from "@/components/home/header/session-navbar";
 import { Footer } from "@/components/home/footer/footer";
 import { getPublicTrackingOrder } from "@/services/order";
-import { getOrderPhotosWithSignedUrlsService } from "@/services/storage";
 import { OrderHeader } from "@/components/orders/detail/order-header";
 import { OrderItemsCard } from "@/components/orders/detail/order-items-card";
 import { OrderStatusTimeline } from "@/components/orders/detail/order-status-timeline";
@@ -15,19 +14,24 @@ import { PriceAdjustmentCard } from "@/components/orders/detail/price-adjustment
 import { DeliverySlotConfirmationCard } from "@/components/orders/detail/delivery-slot-confirmation-card";
 import { OrderDetailSkeleton } from "@/components/orders/detail/order-detail-skeleton";
 import { DeliveryCodeBadge } from "@/components/track/delivery-code-badge";
-import { OrderPhotosGallery } from "@/components/photos/order-photos-gallery";
+import {
+  OrderPhotosSkeleton,
+  OrderPhotosStream,
+} from "@/components/photos/order-photos-stream";
 import { constructMetadata } from "@/lib/seo";
 
 interface TrackOrderPageProps {
   params: Promise<{ token: string }>;
 }
 
-export const metadata: Metadata = constructMetadata({
-  title: "Suivi de votre Commande",
-  description:
-    "Suivez en direct l'avancement du traitement et de la livraison de votre commande de pressing à Bukavu.",
-  noIndex: true,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("track");
+  return constructMetadata({
+    title: t("title"),
+    description: t("searchSubtitle"),
+    noIndex: true,
+  });
+}
 
 async function TrackOrderContent({ params }: TrackOrderPageProps) {
   const [{ token }, t] = await Promise.all([params, getTranslations("track")]);
@@ -39,20 +43,14 @@ async function TrackOrderContent({ params }: TrackOrderPageProps) {
 
   const { order, items, events } = res.value;
 
-  const photosRes = await getOrderPhotosWithSignedUrlsService({
-    orderId: order.id,
-    guestToken: token,
-  });
-  const photos = photosRes.ok ? photosRes.value : [];
-
   return (
-    <div className="max-w-5xl mx-auto w-full flex-1 flex flex-col space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="max-w-5xl mx-auto w-full flex-1 flex flex-col space-y-6 animate-enter">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
         <Link
           href="/track"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition"
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
           <span>{t("otherLookup")}</span>
         </Link>
         <span className="text-xs text-muted-foreground font-medium">
@@ -92,7 +90,9 @@ async function TrackOrderContent({ params }: TrackOrderPageProps) {
             totalDue={order.totalDue}
           />
 
-          <OrderPhotosGallery photos={photos} />
+          <Suspense fallback={<OrderPhotosSkeleton />}>
+            <OrderPhotosStream orderId={order.id} guestToken={token} />
+          </Suspense>
         </div>
 
         <div className="md:col-span-1">

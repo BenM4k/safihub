@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { AlertCircle, Check, X, Loader2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { AlertCircle, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import {
   approvePriceAdjustmentAction,
   declinePriceAdjustmentAction,
 } from "@/actions/customer-order.actions";
+import { formatInteger } from "@/lib/format/locale-format";
+import { pickLocalizedName } from "@/lib/catalog-name";
 import type { OrderItemRecord } from "@/dal";
 
 interface PriceAdjustmentCardProps {
@@ -28,6 +32,8 @@ export function PriceAdjustmentCard({
   trackingToken,
 }: PriceAdjustmentCardProps) {
   const t = useTranslations("orders");
+  const tErrors = useTranslations("errors");
+  const locale = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,12 +43,16 @@ export function PriceAdjustmentCard({
     setLoading(true);
     setError(null);
     try {
-      const res = await approvePriceAdjustmentAction(orderId, method, trackingToken);
+      const res = await approvePriceAdjustmentAction(
+        orderId,
+        method,
+        trackingToken
+      );
       if (!res.success) {
-        setError(res.error || "Impossible de valider l'ajustement.");
+        setError(res.error || t("approveAdjustmentError"));
       }
     } catch {
-      setError("Erreur réseau inattendue.");
+      setError(tErrors("networkError"));
     } finally {
       setLoading(false);
     }
@@ -55,14 +65,14 @@ export function PriceAdjustmentCard({
       const res = await declinePriceAdjustmentAction(
         orderId,
         method,
-        "Ajustement refusé par le client",
+        undefined,
         trackingToken
       );
       if (!res.success) {
-        setError(res.error || "Impossible de refuser l'ajustement.");
+        setError(res.error || t("declineAdjustmentError"));
       }
     } catch {
-      setError("Erreur réseau inattendue.");
+      setError(tErrors("networkError"));
     } finally {
       setLoading(false);
     }
@@ -72,52 +82,78 @@ export function PriceAdjustmentCard({
     (it) =>
       it.isFlagged ||
       it.status === "returned" ||
-      (it.receivedQuantity !== null && it.receivedQuantity !== it.declaredQuantity)
+      (it.receivedQuantity !== null &&
+        it.receivedQuantity !== it.declaredQuantity)
   );
 
   return (
-    <div className="bg-orange-500/10 rounded-3xl border border-orange-500/20 p-5 sm:p-6 text-orange-700 dark:text-orange-300 space-y-4">
+    <div className="bg-warning/10 rounded-3xl border border-warning/30 p-5 sm:p-6 space-y-4">
       <div className="flex items-start gap-3">
-        <AlertCircle className="size-5 text-orange-600 dark:text-orange-400 shrink-0 mt-0.5" />
+        <AlertCircle
+          className="size-5 text-warning shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
         <div className="text-xs sm:text-sm space-y-1">
-          <p className="font-bold text-orange-700 dark:text-orange-300">{t("priceAdjustmentTitle")}</p>
-          <p className="text-orange-600/90 dark:text-orange-400/90 leading-relaxed">
-            {t("priceAdjustmentDesc", { amount: totalDue.toLocaleString() })}
+          <p className="font-bold text-heading">{t("priceAdjustmentTitle")}</p>
+          <p className="text-muted-foreground leading-relaxed">
+            {t("priceAdjustmentDesc", {
+              amount: formatInteger(totalDue, locale),
+            })}
           </p>
         </div>
       </div>
 
       {discrepancies.length > 0 && (
-        <div className="p-3 bg-card rounded-2xl border border-border space-y-1.5 text-xs">
-          <span className="font-bold text-heading block">Détails constatés à l&apos;atelier :</span>
-          {discrepancies.map((it) => (
-            <div key={it.id} className="flex justify-between text-muted-foreground">
-              <span>{it.itemNameFr || "Article"} :</span>
-              <span className="font-medium text-foreground">
-                {it.status === "returned"
-                  ? "Non accepté (sera retourné)"
-                  : `Quantité : ${it.receivedQuantity} reçu(s) (déclaré: ${it.declaredQuantity})`}
-              </span>
-            </div>
-          ))}
+        <div className="p-3.5 bg-card rounded-2xl border border-border space-y-1.5 text-xs">
+          <span className="font-bold text-heading block">
+            {t("discrepanciesTitle")}
+          </span>
+          {discrepancies.map((it) => {
+            const label =
+              pickLocalizedName(
+                { nameFr: it.itemNameFr, nameSw: it.itemNameSw },
+                locale
+              ) || t("itemFallback");
+            return (
+              <div
+                key={it.id}
+                className="flex justify-between gap-2 text-muted-foreground"
+              >
+                <span>{label} :</span>
+                <span className="font-medium text-foreground text-right">
+                  {it.status === "returned"
+                    ? t("discrepancyReturned")
+                    : t("discrepancyQuantity", {
+                        received: it.receivedQuantity ?? it.declaredQuantity,
+                        declared: it.declaredQuantity,
+                      })}
+                </span>
+              </div>
+            );
+          })}
         </div>
       )}
 
       {error && (
-        <div className="p-3 rounded-xl bg-card border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs font-semibold">
-          {error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       <div className="flex flex-col sm:flex-row gap-3 pt-1">
         <Button
           type="button"
+          variant="primary"
           disabled={loading}
           onClick={handleApprove}
-          className="font-bold bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm"
+          className="min-h-11 font-bold text-xs sm:text-sm gap-1.5 press"
         >
-          {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : <Check className="size-4 mr-1.5" />}
-          {t("approveAdjustment")}
+          {loading ? (
+            <Spinner className="size-3.5" aria-label={t("approveAdjustment")} />
+          ) : (
+            <Check className="size-4" aria-hidden="true" />
+          )}
+          <span>{t("approveAdjustment")}</span>
         </Button>
 
         <Button
@@ -125,10 +161,10 @@ export function PriceAdjustmentCard({
           variant="outline"
           disabled={loading}
           onClick={handleDecline}
-          className="border-orange-500/30 text-orange-700 dark:text-orange-300 hover:bg-orange-500/10 text-xs sm:text-sm"
+          className="min-h-11 border-warning/40 text-foreground hover:bg-warning/10 text-xs sm:text-sm gap-1.5 press"
         >
-          <X className="size-4 mr-1.5" />
-          {t("declineAdjustment")}
+          <X className="size-4" aria-hidden="true" />
+          <span>{t("declineAdjustment")}</span>
         </Button>
       </div>
     </div>

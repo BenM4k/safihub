@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/services/auth";
 import { getCustomerOrdersList } from "@/services/order";
 import { SessionNavbar } from "@/components/home/header/session-navbar";
@@ -8,12 +9,14 @@ import { TrackLookupCard } from "@/components/track/track-lookup-card";
 import { constructMetadata } from "@/lib/seo";
 import { createBreadcrumbJsonLd } from "@/lib/json-ld";
 
-export const metadata: Metadata = constructMetadata({
-  title: "Suivre une Commande de Pressing en Direct",
-  description:
-    "Saisissez votre code de suivi unique reçu par SMS ou WhatsApp pour suivre en temps réel le traitement et la livraison de votre linge à Bukavu.",
-  path: "/track",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("track");
+  return constructMetadata({
+    title: t("searchTitle"),
+    description: t("searchSubtitle"),
+    path: "/track",
+  });
+}
 
 async function TrackLookupContent() {
   const user = await getCurrentUser();
@@ -21,10 +24,11 @@ async function TrackLookupContent() {
   return <TrackLookupCard recentOrders={orders} />;
 }
 
-export default function TrackLookupPage() {
+export default async function TrackLookupPage() {
+  const t = await getTranslations("track");
   const breadcrumbsJsonLd = createBreadcrumbJsonLd([
-    { name: "Accueil", path: "/" },
-    { name: "Suivi de commande", path: "/track" },
+    { name: t("backHome"), path: "/" },
+    { name: t("searchTitle"), path: "/track" },
   ]);
 
   return (

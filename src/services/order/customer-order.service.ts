@@ -19,6 +19,10 @@ import {
 } from "@/dal";
 import { err, ok, type Result } from "@/lib/result";
 import type { OrderStatus } from "@/services/db/schema";
+import {
+  fromBukavuDateTime,
+  toBukavuDateTime,
+} from "@/services/availability/bukavu-time";
 import { convertCdfToUsd } from "@/services/pricing";
 import { buildOrderValidationContext } from "./context";
 import {
@@ -29,6 +33,7 @@ import {
 } from "./validation";
 import { computeAcceptanceDeadlines } from "./deadlines";
 import { transitionOrder } from "./transitions";
+import { ACTIVE_ORDER_STATUSES } from "./transition-table";
 import { trackOrderCancelled, trackOrderPlaced } from "@/services/analytics";
 import { getAppBaseUrl, queueEmailNotification } from "@/services/email";
 
@@ -395,8 +400,8 @@ export async function cancelCustomerOrder(
   reason: string = "Annulation demandée par le client avant acceptation"
 ): Promise<Result<void, string>> {
   const order = await getOrderById(orderId);
-  if (!order) return err("Commande introuvable.");
-  if (order.customerId !== customerId) return err("Action non autorisée sur cette commande.");
+  if (!order) return err("NOT_FOUND");
+  if (order.customerId !== customerId) return err("FORBIDDEN");
 
   const transitionRes = transitionOrder(orderId, order.status, {
     targetStatus: "cancelled",
@@ -465,9 +470,9 @@ export async function approveCustomerPriceAdjustment(
   trackingToken?: string
 ): Promise<Result<void, string>> {
   const order = await getOrderById(orderId);
-  if (!order) return err("Commande introuvable.");
+  if (!order) return err("NOT_FOUND");
   if (!verifyCustomerOrTrackingAccess(order, actorId, method, trackingToken)) {
-    return err("Action non autorisée sur cette commande.");
+    return err("FORBIDDEN");
   }
 
   const resolvedActorId =
@@ -509,9 +514,9 @@ export async function declineCustomerPriceAdjustment(
   trackingToken?: string
 ): Promise<Result<void, string>> {
   const order = await getOrderById(orderId);
-  if (!order) return err("Commande introuvable.");
+  if (!order) return err("NOT_FOUND");
   if (!verifyCustomerOrTrackingAccess(order, actorId, method, trackingToken)) {
-    return err("Action non autorisée sur cette commande.");
+    return err("FORBIDDEN");
   }
 
   const resolvedActorId =
@@ -545,6 +550,138 @@ export async function declineCustomerPriceAdjustment(
   return ok(undefined);
 }
 
+/**
+ * Restricted order projection for authenticated customer views (`/orders/[orderId]`).
+ * Strips internal commission financials, tracking tokens, house phone, email, and admin notes.
+ */
+export interface CustomerOrderView {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  currency: "CDF" | "USD";
+  paymentCurrency: "CDF" | "USD";
+  itemsTotal: number;
+  deliveryFee: number;
+  totalDue: number;
+  houseId: string;
+  houseName?: string;
+  neighborhoodId: string;
+  neighborhoodName?: string;
+  landmark: string;
+  pickupSlotStart: Date;
+  pickupSlotEnd: Date;
+  deliverySlotStart: Date | null;
+  deliverySlotEnd: Date | null;
+  deliveryConfirmationCode: string | null;
+  createdAt: Date;
+}
+
+/**
+ * Restricted order projection for public guest tracking (`/track/[token]`).
+ * Strips all customer PII (phone, email, landmark, customerId), housePhone, commission,
+ * trackingToken, and internal notes.
+ */
+export interface GuestTrackingView {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  currency: "CDF" | "USD";
+  itemsTotal: number;
+  deliveryFee: number;
+  totalDue: number;
+  houseName?: string;
+  neighborhoodName?: string;
+  pickupSlotStart: Date;
+  pickupSlotEnd: Date;
+  deliverySlotStart: Date | null;
+  deliverySlotEnd: Date | null;
+  deliveryConfirmationCode: string | null;
+  createdAt: Date;
+}
+
+/**
+ * Minimal fields required by `ExpiredSwitchCard` so no PII or financials are serialized.
+ */
+export interface ExpiredOrderSwitchTarget {
+  id: string;
+  status: OrderStatus;
+  houseId: string;
+  houseName?: string;
+  neighborhoodId: string;
+}
+
+export function toCustomerOrderView(
+  order: OrderDetailRecord
+): CustomerOrderView {
+  return {
+    id: order.id,
+    code: order.code,
+    status: order.status,
+    currency: order.currency,
+    paymentCurrency: order.paymentCurrency,
+    itemsTotal: order.itemsTotal,
+    deliveryFee: order.deliveryFee,
+    totalDue: order.totalDue,
+    houseId: order.houseId,
+    houseName: order.houseName,
+    neighborhoodId: order.neighborhoodId,
+    neighborhoodName: order.neighborhoodName,
+    landmark: order.landmark,
+    pickupSlotStart: order.pickupSlotStart,
+    pickupSlotEnd: order.pickupSlotEnd,
+    deliverySlotStart: order.deliverySlotStart,
+    deliverySlotEnd: order.deliverySlotEnd,
+    deliveryConfirmationCode: order.deliveryConfirmationCode,
+    createdAt: order.createdAt,
+  };
+}
+
+export function toGuestTrackingView(
+  order: OrderDetailRecord
+): GuestTrackingView {
+  return {
+    id: order.id,
+    code: order.code,
+    status: order.status,
+    currency: order.currency,
+    itemsTotal: order.itemsTotal,
+    deliveryFee: order.deliveryFee,
+    totalDue: order.totalDue,
+    houseName: order.houseName,
+    neighborhoodName: order.neighborhoodName,
+    pickupSlotStart: order.pickupSlotStart,
+    pickupSlotEnd: order.pickupSlotEnd,
+    deliverySlotStart: order.deliverySlotStart,
+    deliverySlotEnd: order.deliverySlotEnd,
+    deliveryConfirmationCode: order.deliveryConfirmationCode,
+    createdAt: order.createdAt,
+  };
+}
+
+export function isOrderDisputeEligible(status: OrderStatus): boolean {
+  if (status === "disputed") return false;
+  return (
+    (ACTIVE_ORDER_STATUSES as readonly string[]).includes(status) ||
+    status === "delivered"
+  );
+}
+
+/**
+ * Computes the server-side default Bukavu delivery window (next calendar day 09:00–11:00
+ * Africa/Lubumbashi) when a house did not pre-populate a delivery slot.
+ */
+export function computeDefaultServerDeliverySlot(
+  referenceNow: Date = new Date()
+): { start: Date; end: Date } {
+  const tomorrowDate = toBukavuDateTime(
+    new Date(referenceNow.getTime() + 86_400_000)
+  ).dateString;
+  return {
+    start: fromBukavuDateTime(tomorrowDate, "09:00"),
+    end: fromBukavuDateTime(tomorrowDate, "11:00"),
+  };
+}
+
 export async function confirmCustomerDeliverySlot(
   orderId: string,
   actorId: string,
@@ -553,26 +690,29 @@ export async function confirmCustomerDeliverySlot(
   trackingToken?: string
 ): Promise<Result<void, string>> {
   const order = await getOrderById(orderId);
-  if (!order) return err("Commande introuvable.");
+  if (!order) return err("NOT_FOUND");
   if (!verifyCustomerOrTrackingAccess(order, actorId, method, trackingToken)) {
-    return err("Action non autorisée sur cette commande.");
+    return err("FORBIDDEN");
   }
 
-  const resolvedSlot =
-    order.deliverySlotStart && order.deliverySlotEnd
-      ? { start: order.deliverySlotStart, end: order.deliverySlotEnd }
-      : slot;
-
-  if (!resolvedSlot) {
-    return err("Créneau de livraison manquant.");
-  }
-
-  if (
-    isNaN(resolvedSlot.start.getTime()) ||
-    isNaN(resolvedSlot.end.getTime()) ||
-    resolvedSlot.end.getTime() <= resolvedSlot.start.getTime()
-  ) {
-    return err("Créneau de livraison invalide.");
+  let resolvedSlot: { start: Date; end: Date };
+  if (order.deliverySlotStart && order.deliverySlotEnd) {
+    resolvedSlot = {
+      start: order.deliverySlotStart,
+      end: order.deliverySlotEnd,
+    };
+  } else if (slot) {
+    if (
+      isNaN(slot.start.getTime()) ||
+      isNaN(slot.end.getTime()) ||
+      slot.end.getTime() <= slot.start.getTime() ||
+      slot.start.getTime() < Date.now() - 60_000
+    ) {
+      return err("INVALID_INPUT");
+    }
+    resolvedSlot = slot;
+  } else {
+    resolvedSlot = computeDefaultServerDeliverySlot();
   }
 
   const resolvedActorId =
@@ -602,7 +742,7 @@ export async function confirmCustomerDeliverySlot(
     });
   } catch (error) {
     return err(
-      error instanceof Error ? error.message : "Erreur lors de la confirmation du créneau de livraison."
+      error instanceof Error ? error.message : "SERVICE_UNAVAILABLE"
     );
   }
 
@@ -618,8 +758,9 @@ export async function openCustomerOrderDispute(
   }
 ): Promise<Result<{ disputeId: string }, string>> {
   const order = await getOrderById(orderId);
-  if (!order) return err("Commande introuvable.");
-  if (order.customerId !== customerId) return err("Action non autorisée.");
+  if (!order) return err("NOT_FOUND");
+  if (order.customerId !== customerId) return err("FORBIDDEN");
+  if (!isOrderDisputeEligible(order.status)) return err("FORBIDDEN");
 
   const transitionRes = transitionOrder(orderId, order.status, {
     targetStatus: "disputed",
@@ -643,7 +784,7 @@ export async function openCustomerOrderDispute(
     return ok(res);
   } catch (error) {
     return err(
-      error instanceof Error ? error.message : "Erreur lors de l'ouverture du litige."
+      error instanceof Error ? error.message : "SERVICE_UNAVAILABLE"
     );
   }
 }
@@ -657,35 +798,53 @@ export async function getCustomerOrdersList(
 export async function getCustomerOrderDetail(
   orderId: string,
   customerId: string
-): Promise<Result<{ order: OrderDetailRecord; items: OrderItemRecord[]; events: OrderEventRecord[] }, string>> {
+): Promise<
+  Result<
+    {
+      order: CustomerOrderView;
+      items: OrderItemRecord[];
+      events: OrderEventRecord[];
+    },
+    string
+  >
+> {
   const order = await getOrderById(orderId);
-  if (!order) return err("Commande introuvable.");
-  if (order.customerId !== customerId) return err("Accès refusé.");
+  if (!order) return err("NOT_FOUND");
+  if (order.customerId !== customerId) return err("FORBIDDEN");
 
   const [items, events] = await Promise.all([
     getOrderItems(orderId),
     getOrderEvents(orderId),
   ]);
 
-  return ok({ order, items, events });
+  return ok({ order: toCustomerOrderView(order), items, events });
 }
 
 export async function getPublicTrackingOrder(
   trackingToken: string
-): Promise<Result<{ order: OrderDetailRecord; items: OrderItemRecord[]; events: OrderEventRecord[] }, string>> {
+): Promise<
+  Result<
+    {
+      order: GuestTrackingView;
+      items: OrderItemRecord[];
+      events: OrderEventRecord[];
+    },
+    string
+  >
+> {
   if (!trackingToken || trackingToken.trim().length === 0) {
-    return err("Jeton de suivi manquant.");
+    return err("INVALID_TOKEN");
   }
 
   const order = await getOrderByTrackingToken(trackingToken);
-  if (!order) return err("Commande introuvable pour ce lien de suivi.");
+  if (!order) return err("NOT_FOUND");
 
   const [items, events] = await Promise.all([
     getOrderItems(order.id),
     getOrderEvents(order.id),
   ]);
 
-  return ok({ order, items, events });
+  return ok({ order: toGuestTrackingView(order), items, events });
 }
 
 export interface ReorderPastOrderResult {

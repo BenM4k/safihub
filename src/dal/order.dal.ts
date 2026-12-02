@@ -83,10 +83,13 @@ export interface OrderItemRecord {
   houseItemId: string | null;
   serviceId: string | null;
   serviceNameFr?: string | null;
+  serviceNameSw?: string | null;
   itemId: string | null;
   itemNameFr?: string | null;
+  itemNameSw?: string | null;
   fabricId: string | null;
   fabricNameFr?: string | null;
+  fabricNameSw?: string | null;
   customLabel: string | null;
   declaredQuantity: number;
   pickupQuantity: number | null;
@@ -470,10 +473,13 @@ export async function getOrderItems(
       houseItemId: schema.orderItems.houseItemId,
       serviceId: schema.orderItems.serviceId,
       serviceNameFr: schema.services.nameFr,
+      serviceNameSw: schema.services.nameSw,
       itemId: schema.orderItems.itemId,
       itemNameFr: schema.items.nameFr,
+      itemNameSw: schema.items.nameSw,
       fabricId: schema.orderItems.fabricId,
       fabricNameFr: schema.fabrics.nameFr,
+      fabricNameSw: schema.fabrics.nameSw,
       customLabel: schema.orderItems.customLabel,
       declaredQuantity: schema.orderItems.declaredQuantity,
       pickupQuantity: schema.orderItems.pickupQuantity,

@@ -1,3 +1,5 @@
+import { useTranslations } from "next-intl";
+
 const SOCIAL_LINKS = {
   facebook: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK || "https://facebook.com/safihub.cd",
   instagram: process.env.NEXT_PUBLIC_SOCIAL_INSTAGRAM || "https://instagram.com/safihub.cd",
@@ -6,9 +8,11 @@ const SOCIAL_LINKS = {
 };
 
 export function FooterSocial() {
+  const t = useTranslations("footer");
+
   return (
     <div className="bg-[#121926] rounded-2xl p-4 w-fit border border-slate-800">
-      <p className="text-xs text-slate-400 font-semibold mb-3">Suivez-nous sur</p>
+      <p className="text-xs text-slate-400 font-semibold mb-3">{t("followUs")}</p>
       <div className="flex items-center gap-4 text-slate-300">
         <a
           href={SOCIAL_LINKS.facebook}
