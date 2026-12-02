@@ -7,31 +7,29 @@ export function Footer() {
   const t = useTranslations("footer");
 
   return (
-    <footer className="bg-black text-white pt-16 pb-12 border-t border-slate-900">
+    <footer className="bg-heading text-background dark:bg-card dark:text-foreground pt-16 pb-12 border-t border-border/30 dark:border-border">
       <div className="container-page flex flex-col justify-between min-h-90">
-        {/* Main top columns matching reference footer.png */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 lg:gap-16 xl:gap-20">
-          {/* Left Column: Logo + Dark Follow us box */}
           <div className="lg:col-span-2 stack gap-5">
-            <Link href="/" className="flex items-center gap-2.5 group">
+            <Link href="/" className="flex items-center gap-2.5 group w-fit">
               <BrandLogoMark size="md" variant="dark" />
-              <span className="font-display font-black text-2xl tracking-tight text-white">
+              <span className="font-display font-black text-2xl tracking-tight text-background dark:text-heading">
                 Safi<span className="text-primary">Hub</span>
               </span>
             </Link>
 
-            {/* Dark Social Box */}
             <FooterSocial />
           </div>
 
-          {/* Column 1: Services */}
           <div className="stack gap-3 text-sm">
-            <h4 className="font-bold text-slate-200">{t("servicesTitle")}</h4>
-            <ul className="stack gap-2.5 text-slate-400 font-medium">
+            <h4 className="font-bold text-background/90 dark:text-heading">
+              {t("servicesTitle")}
+            </h4>
+            <ul className="stack gap-2.5 text-background/70 dark:text-muted-foreground font-medium">
               <li>
                 <Link
                   href="/#services"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("dailyClothing")}
                 </Link>
@@ -39,7 +37,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/#services"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("suitsCeremony")}
                 </Link>
@@ -47,7 +45,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/#services"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("beddingHome")}
                 </Link>
@@ -55,7 +53,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/#services"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("sneakers")}
                 </Link>
@@ -63,14 +61,15 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 2: Bukavu Zones */}
           <div className="stack gap-3 text-sm">
-            <h4 className="font-bold text-slate-200">{t("bukavuTitle")}</h4>
-            <ul className="stack gap-2.5 text-slate-400 font-medium">
+            <h4 className="font-bold text-background/90 dark:text-heading">
+              {t("bukavuTitle")}
+            </h4>
+            <ul className="stack gap-2.5 text-background/70 dark:text-muted-foreground font-medium">
               <li>
                 <Link
                   href="/#zones"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("communeIbanda")}
                 </Link>
@@ -78,7 +77,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/#zones"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("communeKadutu")}
                 </Link>
@@ -86,7 +85,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/#zones"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("communeBagira")}
                 </Link>
@@ -94,7 +93,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/partners/apply"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("partnerHouses")}
                 </Link>
@@ -102,14 +101,15 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Column 3: Portails */}
           <div className="stack gap-3 text-sm">
-            <h4 className="font-bold text-slate-200">{t("portalsTitle")}</h4>
-            <ul className="stack gap-2.5 text-slate-400 font-medium">
+            <h4 className="font-bold text-background/90 dark:text-heading">
+              {t("portalsTitle")}
+            </h4>
+            <ul className="stack gap-2.5 text-background/70 dark:text-muted-foreground font-medium">
               <li>
                 <Link
                   href="/login"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("customerPortal")}
                 </Link>
@@ -117,7 +117,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/partner"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("housePortal")}
                 </Link>
@@ -125,7 +125,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/courier"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("courierPortal")}
                 </Link>
@@ -133,7 +133,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/partners/apply"
-                  className="hover:text-primary transition-colors font-medium text-primary/90"
+                  className="hover:text-primary transition-colors font-semibold text-primary"
                 >
                   {t("becomePartner")}
                 </Link>
@@ -141,7 +141,7 @@ export function Footer() {
               <li>
                 <Link
                   href="/faq"
-                  className="hover:text-white transition-colors"
+                  className="hover:text-background dark:hover:text-heading transition-colors"
                 >
                   {t("faqHelp")}
                 </Link>
@@ -150,26 +150,25 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom copyright row matching reference footer.png */}
-        <div className="mt-14 pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+        <div className="mt-14 pt-8 border-t border-background/15 dark:border-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-background/60 dark:text-muted-foreground">
           <p>{t("copyright")}</p>
 
           <div className="flex items-center gap-6">
             <Link
               href="/security"
-              className="hover:text-slate-300 transition-colors"
+              className="hover:text-background dark:hover:text-heading transition-colors"
             >
               {t("securityLink")}
             </Link>
             <Link
               href="/terms"
-              className="hover:text-slate-300 transition-colors"
+              className="hover:text-background dark:hover:text-heading transition-colors"
             >
               {t("termsLink")}
             </Link>
             <Link
               href="/privacy"
-              className="hover:text-slate-300 transition-colors"
+              className="hover:text-background dark:hover:text-heading transition-colors"
             >
               {t("privacyLink")}
             </Link>

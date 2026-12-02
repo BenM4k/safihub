@@ -3,110 +3,105 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Check, Loader2 } from "lucide-react";
-import {
-  SUPPORTED_LOCALES,
-  type AppLocale,
-} from "@/i18n/config";
+import { Check, ChevronDown } from "lucide-react";
+import { SUPPORTED_LOCALES, type AppLocale } from "@/i18n/config";
 import { setLocaleAction } from "@/actions/locale";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Spinner } from "@/components/ui/spinner";
 
 const LOCALE_DETAILS: Record<
   AppLocale,
-  { label: string; nativeName: string; region: string }
+  { nativeName: string; region: string }
 > = {
-  fr: { label: "Français", nativeName: "Français", region: "RDC • Bukavu" },
-  en: { label: "English", nativeName: "English", region: "International" },
-  sw: {
-    label: "Kiswahili",
-    nativeName: "Kiswahili",
-    region: "Kivu • Afrika ya Mashariki",
-  },
+  fr: { nativeName: "Français", region: "RDC • Bukavu" },
+  en: { nativeName: "English", region: "International" },
+  sw: { nativeName: "Kiswahili", region: "Kivu • Afrika ya Mashariki" },
 };
 
 interface WidgetLanguageMenuProps {
   currentLocale: AppLocale;
-  onSelectLocale: (locale: AppLocale) => void;
+  ariaLabel: string;
 }
 
 export function WidgetLanguageMenu({
   currentLocale,
-  onSelectLocale,
+  ariaLabel,
 }: WidgetLanguageMenuProps) {
-  const t = useTranslations("common");
+  const tCommon = useTranslations("common");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleSelect = (locale: AppLocale) => {
-    if (locale === currentLocale) {
-      onSelectLocale(locale);
-      return;
-    }
-
+    if (locale === currentLocale) return;
     startTransition(async () => {
       await setLocaleAction(locale);
-      onSelectLocale(locale);
       router.refresh();
     });
   };
 
   return (
-    <div className="p-3 bg-slate-50/70 dark:bg-white/[0.03] border-b border-slate-100 dark:border-white/10 animate-in fade-in-0 slide-in-from-top-2 duration-300 ease-out">
-      <div className="flex items-center justify-between pb-2 mb-1 border-b border-slate-200/60 dark:border-white/5">
-        <span className="text-xs font-bold text-heading">
-          {t("languageHeader")}
-        </span>
-        {isPending && (
-          <Loader2 className="size-3.5 animate-spin text-primary" />
-        )}
-      </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={isPending}
+          aria-label={ariaLabel}
+          className="min-h-11 px-2.5 text-xs font-bold uppercase gap-1 bg-muted/60 border-border text-heading hover:border-primary/40 press"
+        >
+          <span>{currentLocale}</span>
+          {isPending ? (
+            <Spinner className="size-3.5" aria-label={tCommon("loading")} />
+          ) : (
+            <ChevronDown className="size-3.5" aria-hidden="true" />
+          )}
+        </Button>
+      </DropdownMenuTrigger>
 
-      <div className="flex flex-col gap-1.5 pt-1">
+      <DropdownMenuContent
+        align="end"
+        sideOffset={8}
+        className="w-60 rounded-2xl border-border bg-popover p-1.5 shadow-lift"
+      >
+        <div className="px-2.5 py-1.5 text-[11px] font-bold text-muted-foreground border-b border-border mb-1">
+          {tCommon("languageHeader")}
+        </div>
         {SUPPORTED_LOCALES.map((loc) => {
           const isActive = loc === currentLocale;
           const details = LOCALE_DETAILS[loc];
-
           return (
-            <button
+            <DropdownMenuItem
               key={loc}
-              type="button"
-              disabled={isPending}
               onClick={() => handleSelect(loc)}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all ${
-                isActive
-                  ? "bg-primary text-white shadow-xs font-semibold"
-                  : "bg-white dark:bg-white/5 border border-slate-200/70 dark:border-white/5 text-heading hover:border-primary/40"
-              }`}
-              aria-pressed={isActive}
+              className="min-h-11 flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 cursor-pointer"
             >
-              <div className="flex flex-col">
-                <span className="text-sm font-medium leading-tight">
+              <div className="flex flex-col min-w-0">
+                <span className="text-xs font-semibold text-heading leading-tight">
                   {details.nativeName}
                 </span>
-                <span
-                  className={`text-[11px] leading-tight ${
-                    isActive ? "text-white/80" : "text-muted-foreground"
-                  }`}
-                >
+                <span className="text-[11px] text-muted-foreground leading-tight">
                   {details.region}
                 </span>
               </div>
-
-              <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                <span
-                  className={`text-xs uppercase font-mono font-bold px-1.5 py-0.5 rounded ${
-                    isActive
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300"
-                  }`}
-                >
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-[11px] uppercase font-mono font-bold px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
                   {loc}
                 </span>
-                {isActive && <Check className="size-4 stroke-[2.5]" />}
+                {isActive && (
+                  <Check className="size-4 text-primary" aria-hidden="true" />
+                )}
               </div>
-            </button>
+            </DropdownMenuItem>
           );
         })}
-      </div>
-    </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

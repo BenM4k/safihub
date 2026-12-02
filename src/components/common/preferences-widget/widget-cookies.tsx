@@ -48,7 +48,7 @@ export function WidgetCookies({
     <Collapsible
       open={isExpanded}
       onOpenChange={setIsExpanded}
-      className="px-4 py-3 border-b border-slate-100 dark:border-white/10"
+      className="px-4 py-3 border-b border-border"
     >
       <CollapsibleTrigger className="flex items-center justify-between w-full text-left group">
         <div className="flex items-center gap-2">
@@ -59,8 +59,8 @@ export function WidgetCookies({
         </div>
         <div className="flex items-center gap-1.5">
           {justSaved && (
-            <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-              <Check className="size-3" />
+            <span className="text-[10px] font-semibold text-success flex items-center gap-0.5">
+              <Check className="size-3" aria-hidden="true" />
               {t("cookieConsentSaved")}
             </span>
           )}
@@ -72,27 +72,27 @@ export function WidgetCookies({
         </div>
       </CollapsibleTrigger>
 
-      <CollapsibleContent className="flex flex-col gap-2.5 mt-3 pt-2 border-t border-slate-100 dark:border-white/5 animate-in fade-in duration-150">
+      <CollapsibleContent className="flex flex-col gap-2.5 mt-3 pt-2 border-t border-border animate-in fade-in duration-150">
         <p className="text-[11px] text-muted-foreground leading-snug">
           {t("cookiesDesc")}
         </p>
 
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/5">
+        <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50 border border-border">
           <div className="flex flex-col min-w-0 pr-2">
             <span className="text-xs font-semibold text-heading flex items-center gap-1">
-              <Shield className="size-3.5 text-muted-foreground" />
+              <Shield className="size-3.5 text-muted-foreground" aria-hidden="true" />
               {t("essentialCookies")}
             </span>
             <span className="text-[10px] text-muted-foreground leading-tight mt-0.5">
               {t("essentialCookiesDesc")}
             </span>
           </div>
-          <span className="text-[10px] font-bold uppercase text-muted-foreground bg-slate-200/60 dark:bg-white/10 px-2 py-0.5 rounded-full shrink-0">
+          <span className="text-[10px] font-bold uppercase text-muted-foreground bg-muted px-2 py-0.5 rounded-full shrink-0">
             {t("cookieAlwaysActive")}
           </span>
         </div>
 
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/5">
+        <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50 border border-border">
           <div className="flex flex-col min-w-0 pr-2">
             <span
               id="cookie-analytics-title"
@@ -112,7 +112,7 @@ export function WidgetCookies({
           />
         </div>
 
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50/80 dark:bg-white/[0.02] border border-slate-200/50 dark:border-white/5">
+        <div className="flex items-center justify-between p-2.5 rounded-xl bg-muted/50 border border-border">
           <div className="flex flex-col min-w-0 pr-2">
             <span
               id="cookie-preferences-title"
@@ -135,7 +135,7 @@ export function WidgetCookies({
         <button
           type="button"
           onClick={handleAcceptAll}
-          className="w-full py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 dark:bg-primary/20 dark:hover:bg-primary/30 rounded-xl transition-colors mt-1"
+          className="w-full min-h-11 py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-xl transition-colors mt-1 press"
         >
           {t("acceptAllCookies")}
         </button>

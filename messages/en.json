@@ -32,7 +32,31 @@
       "soundEnabledTitle": "Sound enabled (click to mute)",
       "soundDisabledTitle": "Sound disabled (click to enable)",
       "userMenuAria": "User account menu",
-      "logout": "Log out"
+      "logout": "Log out",
+      "publicViewDefault": "View public page",
+      "expandSidebarAria": "Expand sidebar menu",
+      "collapseSidebarAria": "Collapse sidebar menu",
+      "expandSidebarTooltip": "Expand (Alt+S)",
+      "collapseSidebarTooltip": "Collapse (Alt+S)",
+      "partnerFallback": "Partner",
+      "partnerFullFallback": "SafiHub Partner",
+      "partnerConnectedDesc": "Signed in to laundry workspace",
+      "houseManagerRole": "House manager",
+      "memberRole": "Member"
+    },
+    "sidebar": {
+      "defaultSubtitle": "Laundry House",
+      "mainNavAria": "Primary navigation"
+    },
+    "bottomNav": {
+      "mobileNavAria": "Mobile navigation",
+      "moreAria": "More navigation options",
+      "moreLabel": "More",
+      "moreMenuAria": "Additional menu",
+      "sheetTitle": "Menu",
+      "signedInAs": "Signed in as",
+      "closeMenuAria": "Close menu",
+      "logout": "Sign out"
     }
   },
   "preferences": {
@@ -81,7 +105,11 @@
     "statement": "Accessibility statement",
     "close": "Close",
     "open": "Accessibility & Preferences",
-    "language": "Language"
+    "language": "Language",
+    "toggleThemeAria": "Switch color theme",
+    "themeDarkTooltip": "Dark mode (click for system)",
+    "themeLightTooltip": "Light mode (click for dark)",
+    "themeSystemTooltip": "System theme (click for light)"
   },
   "nav": {
     "individuals": "Individuals",
@@ -175,7 +203,8 @@
       "comboOpsTag": "SafiHub Live Ecosystem",
       "comboOpsDispatch": "Courier en route to atelier",
       "comboOpsCount": "5/5 double-count verified",
-      "switchCardAria": "Show card {index}"
+      "switchCardAria": "Show card {index}",
+      "showcaseNavAria": "SafiHub screen preview"
     }
   },
   "trust": {
@@ -186,7 +215,35 @@
     "countTitle": "Double Count Check",
     "countDesc": "Doorstep count verification with courier",
     "photoTitle": "Condition Photos",
-    "photoDesc": "Full traceability and garment condition logs"
+    "photoDesc": "Full traceability and garment condition logs",
+    "sectorsHeading": "Supported sectors & garment care solutions in Bukavu",
+    "mapBadgeTitle": "Greater Bukavu",
+    "mapBadgeSubtitle": "3 Connected Communes",
+    "coverageEyebrow": "Bukavu Coverage",
+    "coverageTitle": "Pickup & delivery across every commune",
+    "coverageDescription": "Our certified couriers connect your home in Ibanda, Kadutu, or Bagira with Bukavu’s top partner laundry houses in under 45 minutes.",
+    "sectors": {
+      "hospitality": {
+        "name": "Hotels & Hospitality",
+        "role": "Sheets, towels, table linens"
+      },
+      "clinics": {
+        "name": "Clinics & Practices",
+        "role": "Lab coats & medical textiles"
+      },
+      "offices": {
+        "name": "Offices & Banks",
+        "role": "Uniforms & business suits"
+      },
+      "restaurants": {
+        "name": "Restaurants & Cafés",
+        "role": "Aprons & table cloths"
+      },
+      "families": {
+        "name": "Households & Families",
+        "role": "Everyday & delicate wear"
+      }
+    }
   },
   "services": {
     "title": "Our Cleaning Services",
@@ -194,7 +251,42 @@
     "washFold": "Wash & Fold",
     "dryClean": "Dry Cleaning",
     "ironing": "Steam Ironing",
-    "linens": "Home Linens & Duvets"
+    "linens": "Home Linens & Duvets",
+    "sectionTitle": "Use SafiHub for",
+    "tabs": {
+      "daily": {
+        "name": "Everyday Wear",
+        "title": "Shirts & everyday essentials",
+        "description": "Built for busy Bukavu workdays, meetings, and outings. Crisp steam finishing with careful inspection of every seam.",
+        "bullet1": "Targeted stain removal on collars, cuffs, and underarms",
+        "bullet2": "Precision steam pressing and tailored hanging",
+        "bullet3": "Dust-protected folding inside sealed garment covers"
+      },
+      "suits": {
+        "name": "Suits & Formalwear",
+        "title": "Formal dry cleaning & fine fabrics",
+        "description": "Gentle solvent-safe treatment that preserves natural fiber structure and keeps dark and delicate colors vibrant.",
+        "bullet1": "Wool suits, tuxedos, and tailored blazers",
+        "bullet2": "Evening dresses, embroidered wraps, and silk pieces",
+        "bullet3": "Delivered on contoured hangers in zippered covers"
+      },
+      "bedding": {
+        "name": "Bedding & Home Linen",
+        "title": "Duvets, sheets & household textiles",
+        "description": "High-capacity machines and 60°C thermal sanitization to remove dust mites and allergens deeply.",
+        "bullet1": "King-size duvets, comforters, and heavy blankets",
+        "bullet2": "Crisp hotel-pressed bed sheets and pillowcases",
+        "bullet3": "Blackout curtains and banquet tablecloths"
+      },
+      "shoes": {
+        "name": "Sneakers & Footwear",
+        "title": "Sneaker & leather restoration",
+        "description": "Detailed hand brushing of soles and uppers to restore freshness and extend the life of your favorite pairs.",
+        "bullet1": "Manual cleaning of soles, laces, and eyelets",
+        "bullet2": "Antibacterial deodorizing for inner soles",
+        "bullet3": "Protective conditioning and water-repellent polish"
+      }
+    }
   },
   "howItWorks": {
     "title": "How SafiHub Works",
@@ -206,7 +298,33 @@
     "step3Title": "3. Expert Cleaning",
     "step3Desc": "Certified partner laundry houses wash, treat stains, and iron with care.",
     "step4Title": "4. Delivery & COD",
-    "step4Desc": "Your clothes return fresh and neatly folded. Pay cash in CDF or USD upon receipt."
+    "step4Desc": "Your clothes return fresh and neatly folded. Pay cash in CDF or USD upon receipt.",
+    "protocolEyebrow": "Guaranteed Protocol",
+    "protocolSubtitle": "A 3-step workflow engineered for Bukavu: punctual couriers, weather protection, and systematic verification.",
+    "cardFooterGuarantee": "Guaranteed compliance with no hidden fees",
+    "checkpointsTitle": "The SafiHub 3-Checkpoint Rule",
+    "checkpointsDesc": "Customer declaration ➔ Doorstep courier recount ➔ Laundry house intake approval. Zero lost garments.",
+    "checkpointsBadge": "100% Transparent",
+    "cards": {
+      "declare": {
+        "badge": "1. Customer Declaration",
+        "title": "Order online in 2 minutes",
+        "subtitle": "Simple and transparent selection",
+        "description": "Pick your Bukavu neighborhood and select your items. Prices in Congolese Francs (CDF) and USD calculate in real time with a 3G-safe idempotency key."
+      },
+      "pickup": {
+        "badge": "2. Courier Recount",
+        "title": "Doorstep pickup & dual counting",
+        "subtitle": "Verified right at your door",
+        "description": "Our certified courier arrives with a waterproof bag. Together you recount every piece and log condition photos to eliminate disputes."
+      },
+      "delivery": {
+        "badge": "3. Cleaning & Cash on Delivery",
+        "title": "Expert care & pay on delivery",
+        "subtitle": "Crisp laundry delivered within 24–48h",
+        "description": "Your partner laundry washes, treats stains, and presses every item. Inspect your clean garments in protective covers before paying cash at the door."
+      }
+    }
   },
   "catalogue": {
     "title": "Clear Catalogue & Pricing",
@@ -220,11 +338,57 @@
     "bedsheet": "Bedsheet",
     "tshirt": "T-Shirt / Polo",
     "curtains": "Curtains (pair)",
-    "perKg": "Laundry by the kilo (min 5kg)"
+    "perKg": "Laundry by the kilo (min 5kg)",
+    "eyebrow": "Catalogue & Transparent Pricing",
+    "sectionTitle": "Fixed rates in Congolese Francs & USD",
+    "sectionSubtitle": "No surprises at your doorstep. Every price is locked upfront with automatic recalculation and doorstep confirmation.",
+    "selectedItemsCount": "{count, plural, one {# item selected} other {# items selected}}",
+    "clearSelection": "Clear",
+    "estimatedTotalLabel": "Estimated total:",
+    "confirmOrder": "Place order",
+    "fabricLabel": "Fabric: {fabric}",
+    "removeAria": "Remove from simulation",
+    "addAria": "Add to simulation",
+    "selectedButton": "Selected",
+    "addButton": "Add",
+    "collections": {
+      "all": "All items",
+      "clothing": "Shirts & Tops",
+      "suits": "Suits & Blazers",
+      "bedding": "Bedding & Home",
+      "delicate": "Silk & Delicates",
+      "shoes": "Sneakers & Shoes"
+    }
   },
   "testimonials": {
     "title": "Trusted by Bukavu Residents",
-    "subtitle": "Discover why families and working professionals entrust us with their garments every week."
+    "subtitle": "Discover why families and working professionals entrust us with their garments every week.",
+    "sectionTitle": "Testimonials & Pilot Feedback",
+    "sectionSubtitle": "Feedback from our earliest users and households across Ibanda, Kadutu, and Bagira.",
+    "verifiedClient": "Verified customer",
+    "showTestimonialAria": "Show testimonial {index}",
+    "items": {
+      "t1": {
+        "role": "Bank Branch Director",
+        "comment": "With SafiHub, my suits and shirts are picked up at 7:30 AM and returned the very next day impeccably pressed. Counting with the courier gives me total peace of mind."
+      },
+      "t2": {
+        "role": "Chief Medical Officer",
+        "comment": "Transparent pricing in Congolese Francs and paying cash on delivery only after inspecting clean items makes all the difference. Best digital service in Bukavu."
+      },
+      "t3": {
+        "role": "Hotel du Lac Manager",
+        "comment": "We trust SafiHub partner houses with our guest sheets and banquet linens. Their 24h turnaround is reliable even during rain thanks to sealed waterproof bags."
+      },
+      "t4": {
+        "role": "Interior Architect",
+        "comment": "Courier tracking and condition photos before pickup prevent any misunderstanding. My tailored suits come back spotless within 24 hours."
+      },
+      "t5": {
+        "role": "Entrepreneur",
+        "comment": "Clear prices in Congolese Francs and paying in cash at the door after inspecting my clothes make SafiHub the most trustworthy service in Bukavu."
+      }
+    }
   },
   "faq": {
     "title": "Frequently Asked Questions",
@@ -324,7 +488,10 @@
         "question": "How can a laundry house in Bukavu join SafiHub?",
         "answer": "Apply via our Partner Application page. Once verified by our team, you manage your pricing catalogue, hours, and settlements directly in the partner workspace."
       }
-    }
+    },
+    "metaTitle": "Frequently Asked Questions (FAQ)",
+    "metaDescription": "Everything about SafiHub in Bukavu: Cash on Delivery in CDF/USD, 3-point garment counting, served zones, 24–48h turnaround, and delivery verification codes.",
+    "loadingFaq": "Loading frequently asked questions"
   },
   "footer": {
     "brandDesc": "The premier on-demand laundry and dry-cleaning platform in Bukavu, DRC.",
@@ -4201,5 +4368,47 @@
     "distanceAll": "Any distance",
     "distanceOptionKm": "≤ {radiusKm} km",
     "refetchingHouses": "Updating laundry houses..."
+  },
+  "homeMeta": {
+    "title": "SafiHub — On-Demand Laundry & Dry Cleaning in Bukavu",
+    "description": "Book laundry pickup online in Bukavu. Door-to-door pickup and delivery in 24–48h, three-point garment counting, and Cash on Delivery in CDF or USD."
+  },
+  "legal": {
+    "navAria": "Legal navigation",
+    "lastUpdatedLabel": "Last updated: {date}",
+    "authoritativeFrenchNotice": "The French legal text remains authoritative in Bukavu, DRC.",
+    "loadingDocument": "Loading legal document",
+    "loadingDocumentNamed": "Loading: {title}",
+    "tabs": {
+      "terms": "Terms of Use",
+      "privacy": "Privacy",
+      "security": "Security & Data",
+      "consent": "Photo Consent"
+    },
+    "terms": {
+      "metaTitle": "Terms of Use",
+      "metaDescription": "SafiHub Bukavu terms of use: online orders, doorstep double-counting, dual CDF/USD pricing, liability, and guarantees.",
+      "badge": "Legal Framework & Commitments",
+      "title": "Terms of Use",
+      "description": "Rules governing laundry orders in Bukavu, doorstep joint inspections, cash-on-delivery payments, and mutual guarantees."
+    },
+    "privacy": {
+      "metaTitle": "Privacy Policy",
+      "metaDescription": "How SafiHub protects your privacy in Bukavu: strict customer data firewall, face-free condition photos, and 90-day purge.",
+      "badge": "Privacy Protection",
+      "title": "Privacy Policy",
+      "description": "How we protect your personal information: strict anonymization toward partner houses, secure photo storage, and privacy controls."
+    },
+    "security": {
+      "metaTitle": "Security & Data Protection",
+      "metaDescription": "SafiHub security architecture in Bukavu: encrypted transport, append-only cash ledger integrity, and offline anti-fraud safeguards.",
+      "badge": "Security & Technical Compliance",
+      "title": "Security & Data Protection",
+      "description": "Our technical safeguards protecting your communications, cash-on-delivery accounting, and marketplace reliability in Bukavu."
+    },
+    "consent": {
+      "metaTitle": "Photo Charter & Consent",
+      "metaDescription": "Photo capture and 90-day retention policy for laundry condition and delivery proof photos on SafiHub in Bukavu, DRC."
+    }
   }
 }

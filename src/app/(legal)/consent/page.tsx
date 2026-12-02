@@ -9,12 +9,14 @@ import { ConsentStorageLifecycle } from "@/components/legal/consent/consent-stor
 import { ConsentCustomerRights } from "@/components/legal/consent/consent-customer-rights";
 import { constructMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = constructMetadata({
-  title: "Consentement & Charte Photos",
-  description:
-    "Politique de prise de vue et de conservation des photos d'état du linge et de preuve de livraison sur SafiHub à Bukavu (RDC).",
-  path: "/consent",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("legal.consent");
+  return constructMetadata({
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    path: "/consent",
+  });
+}
 
 async function PhotoConsentContent() {
   const t = await getTranslations("consentPage");
@@ -36,9 +38,7 @@ async function PhotoConsentContent() {
 
 export default function PhotoConsentPage() {
   return (
-    <Suspense
-      fallback={<LegalPageSkeleton activeTabLabel="Consentement Photos" />}
-    >
+    <Suspense fallback={<LegalPageSkeleton />}>
       <PhotoConsentContent />
     </Suspense>
   );

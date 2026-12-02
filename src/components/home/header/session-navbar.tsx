@@ -26,24 +26,24 @@ function NavbarStaticFallback({
     <header
       className={
         isSolid
-          ? "sticky top-0 left-0 right-0 z-50 w-full bg-white/95 dark:bg-card/95 backdrop-blur-md border-b border-slate-200/90 dark:border-border shadow-2xs transition-all pointer-events-auto"
+          ? "sticky top-0 left-0 right-0 z-50 w-full bg-card/95 backdrop-blur-md border-b border-border shadow-2xs transition-all pointer-events-auto"
           : "fixed top-0 left-0 right-0 z-50 w-full bg-transparent transition-all pointer-events-none"
       }
     >
       <div className="w-full px-4 sm:px-6 lg:px-8 flex h-20 items-center justify-between gap-4 pointer-events-auto">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <BrandLogoMark size="md" />
+          <BrandLogoMark size="md" priority />
           <span className="font-display font-black text-2xl tracking-tight text-heading">
             Safi<span className="text-primary">Hub</span>
           </span>
         </Link>
-        <div className="hidden md:flex items-center gap-2 bg-slate-100/70 dark:bg-white/5 rounded-full px-4 py-2">
-          <div className="h-3.5 w-14 rounded-full bg-slate-200 dark:bg-white/10 animate-pulse" />
-          <div className="h-3.5 w-16 rounded-full bg-slate-200 dark:bg-white/10 animate-pulse" />
-          <div className="h-3.5 w-24 rounded-full bg-slate-200 dark:bg-white/10 animate-pulse" />
+        <div className="hidden md:flex items-center gap-2 bg-muted/80 rounded-full px-4 py-2">
+          <div className="h-3.5 w-14 rounded-full bg-muted animate-shimmer" />
+          <div className="h-3.5 w-16 rounded-full bg-muted animate-shimmer" />
+          <div className="h-3.5 w-24 rounded-full bg-muted animate-shimmer" />
         </div>
         <div className="flex items-center gap-3">
-          <div className="h-9 w-24 rounded-full bg-slate-200 dark:bg-white/10 animate-pulse" />
+          <div className="h-9 w-24 rounded-full bg-muted animate-shimmer" />
         </div>
       </div>
     </header>

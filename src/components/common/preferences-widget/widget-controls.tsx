@@ -33,7 +33,7 @@ function ControlTile({
     <button
       type="button"
       onClick={onClick}
-      className="group flex flex-col justify-between p-3.5 rounded-2xl bg-slate-50/80 dark:bg-white/[0.03] border border-slate-200/60 dark:border-white/5 hover:border-primary/40 hover:bg-slate-100/70 dark:hover:bg-white/[0.06] transition-all text-left min-h-[96px] cursor-pointer"
+      className="group flex flex-col justify-between p-3.5 rounded-2xl bg-muted/60 border border-border hover:border-primary/40 hover:bg-muted transition-all text-left min-h-[96px] cursor-pointer press"
     >
       <div className="flex items-center justify-between w-full">
         <div className="text-heading group-hover:text-primary transition-colors">
@@ -57,7 +57,7 @@ function ControlTile({
                 className={`size-1.5 rounded-full transition-all ${
                   i === activeDotIndex
                     ? "bg-primary scale-125"
-                    : "bg-slate-300 dark:bg-slate-600"
+                    : "bg-border-strong"
                 }`}
               />
             ))}
@@ -117,7 +117,7 @@ export function WidgetControls({
   };
 
   return (
-    <section className="px-4 py-3 border-b border-slate-100 dark:border-white/10">
+    <section className="px-4 py-3 border-b border-border">
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
           {t("content")}

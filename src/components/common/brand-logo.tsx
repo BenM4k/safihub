@@ -37,6 +37,7 @@ export function BrandLogoMark({
           alt="SafiHub"
           width={px}
           height={px}
+          sizes={`${px}px`}
           priority={priority}
           className={cn("size-full object-contain", variant === "auto" && "dark:hidden")}
         />
@@ -47,6 +48,7 @@ export function BrandLogoMark({
           alt="SafiHub"
           width={px}
           height={px}
+          sizes={`${px}px`}
           priority={priority}
           className={cn("size-full object-contain", variant === "auto" ? "hidden dark:block" : "block")}
         />

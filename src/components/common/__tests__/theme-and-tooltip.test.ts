@@ -24,19 +24,22 @@ describe("Tooltip Responsive & Overflow Safeguards", () => {
 
 describe("ClientShellAddons Preferences Widget Mobile Positioning & Enter Animation", () => {
   const widgetPath = path.resolve(process.cwd(), "src/components/common/preferences-widget/index.tsx");
+  const panelPath = path.resolve(process.cwd(), "src/components/common/preferences-widget/widget-panel.tsx");
   const popoverPath = path.resolve(process.cwd(), "src/components/ui/popover.tsx");
 
   it("verifies mobile downward positioning and smooth enter animation without exit delay", () => {
     const content = fs.readFileSync(widgetPath, "utf-8");
+    const panelContent = fs.readFileSync(panelPath, "utf-8");
     const popoverContent = fs.readFileSync(popoverPath, "utf-8");
     // Uses @ui-sdk/react PopoverContent anchored upward from bottom-right
-    expect(content).toContain("<PopoverContent");
-    expect(content).toContain('side="top"');
-    expect(content).toContain('align="end"');
+    expect(panelContent).toContain("<PopoverContent");
+    expect(panelContent).toContain('side="top"');
+    expect(panelContent).toContain('align="end"');
     // PopoverContent defines the enter transition
     expect(popoverContent).toContain("data-starting-style:scale-95 data-starting-style:opacity-0");
     // No legacy Radix exit animation delay
     expect(content).not.toContain("animate-out");
+    expect(panelContent).not.toContain("animate-out");
     // Downward positioning on mobile
     expect(content).toContain('hasBottomNav ? "bottom-[4.25rem]" : "bottom-5"');
   });
@@ -44,6 +47,7 @@ describe("ClientShellAddons Preferences Widget Mobile Positioning & Enter Animat
 
 describe("Theme Provider & Theme Switching Setup", () => {
   const layoutPath = path.resolve(process.cwd(), "src/app/layout.tsx");
+  const rootProvidersPath = path.resolve(process.cwd(), "src/components/layout/root-providers.tsx");
   const themeProviderPath = path.resolve(process.cwd(), "src/components/theme-provider.tsx");
   const usePreferencesPath = path.resolve(process.cwd(), "src/components/common/preferences-widget/use-preferences.ts");
 
@@ -54,11 +58,14 @@ describe("Theme Provider & Theme Switching Setup", () => {
     expect(themeProviderContent).toContain("NextThemesProvider");
 
     const layoutContent = fs.readFileSync(layoutPath, "utf-8");
-    expect(layoutContent).toContain("ThemeProvider");
-    expect(layoutContent).toContain("attribute=\"class\"");
-    expect(layoutContent).toContain("defaultTheme=\"system\"");
-    expect(layoutContent).toContain("enableSystem");
-    expect(layoutContent).toContain("storageKey=\"safihub_theme\"");
+    expect(layoutContent).toContain("<RootProviders");
+
+    const providersContent = fs.readFileSync(rootProvidersPath, "utf-8");
+    expect(providersContent).toContain("ThemeProvider");
+    expect(providersContent).toContain("attribute=\"class\"");
+    expect(providersContent).toContain("defaultTheme=\"system\"");
+    expect(providersContent).toContain("enableSystem");
+    expect(providersContent).toContain("storageKey=\"safihub_theme\"");
   });
 
   it("verifies usePreferences utilizes useTheme from next-themes for theme switching", () => {

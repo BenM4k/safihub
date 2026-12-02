@@ -4,31 +4,21 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   ExternalLink,
-  Volume2,
-  VolumeX,
-  User,
-  LogOut,
-  ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import { logoutAction } from "@/actions/auth.actions";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { NotificationsInboxWidget } from "@/components/notifications/notifications-inbox-widget";
+import { AppTopBarUserMenu } from "./app-top-bar-user-menu";
 import type { AppShellUser } from "./types";
 
 interface AppTopBarProps {
@@ -49,7 +39,7 @@ export function AppTopBar({
   rightExtra,
   user,
   publicViewHref,
-  publicViewLabel = "Voir ma page publique",
+  publicViewLabel,
   soundEnabled = true,
   onToggleSound,
   isSidebarCollapsed = false,
@@ -57,6 +47,7 @@ export function AppTopBar({
   className,
 }: AppTopBarProps) {
   const t = useTranslations("appShell.topBar");
+  const resolvedPublicLabel = publicViewLabel || t("publicViewDefault");
 
   return (
     <header
@@ -77,20 +68,22 @@ export function AppTopBar({
                   onClick={onToggleSidebar}
                   aria-label={
                     isSidebarCollapsed
-                      ? "Développer le menu latéral"
-                      : "Réduire le menu latéral"
+                      ? t("expandSidebarAria")
+                      : t("collapseSidebarAria")
                   }
-                  className="hidden md:inline-flex size-9 min-h-0 rounded-xl text-muted-foreground hover:text-heading hover:bg-secondary shrink-0"
+                  className="hidden md:inline-flex min-h-11 min-w-11 rounded-xl text-muted-foreground hover:text-heading hover:bg-secondary shrink-0 press"
                 >
                   {isSidebarCollapsed ? (
-                    <PanelLeftOpen className="size-4.5" />
+                    <PanelLeftOpen className="size-4.5" aria-hidden="true" />
                   ) : (
-                    <PanelLeftClose className="size-4.5" />
+                    <PanelLeftClose className="size-4.5" aria-hidden="true" />
                   )}
                 </Button>
               </TooltipTrigger>
               <TooltipContent side="bottom">
-                {isSidebarCollapsed ? "Développer (Alt+S)" : "Réduire (Alt+S)"}
+                {isSidebarCollapsed
+                  ? t("expandSidebarTooltip")
+                  : t("collapseSidebarTooltip")}
               </TooltipContent>
             </Tooltip>
           )}
@@ -99,8 +92,10 @@ export function AppTopBar({
 
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {onToggleSound && (
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon"
               onClick={onToggleSound}
               aria-label={
                 soundEnabled ? t("soundDisableAria") : t("soundEnableAria")
@@ -108,14 +103,17 @@ export function AppTopBar({
               title={
                 soundEnabled ? t("soundEnabledTitle") : t("soundDisabledTitle")
               }
-              className="size-9 rounded-xl flex items-center justify-center text-muted-foreground hover:text-heading hover:bg-secondary transition cursor-pointer"
+              className="min-h-11 min-w-11 rounded-xl text-muted-foreground hover:text-heading hover:bg-secondary press"
             >
               {soundEnabled ? (
-                <Volume2 className="size-4.5 text-primary" />
+                <Volume2 className="size-4.5 text-primary" aria-hidden="true" />
               ) : (
-                <VolumeX className="size-4.5 text-muted-foreground" />
+                <VolumeX
+                  className="size-4.5 text-muted-foreground"
+                  aria-hidden="true"
+                />
               )}
-            </button>
+            </Button>
           )}
 
           <NotificationsInboxWidget />
@@ -125,84 +123,24 @@ export function AppTopBar({
               href={publicViewHref}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label={publicViewLabel}
-              className="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground bg-secondary hover:bg-primary-soft hover:text-primary hover:border-primary/20 border border-transparent transition"
+              aria-label={resolvedPublicLabel}
+              className="hidden lg:inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground bg-secondary hover:bg-primary-soft hover:text-primary hover:border-primary/20 border border-transparent transition press"
             >
-              <span>{publicViewLabel}</span>
-              <ExternalLink className="size-3.5 text-muted-foreground" />
+              <span>{resolvedPublicLabel}</span>
+              <ExternalLink
+                className="size-3.5 text-muted-foreground"
+                aria-hidden="true"
+              />
             </Link>
           )}
 
           {rightExtra}
 
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              aria-label={t("userMenuAria")}
-              className="flex items-center gap-2 p-1.5 rounded-xl hover:bg-secondary transition cursor-pointer"
-            >
-              <div className="size-8 rounded-full bg-primary-soft text-primary flex items-center justify-center font-bold text-xs">
-                {user?.name ? (
-                  user.name.slice(0, 2).toUpperCase()
-                ) : (
-                  <User className="size-4" />
-                )}
-              </div>
-              <div className="hidden sm:flex flex-col text-left">
-                <span className="text-xs font-bold text-heading leading-tight max-w-[120px] truncate">
-                  {user?.name || "Partenaire"}
-                </span>
-                <span className="text-[10px] text-muted-foreground leading-tight capitalize">
-                  {user?.role === "house"
-                    ? "Gérant pressing"
-                    : user?.role || "Membre"}
-                </span>
-              </div>
-              <ChevronDown className="size-3 text-muted-foreground hidden sm:block" />
-            </DropdownMenuTrigger>
-
-            <DropdownMenuContent
-              align="end"
-              sideOffset={8}
-              className="w-56 rounded-2xl bg-card border border-border shadow-lift py-2 px-0"
-            >
-              <div className="px-4 py-2 border-b border-border">
-                <p className="text-xs font-bold text-heading truncate">
-                  {user?.name || "Partenaire SafiHub"}
-                </p>
-                <p className="text-[11px] text-muted-foreground truncate">
-                  {user?.email || "Connecté à l'espace pressing"}
-                </p>
-              </div>
-
-              {publicViewHref && (
-                <DropdownMenuItem
-                  asChild
-                  className="lg:hidden flex items-center justify-between px-4 py-2 text-xs font-semibold text-foreground rounded-none"
-                >
-                  <Link
-                    href={publicViewHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span>{publicViewLabel}</span>
-                    <ExternalLink className="size-3.5 text-muted-foreground" />
-                  </Link>
-                </DropdownMenuItem>
-              )}
-
-              <DropdownMenuSeparator className="my-1 mx-0" />
-
-              <form action={logoutAction}>
-                <button
-                  type="submit"
-                  className="w-full flex items-center gap-2 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive-soft transition cursor-pointer"
-                >
-                  <LogOut className="size-3.5" />
-                  <span>{t("logout")}</span>
-                </button>
-              </form>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <AppTopBarUserMenu
+            user={user}
+            publicViewHref={publicViewHref}
+            publicViewLabel={resolvedPublicLabel}
+          />
         </div>
       </div>
     </header>

@@ -32,7 +32,31 @@
       "soundEnabledTitle": "Sauti imewashwa (bofya ili kuzima)",
       "soundDisabledTitle": "Sauti imezimwa (bofya ili kuwasha)",
       "userMenuAria": "Menyu ya akaunti ya mtumiaji",
-      "logout": "Ondoka"
+      "logout": "Ondoka",
+      "publicViewDefault": "Tazama ukurasa wa umma",
+      "expandSidebarAria": "Panua menyu ya pembeni",
+      "collapseSidebarAria": "Kunja menyu ya pembeni",
+      "expandSidebarTooltip": "Panua (Alt+S)",
+      "collapseSidebarTooltip": "Kunja (Alt+S)",
+      "partnerFallback": "Mshirika",
+      "partnerFullFallback": "Mshirika wa SafiHub",
+      "partnerConnectedDesc": "Imeunganishwa na ukurasa wa dobi",
+      "houseManagerRole": "Msimamizi wa dobi",
+      "memberRole": "Mwanachama"
+    },
+    "sidebar": {
+      "defaultSubtitle": "Dobi",
+      "mainNavAria": "Urambazaji mkuu"
+    },
+    "bottomNav": {
+      "mobileNavAria": "Urambazaji wa simu",
+      "moreAria": "Chaguo zaidi za urambazaji",
+      "moreLabel": "Zaidi",
+      "moreMenuAria": "Menyu ya ziada",
+      "sheetTitle": "Menyu",
+      "signedInAs": "Umeingia kama",
+      "closeMenuAria": "Funga menyu",
+      "logout": "Toka"
     }
   },
   "preferences": {
@@ -81,7 +105,11 @@
     "statement": "Taarifa ya ufikivu",
     "close": "Funga",
     "open": "Ufikivu na Mapendeleo",
-    "language": "Lugha"
+    "language": "Lugha",
+    "toggleThemeAria": "Badilisha mandhari",
+    "themeDarkTooltip": "Hali ya giza (bofya kwa mfumo)",
+    "themeLightTooltip": "Hali ya mwanga (bofya kwa giza)",
+    "themeSystemTooltip": "Mandhari ya mfumo (bofya kwa mwanga)"
   },
   "nav": {
     "individuals": "Watu Binafsi",
@@ -175,7 +203,8 @@
       "comboOpsTag": "Mfumo wa SafiHub Moja kwa Moja",
       "comboOpsDispatch": "Dereva njiani kwenda dobi",
       "comboOpsCount": "Hesabu mara mbili 5/5 imethibitishwa",
-      "switchCardAria": "Onyesha kadi {index}"
+      "switchCardAria": "Onyesha kadi {index}",
+      "showcaseNavAria": "Mwonekano wa skrini za SafiHub"
     }
   },
   "trust": {
@@ -186,7 +215,35 @@
     "countTitle": "Hesabu Mara Mbili",
     "countDesc": "Uhakiki wa vipande mlangoni pamoja na mtumwa",
     "photoTitle": "Picha za Hali ya Nguo",
-    "photoDesc": "Ufuatiliaji kamili na uthibitisho wa picha"
+    "photoDesc": "Ufuatiliaji kamili na uthibitisho wa picha",
+    "sectorsHeading": "Sekta zinazohudumiwa na suluhisho za nguo mjini Bukavu",
+    "mapBadgeTitle": "Bukavu Kuu",
+    "mapBadgeSubtitle": "Komuni 3 Zimeunganishwa",
+    "coverageEyebrow": "Eneo la Bukavu",
+    "coverageTitle": "Ukusanyaji na uwasilishaji katika komuni zote",
+    "coverageDescription": "Wasafirishaji wetu waliothibitishwa huunganisha nyumba yako katika Ibanda, Kadutu au Bagira na madobi bora mjini chini ya dakika 45.",
+    "sectors": {
+      "hospitality": {
+        "name": "Hoteli na Malazi",
+        "role": "Mashuka, taulo, vitambaa vya meza"
+      },
+      "clinics": {
+        "name": "Kliniki na Zahanati",
+        "role": "Makoti na vitambaa vya hospitali"
+      },
+      "offices": {
+        "name": "Ofisi na Benki",
+        "role": "Sare na suti za kazi"
+      },
+      "restaurants": {
+        "name": "Migahawa na Kahawa",
+        "role": "Aproni na vitambaa vya meza"
+      },
+      "families": {
+        "name": "Familia na Watu Binafsi",
+        "role": "Nguo za kila siku na laini"
+      }
+    }
   },
   "services": {
     "title": "Huduma Zetu za Usafi",
@@ -194,7 +251,42 @@
     "washFold": "Kuosha na Kukunja",
     "dryClean": "Usafi Kavu (Dry Clean)",
     "ironing": "Kupiga Pasi ya Mvuke",
-    "linens": "Mashuka na Mablanketi"
+    "linens": "Mashuka na Mablanketi",
+    "sectionTitle": "Tumia SafiHub kwa",
+    "tabs": {
+      "daily": {
+        "name": "Nguo za Kila Siku",
+        "title": "Mashati na mavazi ya kila siku",
+        "description": "Kwa siku zako za kazi mjini Bukavu, mikutano na matembezi. Pasi ya mvuke iliyo nadhifu na ukaguzi wa kila mshono.",
+        "bullet1": "Kuondoa madoa kwenye kola, mikono na kwapa",
+        "bullet2": "Pasi ya mvuke yenye usahihi na kuning’iniza ipasavyo",
+        "bullet3": "Kukunja vizuri ndani ya mfuko wa kuzuia vumbi"
+      },
+      "suits": {
+        "name": "Suti na Sherehe",
+        "title": "Usafishaji maalum na vitambaa bora",
+        "description": "Utunzaji wa hali ya juu bila kemikali kali ili kulinda nyuzi asilia na mng’ao wa rangi.",
+        "bullet1": "Suti za sufu safi, tuxedo na makoti",
+        "bullet2": "Gauni za sherehe, vitenge vilivyodariziwa na hariri",
+        "bullet3": "Uwasilishaji kwenye hanger ndani ya mfuko wa zipu"
+      },
+      "bedding": {
+        "name": "Mashuka na Nyumbani",
+        "title": "Matandiko, mablanketi na mapazia",
+        "description": "Mashine zenye uwezo mkubwa na usafishaji wa joto la 60°C kuondoa wadudu na vumbi kwa kina.",
+        "bullet1": "Mablanketi makubwa, duvet na blanketi nzito",
+        "bullet2": "Mashuka na foronya zilizonyooshwa kama za hoteli",
+        "bullet3": "Mapazia mazito na vitambaa vya sherehe"
+      },
+      "shoes": {
+        "name": "Viatu na Sneakers",
+        "title": "Ukarabati wa Sneakers na Ngozi",
+        "description": "Kusugua kwa mkono kwa uangalifu soli na juu ya kiatu ili kurejesha upya wa viatu vyako.",
+        "bullet1": "Usafishaji wa mikono kwa soli, kamba na matundu",
+        "bullet2": "Kuondoa harufu mbaya na bakteria ndani ya kiatu",
+        "bullet3": "Kung’arisha ngozi na ulinzi dhidi ya unyevu"
+      }
+    }
   },
   "howItWorks": {
     "title": "Jinsi SafiHub Inavyofanya Kazi",
@@ -206,7 +298,33 @@
     "step3Title": "3. Usafi wa Kitaalamu",
     "step3Desc": "Wataalamu wetu wa dobi wanaosha, kuondoa madoa na kupiga pasi kwa uangalifu.",
     "step4Title": "4. Kurudishwa na Malipo Taslimu",
-    "step4Desc": "Nguo zinarudi safi, zimependeza na kukunja vizuri. Unalipa pesa taslimu kwa CDF au USD."
+    "step4Desc": "Nguo zinarudi safi, zimependeza na kukunja vizuri. Unalipa pesa taslimu kwa CDF au USD.",
+    "protocolEyebrow": "Utaratibu Uliothibitishwa",
+    "protocolSubtitle": "Hatua 3 zilizoundwa kwa mazingira ya Bukavu: uwasilishaji kwa wakati, ulinzi dhidi ya mvua na uhakiki wa kina.",
+    "cardFooterGuarantee": "Ubora uliothibitishwa bila gharama zilizofichwa",
+    "checkpointsTitle": "Kanuni ya Vituo 3 vya Uhakiki SafiHub",
+    "checkpointsDesc": "Tamko la mteja ➔ Kuhesabu tena na msafirishaji mlangoni ➔ Uthibitisho wa dobi. Hakuna nguo inayopotea.",
+    "checkpointsBadge": "Uwazi 100%",
+    "cards": {
+      "declare": {
+        "badge": "1. Tamko la Mteja",
+        "title": "Agiza mtandaoni kwa dakika 2",
+        "subtitle": "Uchaguzi rahisi na wa wazi",
+        "description": "Chagua mtaa wako mjini Bukavu na nguo zako. Bei katika Faranga za Kongo (CDF) na USD huhesabiwa papo hapo kwa ulinzi wa mtandao wa 3G."
+      },
+      "pickup": {
+        "badge": "2. Kuhesabu na Msafirishaji",
+        "title": "Kuchukua na kuhesabu mara mbili",
+        "subtitle": "Uhakiki moja kwa moja mlangoni kwako",
+        "description": "Msafirishaji wetu aliyethibitishwa hufika na mfuko usiopitisha maji. Mnahesabu nguo pamoja na kupiga picha za hali ili kuzuia migogoro."
+      },
+      "delivery": {
+        "badge": "3. Usafishaji na Malipo Mlangoni",
+        "title": "Dobi bora na malipo baada ya kupokea",
+        "subtitle": "Nguo safi zinarudishwa ndani ya saa 24–48",
+        "description": "Dobi mshirika husafisha, kuondoa madoa na kupiga pasi nguo zako vizuri. Unakagua usafi mlangoni kabla ya kulipa taslimu."
+      }
+    }
   },
   "catalogue": {
     "title": "Katalogi na Bei Zilizo Wazi",
@@ -220,11 +338,57 @@
     "bedsheet": "Shuka ya Kitanda",
     "tshirt": "Fulana / Polo",
     "curtains": "Mapazia (jozi)",
-    "perKg": "Nguo kwa Kilo (kuanzia kilo 5)"
+    "perKg": "Nguo kwa Kilo (kuanzia kilo 5)",
+    "eyebrow": "Katalogi na Bei za Wazi",
+    "sectionTitle": "Bei thabiti katika Faranga za Kongo & USD",
+    "sectionSubtitle": "Hakuna mshangao wakati wa kupokea. Bei zote zimepangwa mapema pamoja na uhakiki mlangoni kwako.",
+    "selectedItemsCount": "{count, plural, one {Kipengee # kimechaguliwa} other {Vipengee # vimechaguliwa}}",
+    "clearSelection": "Futa",
+    "estimatedTotalLabel": "Jumla inayokadiriwa:",
+    "confirmOrder": "Kamilisha agizo",
+    "fabricLabel": "Kitambaa: {fabric}",
+    "removeAria": "Ondoa kwenye makadirio",
+    "addAria": "Ongeza kwenye makadirio",
+    "selectedButton": "Imechaguliwa",
+    "addButton": "Ongeza",
+    "collections": {
+      "all": "Vipengee vyote",
+      "clothing": "Mashati na Juu",
+      "suits": "Suti na Makoti",
+      "bedding": "Matandiko na Nyumbani",
+      "delicate": "Hariri na Laini",
+      "shoes": "Viatu na Sneakers"
+    }
   },
   "testimonials": {
     "title": "Inaaminika na Wakazi wa Bukavu",
-    "subtitle": "Tazama kwa nini familia na wataalamu wanatukabidhi nguo zao kila wiki."
+    "subtitle": "Tazama kwa nini familia na wataalamu wanatukabidhi nguo zao kila wiki.",
+    "sectionTitle": "Ushuhuda na Maoni ya Wateja",
+    "sectionSubtitle": "Maoni yaliyokusanywa kutoka kwa wateja wetu wa kwanza katika Ibanda, Kadutu na Bagira.",
+    "verifiedClient": "Mteja aliyethibitishwa",
+    "showTestimonialAria": "Onyesha ushuhuda wa {index}",
+    "items": {
+      "t1": {
+        "role": "Mkurugenzi wa Tawi la Benki",
+        "comment": "Na SafiHub, suti na mashati yangu huchukuliwa nyumbani saa 1:30 asubuhi na kurudi kesho yake yakiwa yamepigwa pasi vizuri. Kuhesabu na msafirishaji hunipa amani kamili."
+      },
+      "t2": {
+        "role": "Daktari Mkuu wa Kliniki",
+        "comment": "Uwazi wa bei katika Faranga za Kongo na kulipa wakati wa kupokea baada ya kukagua nguo safi ndio tofauti kubwa. Huduma bora ya kidijitali mjini Bukavu."
+      },
+      "t3": {
+        "role": "Meneja wa Hotel du Lac",
+        "comment": "Tunakabidhi mashuka na vitambaa vya meza kwa madobi washirika kupitia SafiHub. Muda wa saa 24 huzingatiwa hata wakati wa mvua kwa mifuko yao imara."
+      },
+      "t4": {
+        "role": "Msanifu wa Ndani",
+        "comment": "Ufuatiliaji wa msafirishaji na picha za ukaguzi kabla ya kuondoka huepusha kutokuelewana. Suti zangu hurudi safi kabisa ndani ya saa 24."
+      },
+      "t5": {
+        "role": "Mjasiriamali",
+        "comment": "Uwazi wa bei katika Faranga za Kongo na kulipa taslimu mlangoni baada ya kukagua nguo kunafanya SafiHub kuwa huduma ya kuaminika zaidi Bukavu."
+      }
+    }
   },
   "faq": {
     "title": "Maswali ya Mara kwa Mara",
@@ -324,7 +488,10 @@
         "question": "Dobi la Bukavu linawezaje kujiunga na mtandao wa SafiHub?",
         "answer": "Tuma maombi kupitia ukurasa wa Kuwa Mshirika. Baada ya kuthibitishwa na timu yetu, utadhibiti bei, saa za kazi na malipo yako moja kwa moja kwenye eneo lako la mshirika."
       }
-    }
+    },
+    "metaTitle": "Maswali Yanayoulizwa Mara kwa Mara (FAQ)",
+    "metaDescription": "Majibu yote kuhusu SafiHub mjini Bukavu: malipo taslimu kwa CDF/USD, kuhesabu nguo kwa hatua 3, maeneo yanayohudumiwa, saa 24–48 na msimbo wa uwasilishaji.",
+    "loadingFaq": "Inapakia maswali yanayoulizwa mara kwa mara"
   },
   "footer": {
     "brandDesc": "Jukwaa la kwanza la huduma ya dobi ya kisasa kwa ombi mjini Bukavu, DRC.",
@@ -4201,5 +4368,47 @@
     "distanceAll": "Umbali wowote",
     "distanceOptionKm": "≤ km {radiusKm}",
     "refetchingHouses": "Inasasisha madobi..."
+  },
+  "homeMeta": {
+    "title": "SafiHub — Huduma ya Dobi Nyumbani Mjini Bukavu",
+    "description": "Agiza huduma ya dobi mtandaoni mjini Bukavu. Kuchukua na kurudisha nguo ndani ya saa 24–48, kuhesabu nguo mlangoni na malipo taslimu kwa CDF au USD."
+  },
+  "legal": {
+    "navAria": "Urambazaji wa kisheria",
+    "lastUpdatedLabel": "Sasisho la mwisho: {date}",
+    "authoritativeFrenchNotice": "Nakala ya Kifaransa ya hati za kisheria ndiyo yenye mamlaka mjini Bukavu (DRC).",
+    "loadingDocument": "Inapakia hati ya kisheria",
+    "loadingDocumentNamed": "Inapakia: {title}",
+    "tabs": {
+      "terms": "Masharti ya Jumla",
+      "privacy": "Faragha",
+      "security": "Usalama na Data",
+      "consent": "Idhini ya Picha"
+    },
+    "terms": {
+      "metaTitle": "Masharti ya Jumla ya Matumizi",
+      "metaDescription": "Masharti ya jukwaa la SafiHub mjini Bukavu: maagizo, kuhesabu mara mbili mlangoni, bei za CDF/USD, majukumu na dhamana.",
+      "badge": "Mfumo wa Kisheria na Ahadi",
+      "title": "Masharti ya Jumla ya Matumizi",
+      "description": "Kanuni zinazoongoza maagizo ya dobi mjini Bukavu, ukaguzi wa pamoja mlangoni, malipo taslimu na dhamana za pande zote."
+    },
+    "privacy": {
+      "metaTitle": "Sera ya Faragha",
+      "metaDescription": "Jinsi SafiHub inavyolinda data zako mjini Bukavu: ukuta wa faragha ya mteja, picha salama bila nyuso, na kufutwa ndani ya siku 90.",
+      "badge": "Ulinzi wa Faragha",
+      "title": "Sera ya Faragha",
+      "description": "Jinsi tunavyolinda taarifa zako binafsi: kuficha utambulisho kwa madobi washirika, uhifadhi salama wa picha na udhibiti wa faragha."
+    },
+    "security": {
+      "metaTitle": "Usalama na Ulinzi wa Data",
+      "metaDescription": "Viwango vya usalama vya SafiHub mjini Bukavu: usimbaji fiche, uadilifu wa leja ya fedha na ulinzi dhidi ya ulaghai hata nje ya mtandao.",
+      "badge": "Usalama na Uzingatiaji wa Kiufundi",
+      "title": "Usalama na Ulinzi wa Data",
+      "description": "Mfumo wetu wa kiufundi unaolinda mawasiliano yako, mtiririko wa fedha taslimu na uadilifu wa soko mjini Bukavu."
+    },
+    "consent": {
+      "metaTitle": "Idhini na Sera ya Picha",
+      "metaDescription": "Sera ya upigaji na uhifadhi wa siku 90 kwa picha za hali ya nguo na uthibitisho wa uwasilishaji kwenye SafiHub mjini Bukavu (DRC)."
+    }
   }
 }

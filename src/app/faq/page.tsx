@@ -5,7 +5,11 @@ import { SessionNavbar } from "@/components/home/header/session-navbar";
 import { Footer } from "@/components/home/footer/footer";
 import { FaqContactBanner } from "@/components/home/faq/faq-contact-banner";
 import { FaqPageHero } from "@/components/faq/faq-page-hero";
-import { FaqExplorer, type FaqCategoryOption } from "@/components/faq/faq-explorer";
+import { FaqPageSkeleton } from "@/components/faq/faq-page-skeleton";
+import {
+  FaqExplorer,
+  type FaqCategoryOption,
+} from "@/components/faq/faq-explorer";
 import { FaqQuickLinks } from "@/components/faq/faq-quick-links";
 import {
   FAQ_CATEGORIES,
@@ -15,29 +19,13 @@ import {
 import { constructMetadata } from "@/lib/seo";
 import { createBreadcrumbJsonLd, createFaqJsonLd } from "@/lib/json-ld";
 
-export const metadata: Metadata = constructMetadata({
-  title: "Questions Fréquentes (FAQ)",
-  description:
-    "Toutes les réponses sur SafiHub à Bukavu : paiement Cash on Delivery en CDF/USD, comptage contradictoire en 3 points, zones desservies, délais 24h-48h et code de livraison.",
-  path: "/faq",
-});
-
-function FaqPageSkeleton() {
-  return (
-    <div className="container-page flex flex-col items-center py-14 sm:py-20">
-      <div className="h-6 w-36 rounded-full bg-muted animate-pulse mb-4" />
-      <div className="h-10 w-72 rounded-xl bg-muted animate-pulse mb-3" />
-      <div className="h-5 w-96 max-w-full rounded-lg bg-muted animate-pulse mb-10" />
-      <div className="w-full max-w-4xl lg:max-w-5xl space-y-4">
-        {[1, 2, 3, 4].map((idx) => (
-          <div
-            key={idx}
-            className="h-16 w-full rounded-2xl bg-card border border-border animate-pulse"
-          />
-        ))}
-      </div>
-    </div>
-  );
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("faq");
+  return constructMetadata({
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    path: "/faq",
+  });
 }
 
 async function FaqPageContent() {
@@ -65,14 +53,22 @@ async function FaqPageContent() {
   }));
 
   const faqJsonLd = createFaqJsonLd(items);
+  const breadcrumbsJsonLd = createBreadcrumbJsonLd([
+    { name: t("page.breadcrumbHome"), path: "/" },
+    { name: t("page.breadcrumbFaq"), path: "/faq" },
+  ]);
 
   return (
     <>
       <script
         type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <div className="container-page flex flex-col items-center">
+      <div className="container-page flex flex-col items-center animate-enter">
         <FaqPageHero
           badge={t("page.badge")}
           breadcrumbHome={t("page.breadcrumbHome")}
@@ -111,17 +107,8 @@ async function FaqPageContent() {
 }
 
 export default function FaqPage() {
-  const breadcrumbsJsonLd = createBreadcrumbJsonLd([
-    { name: "Accueil", path: "/" },
-    { name: "FAQ", path: "/faq" },
-  ]);
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary-soft selection:text-primary">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
-      />
       <SessionNavbar variant="solid" />
       <main className="flex-1 py-14 sm:py-20">
         <Suspense fallback={<FaqPageSkeleton />}>

@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MobileNavDrawer } from "./mobile-nav-drawer";
 import type { AuthenticatedUser } from "@/services/auth/guards";
+
+const MobileNavDrawer = dynamic(
+  () => import("./mobile-nav-drawer").then((m) => m.MobileNavDrawer),
+  { ssr: false }
+);
 
 export function MobileNav({ user }: { user?: AuthenticatedUser | null } = {}) {
   const [isOpen, setIsOpen] = useState(false);
@@ -23,12 +28,18 @@ export function MobileNav({ user }: { user?: AuthenticatedUser | null } = {}) {
         onClick={toggle}
         aria-label={isOpen ? tNav("closeMenu") : tNav("openMenu")}
         aria-expanded={isOpen}
-        className="touch text-heading"
+        className="min-h-11 min-w-11 text-heading press"
       >
-        {isOpen ? <X className="size-6" /> : <Menu className="size-6" />}
+        {isOpen ? (
+          <X className="size-6" aria-hidden="true" />
+        ) : (
+          <Menu className="size-6" aria-hidden="true" />
+        )}
       </Button>
 
-      <MobileNavDrawer isOpen={isOpen} onClose={close} user={user} />
+      {isOpen && (
+        <MobileNavDrawer isOpen={isOpen} onClose={close} user={user} />
+      )}
     </div>
   );
 }

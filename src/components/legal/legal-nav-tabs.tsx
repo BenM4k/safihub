@@ -1,33 +1,36 @@
 import Link from "next/link";
-import { ShieldCheck, FileText, Lock, Camera } from "lucide-react";
+import { Camera, FileText, Lock, ShieldCheck } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 interface LegalNavTabsProps {
   activeTab: "terms" | "privacy" | "security" | "consent";
 }
 
 export function LegalNavTabs({ activeTab }: LegalNavTabsProps) {
+  const t = useTranslations("legal");
+
   const tabs = [
     {
       id: "terms",
-      label: "Conditions Générales",
+      label: t("tabs.terms"),
       href: "/terms",
       icon: FileText,
     },
     {
       id: "privacy",
-      label: "Confidentialité",
+      label: t("tabs.privacy"),
       href: "/privacy",
       icon: Lock,
     },
     {
       id: "security",
-      label: "Sécurité & Données",
+      label: t("tabs.security"),
       href: "/security",
       icon: ShieldCheck,
     },
     {
       id: "consent",
-      label: "Consentement Photos",
+      label: t("tabs.consent"),
       href: "/consent",
       icon: Camera,
     },
@@ -35,8 +38,8 @@ export function LegalNavTabs({ activeTab }: LegalNavTabsProps) {
 
   return (
     <nav
-      aria-label="Navigation légale"
-      className="inline-flex flex-wrap items-center justify-center p-1.5 rounded-full bg-slate-100/90 dark:bg-card/90 border border-slate-200 dark:border-border shadow-2xs gap-1"
+      aria-label={t("navAria")}
+      className="inline-flex flex-wrap items-center justify-center p-1.5 rounded-full bg-muted border border-border shadow-2xs gap-1"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
@@ -46,13 +49,14 @@ export function LegalNavTabs({ activeTab }: LegalNavTabsProps) {
           <Link
             key={tab.id}
             href={tab.href}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all ${
+            aria-current={isActive ? "page" : undefined}
+            className={`min-h-11 inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all press ${
               isActive
-                ? "bg-slate-900 text-white dark:bg-primary dark:text-white shadow-xs"
-                : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800"
+                ? "bg-heading text-background dark:bg-primary dark:text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-heading hover:bg-card"
             }`}
           >
-            <Icon className="size-3.5 sm:size-4 shrink-0" />
+            <Icon className="size-3.5 sm:size-4 shrink-0" aria-hidden="true" />
             <span>{tab.label}</span>
           </Link>
         );

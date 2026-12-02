@@ -1,24 +1,20 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { UserCheck, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AppLocale } from "@/i18n/config";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import { shouldShowCustomerBottomNav } from "@/components/customer/customer-bottom-nav";
 import { usePreferences } from "./use-preferences";
-import { WidgetHeader } from "./widget-header";
-import { WidgetLanguageMenu } from "./widget-language-menu";
-import { WidgetProfiles } from "./widget-profiles";
-import { WidgetControls } from "./widget-controls";
-import { WidgetCookies } from "./widget-cookies";
-import { WidgetFooter } from "./widget-footer";
+
+const WidgetPanel = dynamic(
+  () => import("./widget-panel").then((m) => m.WidgetPanel),
+  { ssr: false }
+);
 
 export function PreferencesWidget() {
   const pathname = usePathname() || "";
@@ -26,13 +22,9 @@ export function PreferencesWidget() {
   const t = useTranslations("preferences");
   const currentLocale = useLocale() as AppLocale;
   const [isOpen, setIsOpen] = useState(false);
-  const [isLanguageMenuOpen, setIsLanguageMenuOpen] = useState(false);
 
   const handleOpenChange = useCallback((open: boolean) => {
     setIsOpen(open);
-    if (!open) {
-      setIsLanguageMenuOpen(false);
-    }
   }, []);
 
   const {
@@ -51,11 +43,7 @@ export function PreferencesWidget() {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.altKey && (event.key === "a" || event.key === "A")) {
         event.preventDefault();
-        setIsOpen((prev) => {
-          const next = !prev;
-          if (!next) setIsLanguageMenuOpen(false);
-          return next;
-        });
+        setIsOpen((prev) => !prev);
       }
     }
 
@@ -73,18 +61,19 @@ export function PreferencesWidget() {
       <Popover open={isOpen} onOpenChange={handleOpenChange}>
         <PopoverTrigger
           aria-label={isOpen ? t("close") : t("open")}
-          className={`size-13 sm:size-14 rounded-full border shadow-xl flex flex-col items-center justify-center gap-0.5 group active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-all ${
+          className={cn(
+            "size-13 sm:size-14 rounded-full border shadow-xl flex flex-col items-center justify-center gap-0.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-all press",
             isOpen
-              ? "bg-slate-900 text-white border-slate-800 dark:bg-white dark:text-slate-900"
-              : "bg-white/95 dark:bg-[#101828]/95 backdrop-blur-md border-slate-200/90 dark:border-white/15 text-heading hover:border-primary/50"
-          }`}
+              ? "bg-heading text-background border-heading"
+              : "bg-card/95 backdrop-blur-md border-border text-heading hover:border-primary/50"
+          )}
         >
           {isOpen ? (
-            <X className="size-6 stroke-[2.5]" />
+            <X className="size-6 stroke-[2.5]" aria-hidden="true" />
           ) : (
             <>
-              <div className="size-6 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                <UserCheck className="size-4 stroke-[2.5]" />
+              <div className="size-6 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                <UserCheck className="size-4 stroke-[2.5]" aria-hidden="true" />
               </div>
               <span className="text-[10px] font-black uppercase tracking-wider text-heading group-hover:text-primary leading-none">
                 {currentLocale}
@@ -93,52 +82,21 @@ export function PreferencesWidget() {
           )}
         </PopoverTrigger>
 
-        <PopoverContent
-          side="top"
-          align="end"
-          sideOffset={12}
-          aria-label={t("title")}
-          className="w-[calc(100vw-2rem)] sm:w-[380px] max-h-[min(82vh,680px)] rounded-3xl bg-white dark:bg-[#101828] border border-slate-200/90 dark:border-white/10 shadow-2xl p-0 flex flex-col overflow-hidden"
-        >
-          <WidgetHeader
+        {isOpen && (
+          <WidgetPanel
             currentLocale={currentLocale}
-            isLanguageMenuOpen={isLanguageMenuOpen}
-            onToggleLanguageMenu={() => setIsLanguageMenuOpen((prev) => !prev)}
+            preferences={preferences}
             onClose={() => handleOpenChange(false)}
+            onSetTheme={setTheme}
+            onSetTextSize={setTextSize}
+            onToggleHighContrast={toggleHighContrast}
+            onToggleCalmMotion={toggleCalmMotion}
+            onToggleReadingFocus={toggleReadingFocus}
+            onToggleEasierToSee={toggleEasierToSee}
+            onUpdateCookieConsent={updateCookieConsent}
+            onResetAll={resetAll}
           />
-
-          {isLanguageMenuOpen && (
-            <WidgetLanguageMenu
-              currentLocale={currentLocale}
-              onSelectLocale={() => setIsLanguageMenuOpen(false)}
-            />
-          )}
-
-          <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-slate-100 dark:divide-white/5">
-            <WidgetProfiles
-              preferences={preferences}
-              onToggleEasierToSee={toggleEasierToSee}
-              onToggleReadingFocus={toggleReadingFocus}
-              onToggleCalmMotion={toggleCalmMotion}
-              onToggleHighContrast={toggleHighContrast}
-            />
-
-            <WidgetControls
-              preferences={preferences}
-              onSetTheme={setTheme}
-              onSetTextSize={setTextSize}
-              onToggleHighContrast={toggleHighContrast}
-              onToggleCalmMotion={toggleCalmMotion}
-            />
-
-            <WidgetCookies
-              cookieConsent={preferences.cookieConsent}
-              onUpdateConsent={updateCookieConsent}
-            />
-          </div>
-
-          <WidgetFooter onResetAll={resetAll} />
-        </PopoverContent>
+        )}
       </Popover>
     </div>
   );

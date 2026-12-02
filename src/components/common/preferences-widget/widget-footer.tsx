@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { RotateCcw, Check } from "lucide-react";
+import { Check, RotateCcw } from "lucide-react";
 
 interface WidgetFooterProps {
   onResetAll: () => void;
@@ -20,30 +20,31 @@ export function WidgetFooter({ onResetAll }: WidgetFooterProps) {
   };
 
   return (
-    <div className="flex items-center justify-between px-4 py-3 bg-slate-50/70 dark:bg-white/[0.02] border-t border-slate-100 dark:border-white/10 shrink-0">
+    <div className="flex items-center justify-between px-4 py-3 bg-muted/40 border-t border-border shrink-0">
       <button
         type="button"
         onClick={handleReset}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-white/10 text-xs font-semibold text-heading hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
+        className="min-h-11 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border text-xs font-semibold text-heading hover:bg-muted transition-colors press"
       >
         {justReset ? (
           <>
-            <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span className="text-emerald-600 dark:text-emerald-400">
-              {t("resetAllDone")}
-            </span>
+            <Check className="size-3.5 text-success" aria-hidden="true" />
+            <span className="text-success">{t("resetAllDone")}</span>
           </>
         ) : (
           <>
-            <RotateCcw className="size-3.5 text-muted-foreground" />
+            <RotateCcw
+              className="size-3.5 text-muted-foreground"
+              aria-hidden="true"
+            />
             <span>{t("resetAll")}</span>
           </>
         )}
       </button>
 
       <Link
-        href="/confidentialite"
-        className="text-[11px] text-muted-foreground hover:text-primary underline underline-offset-2 transition-colors"
+        href="/privacy"
+        className="min-h-11 inline-flex items-center text-[11px] text-muted-foreground hover:text-primary underline underline-offset-2 transition-colors px-1"
       >
         {t("statement")}
       </Link>

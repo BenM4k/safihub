@@ -20,7 +20,7 @@ export function FaqContactBanner() {
         asChild
         variant="contrast"
         size="default"
-        className="shrink-0 dark:bg-primary dark:text-white dark:hover:bg-primary-hover"
+        className="shrink-0 min-h-11 dark:bg-primary dark:text-primary-foreground dark:hover:bg-primary-hover press"
       >
         <a
           href="https://wa.me/243999000123"
@@ -28,7 +28,7 @@ export function FaqContactBanner() {
           rel="noopener noreferrer"
         >
           <span>{t("contactCta")}</span>
-          <ArrowRight className="size-4" />
+          <ArrowRight className="size-4" aria-hidden="true" />
         </a>
       </Button>
     </div>
