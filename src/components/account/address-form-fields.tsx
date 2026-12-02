@@ -1,93 +1,185 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import {
+  Controller,
+  type Control,
+  type FieldErrors,
+  type UseFormRegister,
+} from "react-hook-form";
 import type { NeighborhoodRecord } from "@/dal";
+import type { AddressCreateValues } from "@/lib/validations/account.schema";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface AddressFormFieldsProps {
   neighborhoods: NeighborhoodRecord[];
-  defaultPhone?: string;
+  register: UseFormRegister<AddressCreateValues>;
+  control: Control<AddressCreateValues>;
+  errors: FieldErrors<AddressCreateValues>;
 }
 
 export function AddressFormFields({
   neighborhoods,
-  defaultPhone = "",
+  register,
+  control,
+  errors,
 }: AddressFormFieldsProps) {
   const t = useTranslations("account");
+  const servedNeighborhoods = neighborhoods.filter((n) => n.status === "served");
 
   return (
     <>
-      <div className="space-y-1">
-        <label htmlFor="address-label" className="text-xs font-semibold text-slate-600">
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="address-label"
+          className="text-xs font-semibold text-foreground"
+        >
           {t("addressLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
           id="address-label"
           type="text"
-          name="label"
           placeholder={t("addressLabelPlaceholder")}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          className="min-h-11 rounded-xl text-base sm:text-sm"
+          {...register("label")}
         />
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="address-neighborhood" className="text-xs font-semibold text-slate-600">
-          {t("neighborhoodLabel")}
-        </label>
-        <select
-          id="address-neighborhood"
-          name="neighborhoodId"
-          required
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="address-neighborhood"
+          className="text-xs font-semibold text-foreground"
         >
-          <option value="">{t("selectNeighborhood")}</option>
-          {neighborhoods.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.name} ({n.zoneName || "Bukavu"})
-            </option>
-          ))}
-        </select>
+          {t("neighborhoodLabel")}
+        </Label>
+        <Controller
+          control={control}
+          name="neighborhoodId"
+          render={({ field }) => (
+            <Select
+              value={field.value || undefined}
+              onValueChange={field.onChange}
+            >
+              <SelectTrigger
+                id="address-neighborhood"
+                aria-invalid={Boolean(errors.neighborhoodId)}
+                aria-describedby={
+                  errors.neighborhoodId
+                    ? "address-neighborhood-error"
+                    : undefined
+                }
+                className="w-full min-h-11 rounded-xl text-base sm:text-sm"
+              >
+                <SelectValue placeholder={t("selectNeighborhood")} />
+              </SelectTrigger>
+              <SelectContent>
+                {servedNeighborhoods.length === 0 ? (
+                  <div className="px-3 py-2 text-xs text-muted-foreground">
+                    {t("noServedNeighborhoods")}
+                  </div>
+                ) : (
+                  servedNeighborhoods.map((n) => (
+                    <SelectItem key={n.id} value={n.id}>
+                      {n.name} ({n.zoneName || "Bukavu"})
+                    </SelectItem>
+                  ))
+                )}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        {errors.neighborhoodId && (
+          <p
+            id="address-neighborhood-error"
+            className="text-xs text-destructive font-medium"
+          >
+            {errors.neighborhoodId.message}
+          </p>
+        )}
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="address-landmark" className="text-xs font-semibold text-slate-600">
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="address-landmark"
+          className="text-xs font-semibold text-foreground"
+        >
           {t("addressLandmarkLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
           id="address-landmark"
           type="text"
-          name="landmark"
-          required
           placeholder={t("addressLandmarkPlaceholder")}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          aria-invalid={Boolean(errors.landmark)}
+          aria-describedby={
+            errors.landmark ? "address-landmark-error" : undefined
+          }
+          className="min-h-11 rounded-xl text-base sm:text-sm"
+          {...register("landmark")}
         />
+        {errors.landmark && (
+          <p
+            id="address-landmark-error"
+            className="text-xs text-destructive font-medium"
+          >
+            {errors.landmark.message}
+          </p>
+        )}
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="address-phone" className="text-xs font-semibold text-slate-600">
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="address-phone"
+          className="text-xs font-semibold text-foreground"
+        >
           {t("addressPhoneLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
           id="address-phone"
           type="tel"
-          name="phone"
-          required
-          defaultValue={defaultPhone}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+          autoComplete="tel"
+          aria-invalid={Boolean(errors.phone)}
+          aria-describedby={errors.phone ? "address-phone-error" : undefined}
+          className="min-h-11 rounded-xl text-base sm:text-sm"
+          {...register("phone")}
         />
+        {errors.phone && (
+          <p
+            id="address-phone-error"
+            className="text-xs text-destructive font-medium"
+          >
+            {errors.phone.message}
+          </p>
+        )}
       </div>
 
-      <div className="flex items-center gap-2 pt-1">
-        <input
-          type="checkbox"
-          id="address-is-default"
-          name="isDefault"
-          value="true"
-          className="rounded border-slate-300 text-primary focus:ring-primary"
-        />
-        <label htmlFor="address-is-default" className="text-xs text-slate-700 font-medium">
-          {t("setDefaultAddress")}
-        </label>
-      </div>
+      <Controller
+        control={control}
+        name="isDefault"
+        render={({ field }) => (
+          <div className="flex items-center gap-3 pt-1 min-h-11">
+            <Checkbox
+              id="address-is-default"
+              checked={field.value}
+              onCheckedChange={field.onChange}
+            />
+            <Label
+              htmlFor="address-is-default"
+              className="text-xs text-foreground font-medium cursor-pointer"
+            >
+              {t("setDefaultAddress")}
+            </Label>
+          </div>
+        )}
+      />
     </>
   );
 }

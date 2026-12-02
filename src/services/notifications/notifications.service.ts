@@ -128,17 +128,26 @@ export async function markAllAsRead(
 }
 
 /**
- * Retrieves a single notification.
+ * Retrieves a single notification with explicit ownership check.
  */
 export async function getNotification(
-  id: string
+  id: string,
+  userId: string
 ): Promise<Result<NotificationRecord | null, string>> {
+  if (!id || !userId) {
+    return err("INVALID_INPUT");
+  }
+
   try {
     const item = await getNotificationById(id);
+    if (!item) {
+      return ok(null);
+    }
+    if (item.userId !== userId) {
+      return err("FORBIDDEN");
+    }
     return ok(item);
-  } catch (error) {
-    return err(
-      error instanceof Error ? error.message : "Failed to fetch notification"
-    );
+  } catch {
+    return err("SERVICE_UNAVAILABLE");
   }
 }

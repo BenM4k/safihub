@@ -1,11 +1,20 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Save, AlertCircle, CheckCircle2 } from "lucide-react";
-import { updateProfileAction, type AccountActionState } from "@/actions/customer-account.actions";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Save } from "lucide-react";
+import { updateProfileAction } from "@/actions/customer-account.actions";
+import {
+  getProfileUpdateSchema,
+  type ProfileUpdateValues,
+} from "@/lib/validations/account.schema";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Spinner } from "@/components/ui/spinner";
 
 interface ProfileFormProps {
   user: {
@@ -16,103 +25,161 @@ interface ProfileFormProps {
   };
 }
 
-const initialState: AccountActionState = { success: false };
-
-function SaveButton() {
-  const { pending } = useFormStatus();
-  const t = useTranslations("account");
-
-  return (
-    <Button
-      type="submit"
-      variant="primary"
-      size="default"
-      disabled={pending}
-      className="font-bold gap-2"
-    >
-      <Save className="size-4" />
-      <span>{pending ? "..." : t("saveProfile")}</span>
-    </Button>
-  );
-}
-
 export function ProfileForm({ user }: ProfileFormProps) {
   const t = useTranslations("account");
-  const [state, formAction] = useActionState(updateProfileAction, initialState);
+  const tErrors = useTranslations("errors");
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [serverSuccess, setServerSuccess] = useState(false);
+
+  const schema = getProfileUpdateSchema((key) =>
+    t(key as Parameters<typeof t>[0])
+  );
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<ProfileUpdateValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      name: user.name,
+      contactPhone: user.contactPhone || "",
+    },
+  });
+
+  const onValidSubmit = async (values: ProfileUpdateValues) => {
+    setServerError(null);
+    setServerSuccess(false);
+
+    const formData = new FormData();
+    formData.set("name", values.name.trim());
+    formData.set("contactPhone", values.contactPhone.trim());
+
+    try {
+      const res = await updateProfileAction({ success: false }, formData);
+      if (!res.success) {
+        setServerError(res.error || t("profileUpdateError"));
+        return;
+      }
+      setServerSuccess(true);
+    } catch {
+      setServerError(tErrors("networkError"));
+    }
+  };
 
   return (
     <form
-      action={formAction}
-      className="p-6 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-4"
+      onSubmit={handleSubmit(onValidSubmit)}
+      noValidate
+      className="p-6 bg-card rounded-2xl border border-border shadow-2xs space-y-4"
     >
-      <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
+      <h2 className="text-base font-bold text-heading border-b border-border pb-3">
         {t("profileTab")}
-      </h3>
+      </h2>
 
-      {state.error && (
-        <div
-          role="alert"
-          className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2"
-        >
-          <AlertCircle className="size-4 text-rose-600 shrink-0" />
-          <span>{state.error}</span>
-        </div>
+      {serverError && (
+        <Alert variant="destructive">
+          <AlertDescription>{serverError}</AlertDescription>
+        </Alert>
       )}
 
-      {state.success && (
-        <div
-          role="status"
-          className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium flex items-center gap-2"
-        >
-          <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
-          <span>{t("profileSuccess")}</span>
-        </div>
+      {serverSuccess && (
+        <Alert variant="success">
+          <AlertDescription>{t("profileSuccess")}</AlertDescription>
+        </Alert>
       )}
 
-      <div className="space-y-1">
-        <label htmlFor="profile-name" className="text-xs font-semibold text-slate-600">
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="profile-name"
+          className="text-xs font-semibold text-foreground"
+        >
           {t("nameLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
           id="profile-name"
           type="text"
-          name="name"
-          defaultValue={user.name}
-          required
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
+          autoComplete="name"
+          aria-invalid={Boolean(errors.name)}
+          aria-describedby={errors.name ? "profile-name-error" : undefined}
+          className="min-h-11 rounded-xl text-base sm:text-sm"
+          {...register("name")}
         />
+        {errors.name && (
+          <p
+            id="profile-name-error"
+            className="text-xs text-destructive font-medium"
+          >
+            {errors.name.message}
+          </p>
+        )}
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="profile-email" className="text-xs font-semibold text-slate-600">
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="profile-email"
+          className="text-xs font-semibold text-foreground"
+        >
           {t("emailLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
           id="profile-email"
           type="email"
           disabled
           value={user.email}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-500 cursor-not-allowed"
+          className="min-h-11 rounded-xl bg-muted text-muted-foreground text-base sm:text-sm"
         />
       </div>
 
-      <div className="space-y-1">
-        <label htmlFor="profile-phone" className="text-xs font-semibold text-slate-600">
+      <div className="space-y-1.5">
+        <Label
+          htmlFor="profile-phone"
+          className="text-xs font-semibold text-foreground"
+        >
           {t("phoneLabel")}
-        </label>
-        <input
+        </Label>
+        <Input
           id="profile-phone"
           type="tel"
-          name="contactPhone"
-          defaultValue={user.contactPhone || ""}
-          required
+          autoComplete="tel"
           placeholder="0991234567"
-          className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
+          aria-invalid={Boolean(errors.contactPhone)}
+          aria-describedby={
+            errors.contactPhone ? "profile-phone-error" : undefined
+          }
+          className="min-h-11 rounded-xl text-base sm:text-sm"
+          {...register("contactPhone")}
         />
+        {errors.contactPhone && (
+          <p
+            id="profile-phone-error"
+            className="text-xs text-destructive font-medium"
+          >
+            {errors.contactPhone.message}
+          </p>
+        )}
       </div>
 
       <div className="pt-2">
-        <SaveButton />
+        <Button
+          type="submit"
+          variant="primary"
+          size="default"
+          disabled={isSubmitting}
+          className="min-h-11 font-bold gap-2 press"
+        >
+          {isSubmitting ? (
+            <>
+              <Spinner className="size-4" aria-label={t("saving")} />
+              <span>{t("saving")}</span>
+            </>
+          ) : (
+            <>
+              <Save className="size-4" aria-hidden="true" />
+              <span>{t("saveProfile")}</span>
+            </>
+          )}
+        </Button>
       </div>
     </form>
   );

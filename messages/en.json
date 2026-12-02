@@ -3563,7 +3563,17 @@
     "addressSaveError": "Error saving address.",
     "addressDeleteError": "Error deleting address.",
     "addressDefaultError": "Error setting default address.",
-    "profileUpdateError": "Error updating profile."
+    "profileUpdateError": "Error updating profile.",
+    "metaTitle": "My Customer Account",
+    "metaDescription": "Manage your SafiHub profile, saved addresses, and preferences.",
+    "loadingAccount": "Loading your account details",
+    "saving": "Saving...",
+    "addressFallback": "Address",
+    "neighborhoodNotServed": "This neighborhood is not currently served by SafiHub.",
+    "deleteDialogTitle": "Delete this address?",
+    "deleteDialogConfirm": "Delete",
+    "deleting": "Deleting...",
+    "noServedNeighborhoods": "No served neighborhoods available."
   },
   "cart": {
     "title": "My Cart",
@@ -4026,7 +4036,11 @@
     "enablePush": "Enable push",
     "pushEnabled": "Push notifications enabled",
     "pushUnsupported": "Push notifications not supported on this browser",
-    "pushBlocked": "Push notifications blocked in browser settings"
+    "pushBlocked": "Push notifications blocked in browser settings",
+    "metaDescription": "View updates and alerts related to your SafiHub orders.",
+    "loadingNotifications": "Loading your notifications",
+    "noUnreadTitle": "You're all caught up",
+    "noUnreadDescription": "You have no unread notifications right now."
   },
   "consentPage": {
     "metaTitle": "Photo Consent & Garment Protection — SafiHub Bukavu",

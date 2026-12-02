@@ -1,13 +1,16 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
-import { CheckCheck, Clock, Inbox, Loader2 } from "lucide-react";
+import { CheckCheck, Inbox } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
-  markNotificationReadAction,
   markAllNotificationsReadAction,
+  markNotificationReadAction,
 } from "@/actions/notifications.actions";
+import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NotificationItemCard } from "./notification-item-card";
 import type { NotificationRecord } from "@/dal";
 
 interface NotificationsViewProps {
@@ -54,136 +57,85 @@ export function NotificationsView({
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col space-y-4">
+    <div className="w-full max-w-4xl mx-auto flex-1 flex flex-col space-y-4 animate-enter">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-border">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-bold tracking-tight text-heading">
             {t("title")}
           </h1>
-          <p className="text-sm text-slate-500 mt-1">{t("subtitle")}</p>
+          <p className="text-sm text-muted-foreground mt-1">{t("subtitle")}</p>
         </div>
         {unreadCount > 0 && (
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             onClick={handleMarkAllRead}
             disabled={isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
+            className="min-h-11 px-4 gap-2 font-semibold press"
           >
             {isPending ? (
-              <Loader2 className="size-3.5 animate-spin" />
+              <Spinner className="size-3.5" aria-label={t("markAllAsRead")} />
             ) : (
-              <CheckCheck className="size-3.5 text-primary" />
+              <CheckCheck className="size-3.5 text-primary" aria-hidden="true" />
             )}
             <span>{t("markAllAsRead")}</span>
-          </button>
+          </Button>
         )}
       </div>
 
       {/* Filter tabs */}
-      <div className="flex items-center gap-2 py-2">
-        <button
-          type="button"
-          onClick={() => setFilter("all")}
-          className={`px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
-            filter === "all"
-              ? "bg-primary text-white"
-              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-          }`}
-        >
-          {t("all")} ({items.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setFilter("unread")}
-          className={`px-3 py-1.5 rounded-full text-xs font-medium transition cursor-pointer ${
-            filter === "unread"
-              ? "bg-primary text-white"
-              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-          }`}
-        >
-          {t("unread")} ({unreadCount})
-        </button>
-      </div>
+      <Tabs
+        value={filter}
+        onValueChange={(value) => setFilter(value as "all" | "unread")}
+        className="w-full"
+      >
+        <TabsList className="rounded-full bg-muted p-1">
+          <TabsTrigger
+            value="all"
+            className="min-h-10 rounded-full px-4 text-xs font-semibold press"
+          >
+            {t("all")} ({items.length})
+          </TabsTrigger>
+          <TabsTrigger
+            value="unread"
+            className="min-h-10 rounded-full px-4 text-xs font-semibold press"
+          >
+            {t("unread")} ({unreadCount})
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       {/* List / Empty State */}
-      <div className="flex-1 flex flex-col space-y-3">
+      <div className="flex-1 flex flex-col space-y-3 pt-1">
         {filteredItems.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center min-h-[calc(100dvh-22rem)] py-12 px-4 text-center">
-            <div className="p-8 sm:p-12 text-center bg-white rounded-3xl border border-slate-200/80 shadow-xs max-w-md w-full flex flex-col items-center">
+            <div className="p-8 sm:p-12 text-center bg-card rounded-3xl border border-border shadow-xs max-w-md w-full flex flex-col items-center">
               <div className="size-16 sm:size-20 rounded-3xl bg-primary/10 text-primary flex items-center justify-center mb-5 shadow-2xs">
-                <Inbox className="size-8 sm:size-10" />
+                <Inbox className="size-8 sm:size-10" aria-hidden="true" />
               </div>
-              <h3 className="text-xl sm:text-2xl font-black text-slate-900 mb-2">
-                {t("emptyTitle")}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-500 max-w-xs leading-relaxed">
-                {t("emptyDescription")}
+              <h2 className="text-xl sm:text-2xl font-black text-heading mb-2">
+                {filter === "unread" && items.length > 0
+                  ? t("noUnreadTitle")
+                  : t("emptyTitle")}
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-xs leading-relaxed">
+                {filter === "unread" && items.length > 0
+                  ? t("noUnreadDescription")
+                  : t("emptyDescription")}
               </p>
             </div>
           </div>
         ) : (
-          filteredItems.map((item) => {
-            const isUnread = !item.readAt;
-            return (
-              <div
-                key={item.id}
-                className={`p-4 rounded-xl border transition ${
-                  isUnread
-                    ? "bg-white border-primary/30 shadow-xs"
-                    : "bg-slate-50/70 border-slate-200"
-                }`}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
-                        {t(`channels.${item.channel}` as "channels.in_app" | "channels.push" | "channels.sms" | "channels.whatsapp_link")}
-                      </span>
-                      {isUnread && (
-                        <span className="size-2 rounded-full bg-rose-500 inline-block" />
-                      )}
-                      <span className="text-[11px] text-slate-400 flex items-center gap-1 ml-auto">
-                        <Clock className="size-3" />
-                        {new Date(item.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-
-                    <h4 className="text-sm font-semibold text-slate-900">
-                      {item.title || t("title")}
-                    </h4>
-                    <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                      {item.body}
-                    </p>
-
-                    {item.orderId && (
-                      <div className="mt-2.5">
-                        <Link
-                          href={`/orders/${item.orderId}`}
-                          className="text-xs font-semibold text-primary hover:underline"
-                        >
-                          {t("viewOrder")} →
-                        </Link>
-                      </div>
-                    )}
-                  </div>
-
-                  {isUnread && (
-                    <button
-                      type="button"
-                      onClick={() => handleMarkAsRead(item.id)}
-                      disabled={isPending}
-                      aria-label={t("markAsRead")}
-                      title={t("markAsRead")}
-                      className="p-1.5 text-slate-400 hover:text-primary hover:bg-slate-100 rounded-lg transition"
-                    >
-                      <CheckCheck className="size-4" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })
+          filteredItems.map((item) => (
+            <NotificationItemCard
+              key={item.id}
+              item={item}
+              isPending={isPending}
+              onMarkAsRead={handleMarkAsRead}
+            />
+          ))
         )}
       </div>
     </div>

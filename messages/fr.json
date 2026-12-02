@@ -3563,7 +3563,17 @@
     "addressSaveError": "Erreur lors de l'enregistrement de l'adresse.",
     "addressDeleteError": "Erreur lors de la suppression de l'adresse.",
     "addressDefaultError": "Erreur lors de la mise par défaut.",
-    "profileUpdateError": "Erreur lors de la mise à jour du profil."
+    "profileUpdateError": "Erreur lors de la mise à jour du profil.",
+    "metaTitle": "Mon Compte Client",
+    "metaDescription": "Gérez votre profil, vos adresses et vos préférences SafiHub.",
+    "loadingAccount": "Chargement de vos informations de compte",
+    "saving": "Enregistrement...",
+    "addressFallback": "Adresse",
+    "neighborhoodNotServed": "Ce quartier n’est pas encore desservi par SafiHub.",
+    "deleteDialogTitle": "Supprimer cette adresse ?",
+    "deleteDialogConfirm": "Supprimer",
+    "deleting": "Suppression...",
+    "noServedNeighborhoods": "Aucun quartier desservi disponible."
   },
   "cart": {
     "title": "Mon panier",
@@ -4026,7 +4036,11 @@
     "enablePush": "Activer le push",
     "pushEnabled": "Notifications push activées",
     "pushUnsupported": "Notifications push non supportées sur ce navigateur",
-    "pushBlocked": "Notifications push bloquées dans les paramètres de votre navigateur"
+    "pushBlocked": "Notifications push bloquées dans les paramètres de votre navigateur",
+    "metaDescription": "Consultez les mises à jour et alertes relatives à vos commandes SafiHub.",
+    "loadingNotifications": "Chargement de vos notifications",
+    "noUnreadTitle": "Tout est à jour",
+    "noUnreadDescription": "Vous n’avez aucune notification non lue pour le moment."
   },
   "consentPage": {
     "metaTitle": "Consentement Photos & Protection du Linge — SafiHub Bukavu",

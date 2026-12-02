@@ -1,13 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
-import { Bell, CheckCheck, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Bell, CheckCheck } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   getUserNotificationsAction,
   markAllNotificationsReadAction,
 } from "@/actions/notifications.actions";
+import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Spinner } from "@/components/ui/spinner";
+import { formatBukavuDateTime } from "@/lib/format/locale-format";
+import { cn } from "@/lib/utils";
 import type { NotificationRecord } from "@/dal";
 
 interface NotificationsInboxWidgetProps {
@@ -22,32 +31,16 @@ export function NotificationsInboxWidget({
   buttonClassName = "",
 }: NotificationsInboxWidgetProps) {
   const t = useTranslations("notifications");
+  const locale = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [items, setItems] = useState<NotificationRecord[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
-
-  // Load latest on popover open
-  const toggleOpen = async () => {
-    const nextState = !isOpen;
-    setIsOpen(nextState);
-
-    if (nextState) {
+  const handleOpenChange = async (nextOpen: boolean) => {
+    setIsOpen(nextOpen);
+    if (nextOpen) {
       setIsLoading(true);
       const res = await getUserNotificationsAction(5, 0);
       if (res.ok && res.value) {
@@ -71,78 +64,91 @@ export function NotificationsInboxWidget({
   };
 
   return (
-    <div className={`relative inline-block ${className}`} ref={menuRef}>
-      <button
-        type="button"
-        onClick={toggleOpen}
-        aria-label={t("title")}
-        aria-expanded={isOpen}
-        className={`relative p-2 rounded-full transition focus:outline-hidden focus:ring-2 focus:ring-primary/20 ${
-          buttonClassName ||
-          "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
-        }`}
-      >
-        <Bell className="size-5" />
-        {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-rose-600 text-[10px] font-bold text-white shadow-xs animate-in zoom-in">
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
-        )}
-      </button>
+    <div className={cn("relative inline-block", className)}>
+      <Popover open={isOpen} onOpenChange={handleOpenChange}>
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={t("title")}
+            className={cn(
+              "relative min-h-11 min-w-11 p-0 rounded-full press",
+              buttonClassName ||
+                "text-foreground hover:text-heading hover:bg-muted"
+            )}
+          >
+            <Bell className="size-5" aria-hidden="true" />
+            {unreadCount > 0 && (
+              <span className="absolute top-1.5 right-1.5 flex size-4 items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground shadow-xs">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </Button>
+        </PopoverTrigger>
 
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-slate-200 dark:border-border bg-white dark:bg-card p-3 shadow-xl z-50 animate-in fade-in slide-in-from-top-2">
-          <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-border">
+        <PopoverContent
+          align="end"
+          sideOffset={8}
+          className="w-80 sm:w-96 rounded-2xl border border-border bg-popover text-popover-foreground p-3 shadow-xl"
+        >
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-sm text-slate-900 dark:text-heading">
+              <span className="font-semibold text-sm text-heading">
                 {t("title")}
               </span>
               {unreadCount > 0 && (
-                <span className="rounded-full bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+                <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-semibold text-destructive">
                   {unreadCount} {t("unread")}
                 </span>
               )}
             </div>
             {unreadCount > 0 && (
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="sm"
                 onClick={handleMarkAllRead}
                 disabled={isPending}
-                className="text-xs text-primary hover:underline flex items-center gap-1 disabled:opacity-50"
+                className="min-h-9 px-2 text-xs text-primary hover:text-primary press"
               >
                 {isPending ? (
-                  <Loader2 className="size-3 animate-spin" />
+                  <Spinner className="size-3" aria-label={t("markAllAsRead")} />
                 ) : (
-                  <CheckCheck className="size-3" />
+                  <CheckCheck className="size-3" aria-hidden="true" />
                 )}
-                {t("markAllAsRead")}
-              </button>
+                <span>{t("markAllAsRead")}</span>
+              </Button>
             )}
           </div>
 
-          <div className="divide-y divide-slate-100 dark:divide-border max-h-72 overflow-y-auto my-1">
+          <div className="divide-y divide-border max-h-72 overflow-y-auto my-1">
             {isLoading ? (
-              <div className="py-8 flex justify-center text-slate-400 dark:text-slate-500">
-                <Loader2 className="size-5 animate-spin" />
+              <div className="py-8 flex justify-center text-muted-foreground">
+                <Spinner className="size-5" aria-label={t("loadingNotifications")} />
               </div>
             ) : items.length === 0 ? (
-              <div className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+              <div className="py-8 text-center text-xs text-muted-foreground">
                 {t("emptyTitle")}
               </div>
             ) : (
               items.map((item) => (
                 <div
                   key={item.id}
-                  className={`py-2 px-1 text-left transition ${
-                    !item.readAt
-                      ? "bg-slate-50/70 dark:bg-slate-800/40 font-medium"
-                      : "opacity-80"
-                  }`}
+                  className={cn(
+                    "py-2.5 px-2 text-left rounded-lg transition",
+                    !item.readAt ? "bg-muted/50 font-medium" : "opacity-80"
+                  )}
                 >
-                  <p className="text-xs text-slate-900 dark:text-heading font-semibold line-clamp-1">
-                    {item.title || t("title")}
-                  </p>
-                  <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mt-0.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-heading font-semibold line-clamp-1">
+                      {item.title || t("title")}
+                    </p>
+                    <span className="text-[10px] text-muted-foreground shrink-0">
+                      {formatBukavuDateTime(item.createdAt, locale)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5">
                     {item.body}
                   </p>
                 </div>
@@ -150,17 +156,17 @@ export function NotificationsInboxWidget({
             )}
           </div>
 
-          <div className="pt-2 border-t border-slate-100 dark:border-border text-center">
+          <div className="pt-2 border-t border-border text-center">
             <Link
               href="/notifications"
               onClick={() => setIsOpen(false)}
-              className="text-xs font-semibold text-primary hover:underline"
+              className="inline-flex min-h-11 items-center justify-center px-3 text-xs font-semibold text-primary hover:underline"
             >
               {t("viewAll")} →
             </Link>
           </div>
-        </div>
-      )}
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
