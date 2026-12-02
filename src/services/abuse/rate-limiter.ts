@@ -307,6 +307,50 @@ export function rateLimitPasswordChange(
   return recordRateLimitHit(`pwd_change:${identifier}`, 5, 15 * 60);
 }
 
+/**
+ * Rate limit password reset requests/submissions: max 5 per 15 minutes per IP + email/token key.
+ */
+export function rateLimitPasswordReset(
+  ip: string,
+  identifier: string
+): Promise<RateLimitResult> {
+  const safeIp = ip.trim() || "unknown";
+  const safeId = identifier.trim().toLowerCase() || "unknown";
+  return recordRateLimitHit(`pwd_reset:${safeIp}:${safeId}`, 5, 15 * 60);
+}
+
+/**
+ * Rate limit public coverage demand submissions: max 5 per 15 minutes per IP + phone.
+ */
+export function rateLimitCoverageRequest(
+  ip: string,
+  phoneIdentifier = "anon"
+): Promise<RateLimitResult> {
+  const safeIp = ip.trim() || "unknown";
+  const safePhone = phoneIdentifier.trim() || "anon";
+  return recordRateLimitHit(`coverage_req:${safeIp}:${safePhone}`, 5, 15 * 60);
+}
+
+/**
+ * Rate limit guest tracking-link mutations (approve/decline/confirm slot): max 10 per 10 minutes per IP + token.
+ */
+export function rateLimitTrackingMutation(
+  ip: string,
+  tokenIdentifier: string
+): Promise<RateLimitResult> {
+  const safeIp = ip.trim() || "unknown";
+  const safeToken = tokenIdentifier.trim() || "unknown";
+  return recordRateLimitHit(`track_mut:${safeIp}:${safeToken}`, 10, 10 * 60);
+}
+
+/**
+ * Rate limit public geospatial nearby-houses lookups: max 30 per minute per IP.
+ */
+export function rateLimitNearbySearch(ip: string): Promise<RateLimitResult> {
+  const safeIp = ip.trim() || "unknown";
+  return recordRateLimitHit(`nearby:${safeIp}`, 30, 60);
+}
+
 const DELIVERY_CODE_MAX_ATTEMPTS = 5;
 const DELIVERY_CODE_WINDOW_SECONDS = 15 * 60;
 

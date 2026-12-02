@@ -1,4 +1,5 @@
 import "server-only";
+import { timingSafeEqual } from "crypto";
 import {
   createDisputeTransaction,
   getCustomerHouseDetail,
@@ -335,6 +336,17 @@ export async function cancelCustomerOrder(
   return ok(undefined);
 }
 
+export function isTrackingTokenMatch(
+  expected: string | null | undefined,
+  candidate: string | null | undefined
+): boolean {
+  if (!expected || !candidate) return false;
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const candidateBuf = Buffer.from(candidate, "utf8");
+  if (expectedBuf.length !== candidateBuf.length) return false;
+  return timingSafeEqual(expectedBuf, candidateBuf);
+}
+
 function verifyCustomerOrTrackingAccess(
   order: OrderDetailRecord,
   actorId: string,
@@ -346,8 +358,7 @@ function verifyCustomerOrTrackingAccess(
   }
   if (
     method === "tracking_link" &&
-    Boolean(trackingToken) &&
-    order.trackingToken === trackingToken
+    isTrackingTokenMatch(order.trackingToken, trackingToken)
   ) {
     return true;
   }
