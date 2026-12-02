@@ -5,16 +5,12 @@ import * as Sentry from "@sentry/nextjs";
 import { RefreshCw, Home, ShieldAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { BrandLogoMark } from "@/components/common/brand-logo";
-import fr from "../../messages/fr.json";
-import en from "../../messages/en.json";
-import sw from "../../messages/sw.json";
+import { GLOBAL_ERROR_MESSAGES } from "@/lib/i18n/global-error-messages";
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
   reset: () => void;
 }
-
-const ERROR_TRANSLATIONS = { fr, en, sw };
 
 function getInitialLocale(): "fr" | "en" | "sw" {
   if (typeof document === "undefined") return "fr";
@@ -41,7 +37,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
   }, [error]);
 
 
-  const t = ERROR_TRANSLATIONS[locale].errors;
+  const t = GLOBAL_ERROR_MESSAGES[locale];
 
   return (
     <html lang={locale} className="h-full font-sans antialiased">

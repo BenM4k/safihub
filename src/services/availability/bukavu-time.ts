@@ -96,9 +96,21 @@ export function minutesToTime(minutes: number): string {
 /**
  * Formats a date in Bukavu local timezone (Africa/Lubumbashi).
  */
-export function formatBukavuDateTime(dateOrStr: Date | string): string {
+export function formatBukavuDateTime(
+  dateOrStr: Date | string,
+  locale?: string | null
+): string {
   const d = typeof dateOrStr === "string" ? new Date(dateOrStr) : dateOrStr;
-  return d.toLocaleString("fr-FR", {
+  const resolvedLocale =
+    locale === "en"
+      ? "en-US"
+      : locale === "sw"
+        ? "sw-CD"
+        : locale === "fr" || !locale
+          ? "fr-FR"
+          : locale;
+
+  return d.toLocaleString(resolvedLocale, {
     timeZone: BUKAVU_TIMEZONE,
     day: "numeric",
     month: "short",

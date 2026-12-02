@@ -8,6 +8,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Spinner } from "@/components/ui/spinner";
 import { ClientShellAddons } from "@/components/common/client-shell-addons";
 import { DEFAULT_LOCALE } from "@/i18n/config";
+import { buildRootClientMessages } from "@/lib/i18n/scoped-intl-provider";
 import { getAppBaseUrl } from "@/lib/app-url";
 import { createOrganizationJsonLd, createWebSiteJsonLd } from "@/lib/json-ld";
 import "./globals.css";
@@ -116,11 +117,12 @@ export const metadata: Metadata = {
 async function LocaleProvider({ children }: { children: React.ReactNode }) {
   const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
 
-  // Strip massive admin and house portal translation namespaces (~110KB JSON) from customer pages.
-  // Their dedicated layouts (AdminLayout and PartnerLayout) provide them via nested NextIntlClientProvider.
-  const clientMessages = { ...(messages as Record<string, unknown>) };
-  delete clientMessages.admin;
-  delete clientMessages.house;
+  // Strip portal and route-scoped translation namespaces from the root public bundle.
+  // Dedicated layouts (admin, partner, courier, account, checkout, partners/apply)
+  // re-attach their own namespaces via nested NextIntlClientProvider.
+  const clientMessages = buildRootClientMessages(
+    messages as Record<string, unknown>
+  );
 
   return (
     <NextIntlClientProvider locale={locale} messages={clientMessages}>
