@@ -65,7 +65,9 @@ export function CatalogueCard({
             </h4>
           </div>
           <p className="text-[11px] font-semibold text-primary">
-            {t("fabricLabel", { fabric: product.fabric })}
+            {t("fabricLabel", {
+              fabric: t(`fabrics.${product.fabricKey}`),
+            })}
           </p>
           <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
             {product.description}

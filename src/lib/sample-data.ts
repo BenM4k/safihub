@@ -1,3 +1,13 @@
+export type ProductFabricKey =
+  | "cottonLinen"
+  | "woolColdWool"
+  | "silkLaceChiffon"
+  | "cottonGabardineDenim"
+  | "featherSynthetic"
+  | "cottonPercaleSatin"
+  | "leatherCanvasMesh"
+  | "tweedVelvetWool";
+
 export interface ProductItem {
   id: string;
   name: string;
@@ -6,6 +16,7 @@ export interface ProductItem {
   priceUsd: number;
   turnaroundHours: number;
   fabric: string;
+  fabricKey: ProductFabricKey;
   description: string;
   imageUrl: string;
   tag?: string;
@@ -85,6 +96,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 1.25,
     turnaroundHours: 24,
     fabric: "Coton / Lin",
+    fabricKey: "cottonLinen",
     description: "Lavage délicat, détachage cols et poignets, repassage vapeur haute précision.",
     imageUrl: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?auto=format&fit=crop&w=800&q=80",
     tag: "Le plus commandé",
@@ -98,6 +110,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 5.0,
     turnaroundHours: 48,
     fabric: "Laine / Laine froide",
+    fabricKey: "woolColdWool",
     description: "Nettoyage à sec éco-responsable, défroissage sous vide et housse respirante.",
     imageUrl: "https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=800&q=80",
     tag: "Soin Premium",
@@ -111,6 +124,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 4.5,
     turnaroundHours: 48,
     fabric: "Soie / Dentelle / Mousseline",
+    fabricKey: "silkLaceChiffon",
     description: "Bain de trempage neutre, protection des broderies et repassage basse température.",
     imageUrl: "https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800&q=80",
     tag: "Haute Délicatesse",
@@ -123,6 +137,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 1.45,
     turnaroundHours: 24,
     fabric: "Coton / Gabardine / Denim",
+    fabricKey: "cottonGabardineDenim",
     description: "Fixation des couleurs, pli marqué au fer traditionnel et contrôle des boutons.",
     imageUrl: "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?auto=format&fit=crop&w=800&q=80",
   },
@@ -134,6 +149,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 6.5,
     turnaroundHours: 48,
     fabric: "Plumes / Synthétique",
+    fabricKey: "featherSynthetic",
     description: "Désinfection anti-acariens, séchage thermodynamique et pliage compact sous film.",
     imageUrl: "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80",
     tag: "Grand Format",
@@ -147,6 +163,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 2.5,
     turnaroundHours: 24,
     fabric: "Percale de coton / Satin",
+    fabricKey: "cottonPercaleSatin",
     description: "Lavage antibactérien 60°C, calandrage soigné pour un toucher doux d'hôtel.",
     imageUrl: "https://images.unsplash.com/photo-1582735689369-4fe89db7114c?auto=format&fit=crop&w=800&q=80",
   },
@@ -158,6 +175,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 3.4,
     turnaroundHours: 36,
     fabric: "Cuir / Toile / Mesh",
+    fabricKey: "leatherCanvasMesh",
     description: "Désoxydation des semelles, lavage intérieur antibactérien et cirage protecteur.",
     imageUrl: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?auto=format&fit=crop&w=800&q=80",
     tag: "Rénovation",
@@ -170,6 +188,7 @@ export const SAMPLE_PRODUCTS: ProductItem[] = [
     priceUsd: 3.0,
     turnaroundHours: 36,
     fabric: "Tweed / Velours / Laine",
+    fabricKey: "tweedVelvetWool",
     description: "Brossage des fibres, assainissement à la vapeur sous pression et cintre en bois.",
     imageUrl: "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80",
   },

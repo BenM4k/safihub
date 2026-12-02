@@ -57,7 +57,6 @@ vi.mock("@/actions/locale", () => ({
 import { MobileNav } from "@/components/home/header/mobile-nav";
 import { AppBottomNav } from "@/components/layout/app-shell/app-bottom-nav";
 import { PreferencesWidget } from "@/components/common/preferences-widget";
-import { WidgetFooter } from "@/components/common/preferences-widget/widget-footer";
 import { LegalNavTabs } from "@/components/legal/legal-nav-tabs";
 import { Testimonials } from "@/components/home/testimonials/testimonials";
 
@@ -91,7 +90,7 @@ describe("Phase 7 — Marketing, Legal & Global Shell", () => {
     expect(layoutSrc).not.toContain("RootLoadingFallback");
     expect(layoutSrc).not.toContain("LocaleHydrator");
     expect(layoutSrc).toContain("<RootProviders>");
-    expect(layoutSrc).toContain("<Suspense fallback={null}>");
+    expect(layoutSrc).toContain("<Suspense fallback={<RootShellFallback />}>");
     expect(rootProvidersSrc).not.toContain('"use client"');
     expect(rootProvidersSrc).toContain("getLocale");
     expect(rootProvidersSrc).toContain("getMessages");
@@ -153,11 +152,10 @@ describe("Phase 7 — Marketing, Legal & Global Shell", () => {
 
     expect(await screen.findByText("preferences.profiles")).toBeTruthy();
 
-    render(<WidgetFooter onResetAll={vi.fn()} />);
-    const privacyLink = screen
-      .getAllByRole("link", { name: "preferences.statement" })
-      .find((el) => el.getAttribute("href") === "/privacy");
-    expect(privacyLink).toBeTruthy();
+    const privacyLink = await screen.findByRole("link", {
+      name: "preferences.statement",
+    });
+    expect(privacyLink.getAttribute("href")).toBe("/privacy");
     expect(document.querySelector('a[href="/confidentialite"]')).toBeNull();
   });
 
@@ -175,12 +173,14 @@ describe("Phase 7 — Marketing, Legal & Global Shell", () => {
     const user = userEvent.setup();
     render(<Testimonials />);
 
-    const dotButtons = screen.getAllByRole("button", {
-      name: "testimonials.showTestimonialAria",
-    });
-    expect(dotButtons.length).toBeGreaterThanOrEqual(5);
+    const dotButtons = screen
+      .getAllByRole("button")
+      .filter((button) => button.hasAttribute("aria-pressed"));
+    expect(dotButtons).toHaveLength(5);
 
-    await user.click(dotButtons[dotButtons.length - 1]);
+    const lastDotButton = dotButtons[dotButtons.length - 1];
+    await user.click(lastDotButton);
+    expect(lastDotButton.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("David Baraka")).toBeTruthy();
   });
 });

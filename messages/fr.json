@@ -347,6 +347,16 @@
     "estimatedTotalLabel": "Total estimé :",
     "confirmOrder": "Valider la commande",
     "fabricLabel": "Tissu : {fabric}",
+    "fabrics": {
+      "cottonLinen": "Coton / Lin",
+      "woolColdWool": "Laine / Laine froide",
+      "silkLaceChiffon": "Soie / Dentelle / Mousseline",
+      "cottonGabardineDenim": "Coton / Gabardine / Denim",
+      "featherSynthetic": "Plumes / Synthétique",
+      "cottonPercaleSatin": "Percale de coton / Satin",
+      "leatherCanvasMesh": "Cuir / Toile / Mesh",
+      "tweedVelvetWool": "Tweed / Velours / Laine"
+    },
     "removeAria": "Retirer de la simulation",
     "addAria": "Ajouter à la simulation",
     "selectedButton": "Sélectionné",
@@ -4376,6 +4386,7 @@
   "legal": {
     "navAria": "Navigation légale",
     "lastUpdatedLabel": "Dernière mise à jour : {date}",
+    "locationLabel": "Bukavu, RDC",
     "authoritativeFrenchNotice": "La version française des documents juridiques fait foi à Bukavu (RDC).",
     "loadingDocument": "Chargement du document juridique",
     "loadingDocumentNamed": "Chargement : {title}",

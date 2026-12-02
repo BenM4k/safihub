@@ -347,6 +347,16 @@
     "estimatedTotalLabel": "Jumla inayokadiriwa:",
     "confirmOrder": "Kamilisha agizo",
     "fabricLabel": "Kitambaa: {fabric}",
+    "fabrics": {
+      "cottonLinen": "Pamba / Kitani",
+      "woolColdWool": "Sufu / Sufu Baridi",
+      "silkLaceChiffon": "Hariri / Lesi / Shifoni",
+      "cottonGabardineDenim": "Pamba / Gabardini / Denimu",
+      "featherSynthetic": "Manyoya / Sintetiki",
+      "cottonPercaleSatin": "Pamba Laini / Satini",
+      "leatherCanvasMesh": "Ngozi / Turubai / Wavu",
+      "tweedVelvetWool": "Tweed / Mahameli / Sufu"
+    },
     "removeAria": "Ondoa kwenye makadirio",
     "addAria": "Ongeza kwenye makadirio",
     "selectedButton": "Imechaguliwa",
@@ -4376,6 +4386,7 @@
   "legal": {
     "navAria": "Urambazaji wa kisheria",
     "lastUpdatedLabel": "Sasisho la mwisho: {date}",
+    "locationLabel": "Bukavu, DRC",
     "authoritativeFrenchNotice": "Nakala ya Kifaransa ya hati za kisheria ndiyo yenye mamlaka mjini Bukavu (DRC).",
     "loadingDocument": "Inapakia hati ya kisheria",
     "loadingDocumentNamed": "Inapakia: {title}",

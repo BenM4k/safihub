@@ -124,7 +124,7 @@ export function AppTopBar({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={resolvedPublicLabel}
-              className="hidden lg:inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground bg-secondary hover:bg-primary-soft hover:text-primary hover:border-primary/20 border border-transparent transition press"
+              className="hidden lg:inline-flex min-h-11 items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-foreground bg-secondary hover:bg-primary-soft hover:text-primary hover:border-primary/20 border border-transparent transition press"
             >
               <span>{resolvedPublicLabel}</span>
               <ExternalLink

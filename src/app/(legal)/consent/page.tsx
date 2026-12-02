@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { LegalPageHeader } from "@/components/legal/legal-page-header";
 import { LegalPageSkeleton } from "@/components/legal/legal-page-skeleton";
 import { ConsentPolicyHero } from "@/components/legal/consent/consent-policy-hero";
@@ -8,13 +8,19 @@ import { ConsentCaptureRules } from "@/components/legal/consent/consent-capture-
 import { ConsentStorageLifecycle } from "@/components/legal/consent/consent-storage-lifecycle";
 import { ConsentCustomerRights } from "@/components/legal/consent/consent-customer-rights";
 import { constructMetadata } from "@/lib/seo";
+import { DEFAULT_LOCALE, isValidLocale } from "@/i18n/config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("legal.consent");
+  const [rawLocale, t] = await Promise.all([
+    getLocale(),
+    getTranslations("legal.consent"),
+  ]);
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   return constructMetadata({
     title: t("metaTitle"),
     description: t("metaDescription"),
     path: "/consent",
+    locale,
   });
 }
 

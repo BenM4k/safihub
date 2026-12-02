@@ -1,18 +1,24 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { LegalPageHeader } from "@/components/legal/legal-page-header";
 import { PrivacyDataCollected } from "@/components/legal/privacy/privacy-data-collected";
 import { PrivacyFirewall } from "@/components/legal/privacy/privacy-firewall";
 import { PrivacyPhotosMedia } from "@/components/legal/privacy/privacy-photos-media";
 import { PrivacyRightsRetention } from "@/components/legal/privacy/privacy-rights-retention";
 import { constructMetadata } from "@/lib/seo";
+import { DEFAULT_LOCALE, isValidLocale } from "@/i18n/config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("legal.privacy");
+  const [rawLocale, t] = await Promise.all([
+    getLocale(),
+    getTranslations("legal.privacy"),
+  ]);
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   return constructMetadata({
     title: t("metaTitle"),
     description: t("metaDescription"),
     path: "/privacy",
+    locale,
   });
 }
 

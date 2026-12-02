@@ -1,6 +1,9 @@
-import { useLocale, useTranslations } from "next-intl";
+import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
+import { BUKAVU_TIMEZONE } from "@/lib/format/locale-format";
 import { LegalNavTabs } from "./legal-nav-tabs";
+
+const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 interface LegalPageHeaderProps {
   badge?: string;
@@ -14,15 +17,24 @@ export function LegalPageHeader({
   badge,
   title,
   description,
-  lastUpdated = "7 octobre 2026",
+  lastUpdated = "2026-10-07",
   activeTab,
 }: LegalPageHeaderProps) {
   const t = useTranslations("legal");
+  const format = useFormatter();
   const locale = useLocale();
 
   const resolvedBadge = badge ?? t(`${activeTab}.badge`);
   const resolvedTitle = title ?? t(`${activeTab}.title`);
   const resolvedDescription = description ?? t(`${activeTab}.description`);
+  const formattedLastUpdated = ISO_DATE_PATTERN.test(lastUpdated)
+    ? format.dateTime(new Date(`${lastUpdated}T12:00:00Z`), {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: BUKAVU_TIMEZONE,
+      })
+    : lastUpdated;
 
   return (
     <header className="text-center pt-8 sm:pt-12 pb-6 animate-enter">
@@ -40,7 +52,8 @@ export function LegalPageHeader({
       </h1>
 
       <p className="mt-3 text-xs sm:text-sm font-medium text-muted-foreground">
-        {t("lastUpdatedLabel", { date: lastUpdated })} • Bukavu, RDC
+        {t("lastUpdatedLabel", { date: formattedLastUpdated })} •{" "}
+        {t("locationLabel")}
       </p>
 
       <p className="mt-4 text-base sm:text-lg text-foreground/90 max-w-2xl mx-auto leading-relaxed">

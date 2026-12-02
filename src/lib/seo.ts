@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getAppBaseUrl } from "@/lib/app-url";
+import { DEFAULT_LOCALE, isValidLocale, type AppLocale } from "@/i18n/config";
 
 export const DEFAULT_SITE_NAME = "SafiHub";
 export const DEFAULT_TITLE =
@@ -20,8 +21,17 @@ export interface ConstructMetadataOptions {
   path?: string;
   ogImage?: string;
   ogType?: "website" | "article";
+  locale?: AppLocale;
   noIndex?: boolean;
 }
+
+const OG_LOCALE_MAP: Record<AppLocale, string> = {
+  fr: "fr_CD",
+  en: "en_US",
+  sw: "sw_CD",
+};
+
+const ALL_OG_LOCALES: readonly AppLocale[] = ["fr", "sw", "en"];
 
 /**
  * Builds standard, type-safe Next.js Metadata with OpenGraph, Twitter Cards,
@@ -36,8 +46,15 @@ export function constructMetadata(
     path = "/",
     ogImage = DEFAULT_OG_IMAGE,
     ogType = "website",
+    locale,
     noIndex = false,
   } = options;
+
+  const activeLocale = isValidLocale(locale) ? locale : DEFAULT_LOCALE;
+  const ogLocale = OG_LOCALE_MAP[activeLocale];
+  const alternateOgLocales = ALL_OG_LOCALES.filter(
+    (loc) => loc !== activeLocale
+  ).map((loc) => OG_LOCALE_MAP[loc]);
 
   const canonicalUrl = getCanonicalUrl(path);
   const resolvedTitle = title ? title : DEFAULT_TITLE;
@@ -75,8 +92,8 @@ export function constructMetadata(
       description,
       url: canonicalUrl,
       siteName: DEFAULT_SITE_NAME,
-      locale: "fr_CD",
-      alternateLocale: ["sw_CD", "en_US"],
+      locale: ogLocale,
+      alternateLocale: alternateOgLocales,
       type: ogType,
       images: [
         {

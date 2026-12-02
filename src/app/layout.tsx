@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { RootProviders } from "@/components/layout/root-providers";
+import { RootShellFallback } from "@/components/layout/root-shell-fallback";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { BOOTSTRAP_THEME_SCRIPT } from "@/lib/bootstrap-theme-script";
 import { getAppBaseUrl } from "@/lib/app-url";
@@ -140,7 +141,7 @@ export default function RootLayout({
         />
       </head>
       <body className="flex min-h-full flex-col pb-16 md:pb-0">
-        <Suspense fallback={null}>
+        <Suspense fallback={<RootShellFallback />}>
           <RootProviders>{children}</RootProviders>
         </Suspense>
       </body>

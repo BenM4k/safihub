@@ -8,11 +8,13 @@ import type { RoleCtaInfo } from "@/lib/role-cta";
 interface RoleCtaLinkProps {
   roleKey?: RoleCtaInfo["roleKey"];
   href?: string;
+  disabled?: boolean;
 }
 
 export function RoleCtaLink({
   roleKey = "guest",
   href = "/houses",
+  disabled = false,
 }: RoleCtaLinkProps) {
   const t = useTranslations("hero");
 
@@ -24,6 +26,18 @@ export function RoleCtaLink({
         : roleKey === "house"
           ? t("ctaHouse")
           : t("ctaOrder");
+
+  if (disabled) {
+    return (
+      <span
+        aria-disabled="true"
+        className="bg-primary text-primary-foreground text-base font-semibold min-h-12 px-7 py-3 rounded-xl inline-flex items-center gap-2 shadow-sm opacity-80 pointer-events-none select-none"
+      >
+        <span>{ctaLabel}</span>
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </span>
+    );
+  }
 
   return (
     <Link

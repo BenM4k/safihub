@@ -17,7 +17,7 @@ async function ResolvedSessionCta() {
  */
 export function SessionCtaLink() {
   return (
-    <Suspense fallback={<RoleCtaLink roleKey="guest" href="/houses" />}>
+    <Suspense fallback={<RoleCtaLink roleKey="guest" disabled />}>
       <ResolvedSessionCta />
     </Suspense>
   );

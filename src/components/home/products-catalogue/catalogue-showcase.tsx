@@ -91,7 +91,7 @@ export function CatalogueShowcase() {
                   variant="ghost"
                   size="sm"
                   onClick={clearSelection}
-                  className="min-h-9 px-2 text-xs text-muted-foreground hover:text-destructive gap-1 press"
+                  className="min-h-11 px-2 text-xs text-muted-foreground hover:text-destructive gap-1 press"
                 >
                   <X className="size-3" aria-hidden="true" />
                   {t("clearSelection")}

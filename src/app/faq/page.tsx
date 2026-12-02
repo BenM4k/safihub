@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SessionNavbar } from "@/components/home/header/session-navbar";
 import { Footer } from "@/components/home/footer/footer";
 import { FaqContactBanner } from "@/components/home/faq/faq-contact-banner";
@@ -18,13 +18,19 @@ import {
 } from "@/lib/faq-data";
 import { constructMetadata } from "@/lib/seo";
 import { createBreadcrumbJsonLd, createFaqJsonLd } from "@/lib/json-ld";
+import { DEFAULT_LOCALE, isValidLocale } from "@/i18n/config";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("faq");
+  const [rawLocale, t] = await Promise.all([
+    getLocale(),
+    getTranslations("faq"),
+  ]);
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   return constructMetadata({
     title: t("metaTitle"),
     description: t("metaDescription"),
     path: "/faq",
+    locale,
   });
 }
 

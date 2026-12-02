@@ -31,22 +31,27 @@ export function usePreferences() {
       : preferences.theme;
 
   useEffect(() => {
-    const merged = readStoredPreferences();
-    if (merged) {
-      queueMicrotask(() => {
-        setPreferences(merged);
-      });
-      applyDomClasses(merged);
-    } else {
+    try {
+      const merged = readStoredPreferences();
+      if (merged) {
+        queueMicrotask(() => {
+          setPreferences(merged);
+        });
+        applyDomClasses(merged);
+      } else {
+        applyDomClasses(DEFAULT_PREFERENCES);
+      }
+      const storedPrior = readPriorEasierToSee();
+      if (storedPrior) {
+        priorEasierToSeeRef.current = storedPrior;
+      }
+    } catch {
       applyDomClasses(DEFAULT_PREFERENCES);
+    } finally {
+      queueMicrotask(() => {
+        setIsLoaded(true);
+      });
     }
-    const storedPrior = readPriorEasierToSee();
-    if (storedPrior) {
-      priorEasierToSeeRef.current = storedPrior;
-    }
-    queueMicrotask(() => {
-      setIsLoaded(true);
-    });
   }, []);
 
   useEffect(() => {
