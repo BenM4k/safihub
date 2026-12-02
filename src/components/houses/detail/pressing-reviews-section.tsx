@@ -3,12 +3,13 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { MessageSquarePlus } from "lucide-react";
+import { MessageSquarePlus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PressingReviewItem } from "./pressing-review-item";
 import { PressingReviewsSummary } from "./pressing-reviews-summary";
 import { PressingReviewsFilterBar } from "./pressing-reviews-filter-bar";
+import type { HouseReviewItem, HouseReviewStatsData } from "@/dal/review.dal";
 
 const PressingReviewFormDialog = dynamic(
   () =>
@@ -17,7 +18,6 @@ const PressingReviewFormDialog = dynamic(
     ),
   { ssr: false }
 );
-import type { HouseReviewItem, HouseReviewStatsData } from "@/dal/review.dal";
 
 interface PressingReviewsSectionProps {
   houseId: string;
@@ -38,32 +38,38 @@ export function PressingReviewsSection({
 }: PressingReviewsSectionProps) {
   const t = useTranslations("customerHouses");
   const router = useRouter();
-  const [reviews] = useState<HouseReviewItem[]>(initialReviews);
-  const [selectedStarFilter, setSelectedStarFilter] = useState<number | null>(null);
-  const [sortBy, setSortBy] = useState<"recent" | "highest" | "lowest">("recent");
+  const [selectedStarFilter, setSelectedStarFilter] = useState<number | null>(
+    null
+  );
+  const [sortBy, setSortBy] = useState<"recent" | "highest" | "lowest">(
+    "recent"
+  );
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [displayCount, setDisplayCount] = useState(5);
-  const [eligibilityNotice, setEligibilityNotice] = useState<string | null>(null);
+  const [eligibilityNotice, setEligibilityNotice] = useState<string | null>(
+    null
+  );
 
   const reviewCount = stats.reviewCount;
 
   const handleWriteReviewClick = () => {
     if (!isAuthenticated) {
-      const returnUrl = typeof window !== "undefined" ? encodeURIComponent(window.location.pathname) : "";
+      const returnUrl =
+        typeof window !== "undefined"
+          ? encodeURIComponent(window.location.pathname)
+          : "";
       router.push(`/login?callbackUrl=${returnUrl}`);
       return;
     }
     if (eligibleOrders.length === 0) {
-      setEligibilityNotice(
-        "Vous pourrez laisser un avis dès que votre première commande auprès de ce pressing sera livrée."
-      );
+      setEligibilityNotice(t("reviewEligibilityNotice"));
       return;
     }
     setIsDialogOpen(true);
   };
 
-  // Filter & sort reviews locally for smooth interaction
-  const filteredReviews = reviews
+  // Derive directly from initialReviews so router.refresh() updates immediately
+  const filteredReviews = initialReviews
     .filter((r) => (selectedStarFilter ? r.rating === selectedStarFilter : true))
     .sort((a, b) => {
       if (sortBy === "highest") return b.rating - a.rating;
@@ -74,15 +80,17 @@ export function PressingReviewsSection({
   const visibleReviews = filteredReviews.slice(0, displayCount);
 
   return (
-    <section id="avis" className="bg-card rounded-2xl shadow-xs p-5 sm:p-6 space-y-6">
-      {/* Section Header */}
+    <section
+      id="avis"
+      className="bg-card rounded-2xl border border-border shadow-xs p-5 sm:p-6 space-y-6"
+    >
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-border/60">
         <div>
           <h2 className="text-xl font-black text-heading tracking-tight font-display">
             {t("reviewsTitle")}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium mt-0.5">
-            Retours d&apos;expérience vérifiés des clients SafiHub à Bukavu.
+          <p className="text-xs sm:text-sm text-muted-foreground font-medium mt-0.5">
+            {t("reviewsSubtitle")}
           </p>
         </div>
 
@@ -91,34 +99,33 @@ export function PressingReviewsSection({
           variant="outline"
           size="sm"
           onClick={handleWriteReviewClick}
-          className="font-bold text-xs gap-1.5 shrink-0 border-primary/40 text-primary hover:bg-primary/5 rounded-lg cursor-pointer"
+          className="font-bold text-xs gap-1.5 shrink-0 min-h-10 border-primary/40 text-primary hover:bg-primary/5 rounded-lg press cursor-pointer"
         >
-          <MessageSquarePlus className="size-3.5" />
+          <MessageSquarePlus className="size-3.5" aria-hidden="true" />
           <span>{t("writeReview")}</span>
         </Button>
       </div>
 
       {eligibilityNotice && (
-        <div className="border-l-2 border-primary/50 bg-muted/20 pl-3.5 p-3 rounded-r-xl text-xs text-slate-600 dark:text-slate-300 font-medium flex items-center justify-between animate-in fade-in">
+        <div className="border-l-2 border-primary/50 bg-muted/40 pl-3.5 p-3 rounded-r-xl text-xs text-muted-foreground font-medium flex items-center justify-between animate-in fade-in">
           <span>{eligibilityNotice}</span>
           <button
             type="button"
             onClick={() => setEligibilityNotice(null)}
-            className="text-muted-foreground hover:text-foreground font-bold ml-2 text-sm"
+            aria-label={t("dismissNoticeAria")}
+            className="min-h-8 min-w-8 flex items-center justify-center text-muted-foreground hover:text-foreground ml-2 cursor-pointer"
           >
-            ✕
+            <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       )}
 
-      {/* Overview Block: Large average + Interactive distribution bars */}
       <PressingReviewsSummary
         stats={stats}
         selectedStarFilter={selectedStarFilter}
         onSelectStarFilter={setSelectedStarFilter}
       />
 
-      {/* Filter and Sort controls */}
       <PressingReviewsFilterBar
         reviewCount={reviewCount}
         selectedStarFilter={selectedStarFilter}
@@ -127,10 +134,9 @@ export function PressingReviewsSection({
         onSortChange={setSortBy}
       />
 
-      {/* Reviews List */}
       {visibleReviews.length === 0 ? (
         <div className="py-12 text-center bg-muted/30 rounded-2xl">
-          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-medium">
+          <p className="text-xs sm:text-sm text-muted-foreground font-medium">
             {t("noReviewsYet")}
           </p>
         </div>
@@ -151,7 +157,7 @@ export function PressingReviewsSection({
                 variant="outline"
                 size="sm"
                 onClick={() => setDisplayCount((prev) => prev + 5)}
-                className="font-bold text-xs rounded-lg"
+                className="font-bold text-xs min-h-10 rounded-lg press"
               >
                 {t("loadMoreReviews")}
               </Button>
@@ -160,7 +166,6 @@ export function PressingReviewsSection({
         </div>
       )}
 
-      {/* Review Dialog */}
       {isDialogOpen && (
         <PressingReviewFormDialog
           isOpen={isDialogOpen}
@@ -169,7 +174,6 @@ export function PressingReviewsSection({
           houseName={houseName}
           eligibleOrders={eligibleOrders}
           onReviewSubmitted={() => {
-            // Re-fetch or refresh
             router.refresh();
           }}
         />

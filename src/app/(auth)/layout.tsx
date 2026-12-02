@@ -10,9 +10,9 @@ export default async function AuthLayout({
   const t = await getTranslations("auth");
 
   return (
-    <div className="min-h-screen w-full bg-background grid grid-cols-1 lg:grid-cols-2">
+    <div className="min-h-dvh w-full bg-background grid grid-cols-1 lg:grid-cols-2">
       {/* Left Column: Navigation, Form, Copyright */}
-      <div className="flex flex-col justify-between min-h-screen p-6 sm:p-10 lg:p-12 xl:p-14">
+      <div className="flex flex-col justify-between min-h-dvh p-6 sm:p-10 lg:p-12 xl:p-14">
         <header className="w-full">
           <AuthLogo />
         </header>
@@ -26,7 +26,7 @@ export default async function AuthLayout({
         </footer>
       </div>
 
-      {/* Right Column: Visual Showcase Frame */}
+      {/* Right Column: Full-height route-specific editorial visual */}
       <AuthSidebar />
     </div>
   );

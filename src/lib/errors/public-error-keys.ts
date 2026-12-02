@@ -17,6 +17,7 @@ export const PUBLIC_ERROR_CODE_TO_KEY = {
   INVALID_ORDER_ID: "invalidOrderId",
   INVALID_TOKEN: "invalidToken",
   SERVICE_UNAVAILABLE: "serviceUnavailable",
+  CAPTCHA_VERIFICATION_FAILED: "captchaFailed",
 } as const;
 
 export type PublicErrorCode = keyof typeof PUBLIC_ERROR_CODE_TO_KEY;

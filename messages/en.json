@@ -111,7 +111,8 @@
     "myOrders": "My Orders",
     "myAccount": "My Account",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "coverage": "Coverage"
   },
   "hero": {
     "badgeCompliant": "Verified",
@@ -388,7 +389,8 @@
     "orderDetailDesc": "Unable to load details and progress for this order. Please try again.",
     "trackOrderTitle": "Error tracking order",
     "trackOrderDesc": "Unable to load this order via the secure tracking link. Please verify the link or try again.",
-    "partnerHoursError": "Loading Error"
+    "partnerHoursError": "Loading Error",
+    "captchaFailed": "Bot verification failed. Please complete the security check and try again."
   },
   "auth": {
     "errorTitle": "Something went wrong",
@@ -530,7 +532,13 @@
       "deleteDialogTitle": "Delete this passkey?",
       "deleteDialogDesc": "You will no longer be able to use \"{name}\" to sign in to SafiHub.",
       "cancel": "Cancel",
-      "confirmDelete": "Delete"
+      "confirmDelete": "Delete",
+      "insecureContext": "Passkeys require a secure context (HTTPS or localhost).",
+      "useLocalhostHint": "Please open the app via http://localhost (instead of 127.0.0.1) to register a passkey.",
+      "alreadyRegistered": "This device already has a passkey registered for your account.",
+      "sessionRequired": "Your session has expired. Please sign in again and retry.",
+      "rateLimited": "Too many attempts. Please wait a moment before trying again.",
+      "invalidDomain": "Domain mismatch for passkey registration. Please check the site URL."
     },
     "changePassword": {
       "securityBadge": "Security required",
@@ -553,6 +561,38 @@
         "notRequired": "No forced password change is required for this account.",
         "invalidTempPassword": "The temporary password is incorrect or your session has expired.",
         "finalizationFailed": "Your password was saved, but finalization failed. Please retry by entering your newly saved password as the current password and choosing another new password."
+      }
+    },
+    "sidebar": {
+      "login": {
+        "badge": "SafiHub · Bukavu",
+        "headline": "Effortless, spotless laundry care.",
+        "caption": "Track pickups, approve item counts, and get freshly pressed clothes delivered right to your door.",
+        "imageAlt": "Freshly pressed dress shirts hanging neatly in a sunlit SafiHub partner studio"
+      },
+      "register": {
+        "badge": "Create account",
+        "headline": "Doorstep laundry, made simple.",
+        "caption": "Create your account in seconds and order from verified laundry houses across Bukavu.",
+        "imageAlt": "Smiling customer holding a neatly folded stack of freshly laundered clothes"
+      },
+      "forgotPassword": {
+        "badge": "Secure recovery",
+        "headline": "Back into your account in moments.",
+        "caption": "We will send a secure, single-use link to your inbox so you can reset your password safely.",
+        "imageAlt": "Crisp white and soft indigo cotton linens neatly folded on sunlit shelves"
+      },
+      "resetPassword": {
+        "badge": "Fresh start",
+        "headline": "Protect your SafiHub account.",
+        "caption": "Choose a strong new password to keep your orders, addresses, and preferences secure.",
+        "imageAlt": "Modern garment steamer refreshing a crisp cotton shirt in a bright pressing studio"
+      },
+      "verifyEmail": {
+        "badge": "Verification",
+        "headline": "One quick step before you begin.",
+        "caption": "Confirming your email keeps your account and order delivery updates protected.",
+        "imageAlt": "Freshly pressed garments ready for doorstep delivery in Bukavu"
       }
     }
   },
@@ -3303,7 +3343,7 @@
     "verifiedClose": "Close",
     "shareHouse": "Share",
     "shareSuccess": "Link copied to clipboard!",
-    "shareText": "Check out services and rates for {name} on SafiHub Bukavu",
+    "shareText": "{name} laundry house in Bukavu",
     "viewPhotos": "View photos ({count})",
     "closeGallery": "Close gallery",
     "openUntil": "Open until {time}",
@@ -3379,7 +3419,27 @@
     "photoUploadOptional": "Photos of received laundry (optional, max 3)",
     "submitReviewBtn": "Publish my review",
     "submitting": "Submitting...",
-    "reviewSuccess": "Your review was submitted successfully!"
+    "reviewSuccess": "Your review was submitted successfully!",
+    "meta": {
+      "listTitle": "Find a Laundry House in Bukavu — Compare & Pricing",
+      "listDesc": "Browse and compare trusted laundry and dry-cleaning houses in Bukavu by neighborhood, pricing, and delivery turnaround.",
+      "notFoundTitle": "Laundry House Not Found | SafiHub",
+      "detailTitle": "{name} — Laundry Pricing & Services in Bukavu",
+      "detailDesc": "View laundry, washing, and ironing prices for {name} in {neighborhood}, Bukavu. Guaranteed turnaround and cash on delivery."
+    },
+    "viewModeGroupLabel": "View mode",
+    "houseLogoAlt": "{name} logo",
+    "shareLinkCopied": "Link copied to clipboard!",
+    "shareCopyFailed": "Could not copy the link",
+    "clipboardUnavailable": "Clipboard unavailable",
+    "addedToFavorites": "{name} added to favorites",
+    "favoriteAria": "Add to favorites",
+    "shareAria": "Share this laundry house",
+    "temporarilyClosed": "Temporarily closed",
+    "previewPendingBanner": "Preview only, not visible to customers (pending SafiHub review)",
+    "reviewEligibilityNotice": "You can leave a review once your first order with this laundry house has been delivered.",
+    "reviewsSubtitle": "Verified feedback from SafiHub customers in Bukavu.",
+    "dismissNoticeAria": "Dismiss message"
   },
   "catalogCategories": {
     "tops": "Tops & Shirts",
@@ -3422,7 +3482,11 @@
     "feature2Title": "Guaranteed Turnaround",
     "feature2Desc": "Washed, dried, ironed, and delivered back clean in 24h to 48h.",
     "feature3Title": "Cash on Delivery",
-    "feature3Desc": "Pay in Congolese Francs (CDF) or USD once your clean laundry is delivered."
+    "feature3Desc": "Pay in Congolese Francs (CDF) or USD once your clean laundry is delivered.",
+    "meta": {
+      "title": "Coverage Zones & Served Neighborhoods in Bukavu",
+      "description": "Check which Bukavu neighborhoods SafiHub serves (Ibanda, Kadutu, Bagira) or request pickup and delivery expansion to your street."
+    }
   },
   "account": {
     "title": "My Account",
@@ -3877,7 +3941,7 @@
     "houseNamePlaceholder": "e.g. Kivu Pro Laundry",
     "applicantNameLabel": "Manager / Owner name",
     "applicantNamePlaceholder": "e.g. Espoir Bahati",
-    "phoneLabel": "Phone number (Airtel, Vodacom, Orange)",
+    "phoneLabel": "Phone number",
     "phonePlaceholder": "+243 999 123 456",
     "emailLabel": "Business email address",
     "emailPlaceholder": "contact@pressinglelac.com",
@@ -3914,7 +3978,22 @@
     "emailInvalid": "Please provide a valid email address.",
     "applicationPending": "An application is already under review with this email address.",
     "neighborhoodRequired": "The neighborhood or location of the house is required.",
-    "createFailed": "An error occurred while saving your application."
+    "createFailed": "An error occurred while saving your application.",
+    "meta": {
+      "title": "Become a Partner Laundry House in Bukavu",
+      "description": "Join Bukavu’s network of verified laundry and dry-cleaning partners. Grow your daily orders with our dedicated courier fleet."
+    },
+    "breadcrumb": "Become a Partner",
+    "networkBadge": "SafiHub Partner Network",
+    "formCardTitle": "Partner Application Form",
+    "formCardSubtitle": "Official onboarding form for verified laundry & dry-cleaning houses",
+    "locationBadge": "Bukavu, DRC",
+    "trustFootnote": "Confidential review • Response within 24-48h in Bukavu • No obligation",
+    "sectionEstablishment": "Business & Manager",
+    "sectionDirectContact": "Direct Contact",
+    "sectionLocation": "Location in Bukavu",
+    "sectionContinuity": "Operational Continuity",
+    "phoneOperatorsHint": "Airtel, Vodacom, Orange"
   },
   "whatsapp": {
     "botTitle": "SafiHub WhatsApp Assistant",

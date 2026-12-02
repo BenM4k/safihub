@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SessionNavbar } from "@/components/home/header/session-navbar";
 import { getCurrentUser } from "@/services/auth";
+import { getHouseViewerContext } from "@/services/house/customer-search.service";
 import {
   getCachedCustomerHouseProfile,
   getCachedHouseReviews,
@@ -11,8 +13,6 @@ import {
   getCachedZoneFees,
   getCachedExchangeRate,
 } from "@/lib/cached-data";
-import { getCustomerDeliveredOrdersEligibleForReview } from "@/dal/review.dal";
-import { checkUserHouseAccess } from "@/dal";
 import { HouseCatalogueView } from "@/components/houses/detail/house-catalogue-view";
 import { HouseDetailSkeleton } from "@/components/houses/detail/house-detail-skeleton";
 import { PressingJsonLd } from "@/components/houses/detail/pressing-json-ld";
@@ -25,7 +25,10 @@ interface HouseDetailPageProps {
 export async function generateMetadata({
   params,
 }: HouseDetailPageProps): Promise<Metadata> {
-  const { houseSlug } = await params;
+  const [{ houseSlug }, tMeta] = await Promise.all([
+    params,
+    getTranslations("customerHouses.meta"),
+  ]);
   const res = await getCachedCustomerHouseProfile(houseSlug);
   const isApproved =
     res.ok && res.value?.house?.reviewStatus
@@ -33,7 +36,7 @@ export async function generateMetadata({
       : true;
   if (!res.ok || !res.value.house.isActive || !isApproved) {
     return {
-      title: "Pressing introuvable | SafiHub",
+      title: tMeta("notFoundTitle"),
       robots: { index: false, follow: false },
     };
   }
@@ -45,8 +48,11 @@ export async function generateMetadata({
     house.coverImageUrl ||
     house.imageUrl ||
     `${baseUrl}/houses/${house.slug}/opengraph-image`;
-  const title = `${house.name} — Tarifs & Services Pressing à Bukavu`;
-  const description = `Consultez les tarifs de pressing, lavage et repassage de ${house.name} à ${house.neighborhoodName}, Bukavu. Délais garantis et paiement à la livraison.`;
+  const title = tMeta("detailTitle", { name: house.name });
+  const description = tMeta("detailDesc", {
+    name: house.name,
+    neighborhood: house.neighborhoodName,
+  });
 
   return {
     title,
@@ -72,7 +78,7 @@ export async function generateMetadata({
           url: cover,
           width: 1200,
           height: 630,
-          alt: `Pressing ${house.name} à Bukavu`,
+          alt: title,
         },
       ],
     },
@@ -95,7 +101,11 @@ export async function generateMetadata({
 }
 
 async function HouseDetailContent({ params }: HouseDetailPageProps) {
-  const { houseSlug } = await params;
+  const [{ houseSlug }, t] = await Promise.all([
+    params,
+    getTranslations("customerHouses"),
+  ]);
+
   const [user, profileRes] = await Promise.all([
     getCurrentUser(),
     getCachedCustomerHouseProfile(houseSlug),
@@ -110,36 +120,30 @@ async function HouseDetailContent({ params }: HouseDetailPageProps) {
     ? data.house.reviewStatus === "approved"
     : true;
 
-  let isPreviewAllowed = false;
-  if (!isApproved) {
-    if (user?.role === "admin") {
-      isPreviewAllowed = true;
-    } else if (user?.id) {
-      isPreviewAllowed = await checkUserHouseAccess(user.id, data.house.id);
-    }
-
-    if (!isPreviewAllowed) {
-      notFound();
-    }
-  }
-
   const [
+    viewerContext,
     reviewsData,
     stats,
-    eligibleOrders,
     neighborhoods,
     zoneFeesRows,
     rateRecord,
   ] = await Promise.all([
+    getHouseViewerContext({
+      houseId: data.house.id,
+      userId: user?.id,
+      userRole: user?.role,
+      isApproved,
+    }),
     getCachedHouseReviews(data.house.id, 10),
     getCachedHouseRatingStats(data.house.id),
-    user
-      ? getCustomerDeliveredOrdersEligibleForReview(user.id, data.house.id)
-      : Promise.resolve([]),
     getCachedNeighborhoods(),
     getCachedZoneFees(),
     getCachedExchangeRate("USD", "CDF"),
   ]);
+
+  if (!isApproved && !viewerContext.canPreviewUnapproved) {
+    notFound();
+  }
 
   const zoneFeesMap: Record<string, number> = {};
   for (const fee of zoneFeesRows) {
@@ -148,7 +152,7 @@ async function HouseDetailContent({ params }: HouseDetailPageProps) {
     }
   }
 
-  const usdExchangeRate = rateRecord?.rate ? Number(rateRecord.rate) : 2800;
+  const usdExchangeRate = rateRecord?.rate ? Number(rateRecord.rate) : null;
   const baseUrl = getAppBaseUrl();
   const pageUrl = `${baseUrl}/houses/${data.house.slug}`;
 
@@ -156,19 +160,16 @@ async function HouseDetailContent({ params }: HouseDetailPageProps) {
     <>
       <PressingJsonLd house={data.house} url={pageUrl} />
       {!isApproved && (
-        <div className="bg-amber-500/15 border-b border-amber-500/30 text-amber-900 dark:text-amber-200 py-2.5 px-4 text-center text-xs font-bold flex items-center justify-center gap-2">
-          <span className="size-2 rounded-full bg-amber-500 animate-pulse" />
-          <span>
-            Aperçu, non visible par les clients (en attente de validation par
-            SafiHub)
-          </span>
+        <div className="bg-warning/15 border-b border-warning/30 text-foreground py-2.5 px-4 text-center text-xs font-bold flex items-center justify-center gap-2">
+          <span className="size-2 rounded-full bg-warning animate-pulse" />
+          <span>{t("previewPendingBanner")}</span>
         </div>
       )}
       <HouseCatalogueView
         data={data}
         initialReviews={reviewsData.reviews}
         stats={stats}
-        eligibleOrders={eligibleOrders}
+        eligibleOrders={viewerContext.eligibleOrders}
         neighborhoods={neighborhoods}
         zoneFees={zoneFeesMap}
         usdExchangeRate={usdExchangeRate}

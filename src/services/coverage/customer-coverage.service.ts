@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import {
   createCoverageRequest,
   getNeighborhoods,
@@ -6,6 +7,39 @@ import {
   type NeighborhoodRecord,
 } from "@/dal";
 import { err, ok, type Result } from "@/lib/result";
+
+export const coverageRequestSchema = z
+  .object({
+    phone: z
+      .string()
+      .trim()
+      .min(8, "INVALID_PHONE")
+      .max(24, "INVALID_PHONE")
+      .regex(/^[+\d\s().-]+$/, "INVALID_PHONE"),
+    neighborhoodId: z
+      .string()
+      .trim()
+      .uuid("INVALID_NEIGHBORHOOD")
+      .optional()
+      .nullable()
+      .or(z.literal("")),
+    neighborhoodText: z
+      .string()
+      .trim()
+      .max(120, "INVALID_NEIGHBORHOOD")
+      .optional()
+      .nullable(),
+    userId: z.string().trim().optional().nullable(),
+  })
+  .refine(
+    (data) =>
+      Boolean(data.neighborhoodId && data.neighborhoodId.length > 0) ||
+      Boolean(data.neighborhoodText && data.neighborhoodText.length > 0),
+    {
+      message: "INVALID_NEIGHBORHOOD",
+      path: ["neighborhoodId"],
+    }
+  );
 
 export interface SubmitCoverageRequestInput {
   phone: string;
@@ -17,26 +51,29 @@ export interface SubmitCoverageRequestInput {
 export async function submitCoverageRequest(
   input: SubmitCoverageRequestInput
 ): Promise<Result<CoverageRequestRecord>> {
-  const phone = input.phone.trim();
-  if (!phone || phone.length < 8) {
-    return err("Numéro de téléphone invalide.");
-  }
+  const parsed = coverageRequestSchema.safeParse({
+    phone: input.phone,
+    neighborhoodId: input.neighborhoodId || undefined,
+    neighborhoodText: input.neighborhoodText || undefined,
+    userId: input.userId || undefined,
+  });
 
-  if (!input.neighborhoodId && (!input.neighborhoodText || !input.neighborhoodText.trim())) {
-    return err("Veuillez spécifier votre quartier ou avenue.");
+  if (!parsed.success) {
+    const code = parsed.error.issues[0]?.message || "INVALID_INPUT";
+    return err(code);
   }
 
   try {
     const record = await createCoverageRequest({
-      phone,
-      neighborhoodId: input.neighborhoodId || null,
-      neighborhoodText: input.neighborhoodText?.trim() || null,
-      userId: input.userId || null,
+      phone: parsed.data.phone,
+      neighborhoodId: parsed.data.neighborhoodId || null,
+      neighborhoodText: parsed.data.neighborhoodText || null,
+      userId: parsed.data.userId || null,
     });
     return ok(record);
   } catch (error) {
-    console.error("Erreur lors de l'enregistrement de la demande de couverture:", error);
-    return err("Erreur lors de l'enregistrement de la demande.");
+    console.error("[submitCoverageRequest] failed:", error);
+    return err("SERVICE_UNAVAILABLE");
   }
 }
 

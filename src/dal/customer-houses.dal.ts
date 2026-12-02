@@ -10,6 +10,11 @@ import { filterCatalogueOutliers } from "@/services/catalog/outliers";
 import { normalizeStorageUrl } from "@/lib/storage-url";
 import { resolveHouseCoords } from "./house-location.dal";
 
+export type TodayHoursStatus =
+  | "open_segments"
+  | "paused_or_closed"
+  | "closed_today";
+
 export interface CustomerHouseSummary {
   id: string;
   name: string;
@@ -28,6 +33,7 @@ export interface CustomerHouseSummary {
   pausedUntil: Date | null;
   isOpenNow: boolean;
   todayHoursText: string;
+  todayHoursStatus?: TodayHoursStatus;
   minItemPriceCdf: number;
   availableServices: Array<{
     id: string;
@@ -74,13 +80,14 @@ export interface CustomerHouseDetailData {
     zoneId: string;
     zoneName: string;
     addressNote?: string | null;
-    contactPhone?: string | null;
     minimumOrderAmount: number;
     turnaroundHours: number;
     dailyCapacity: number | null;
     cutoffMinutes: number;
     isOpenNow: boolean;
     todayHoursText: string;
+    todayHoursStatus?: TodayHoursStatus;
+    coveredNeighborhoodIds: string[];
     rating: number | null;
     reviewCount: number;
     imageUrl: string;
@@ -109,8 +116,10 @@ export interface CustomerHouseDetailData {
   exclusions: Array<{
     itemId: string | null;
     itemNameFr: string | null;
+    itemNameSw?: string | null;
     fabricId: string | null;
     fabricNameFr: string | null;
+    fabricNameSw?: string | null;
     note: string | null;
   }>;
   weeklyHours: Array<{
@@ -137,11 +146,16 @@ export function evaluateTodayOpeningStatus(params: {
   todaySegments: TodayHourSegment[];
   closures: HouseClosure[];
   bukavuNow: BukavuDateTime;
-}): { isOpenNow: boolean; todayHoursText: string } {
+}): {
+  isOpenNow: boolean;
+  todayHoursText: string;
+  todayHoursStatus: TodayHoursStatus;
+} {
   if (params.isPaused || isDateClosed(params.bukavuNow.dateString, params.closures)) {
     return {
       isOpenNow: false,
       todayHoursText: "Temporairement fermé",
+      todayHoursStatus: "paused_or_closed",
     };
   }
 
@@ -149,6 +163,7 @@ export function evaluateTodayOpeningStatus(params: {
     return {
       isOpenNow: false,
       todayHoursText: "Fermé aujourd'hui",
+      todayHoursStatus: "closed_today",
     };
   }
 
@@ -166,7 +181,7 @@ export function evaluateTodayOpeningStatus(params: {
     return currentHm >= opensHm && currentHm < closesHm;
   });
 
-  return { isOpenNow, todayHoursText };
+  return { isOpenNow, todayHoursText, todayHoursStatus: "open_segments" };
 }
 
 export async function getCustomerHousesList(): Promise<CustomerHouseSummary[]> {
@@ -371,12 +386,13 @@ export async function getCustomerHousesList(): Promise<CustomerHouseSummary[]> {
   return rawHouses.map((h) => {
     const todaySegments = todayHoursByHouse.get(h.id) || [];
     const closures = closuresByHouse.get(h.id) || [];
-    const { isOpenNow, todayHoursText } = evaluateTodayOpeningStatus({
-      isPaused: h.isPaused,
-      todaySegments,
-      closures,
-      bukavuNow,
-    });
+    const { isOpenNow, todayHoursText, todayHoursStatus } =
+      evaluateTodayOpeningStatus({
+        isPaused: h.isPaused,
+        todaySegments,
+        closures,
+        bukavuNow,
+      });
 
     const stats = ratingStatsByHouse.get(h.id);
     const reviewCount = stats?.reviewCount ?? 0;
@@ -424,6 +440,7 @@ export async function getCustomerHousesList(): Promise<CustomerHouseSummary[]> {
       pausedUntil: h.pausedUntil,
       isOpenNow,
       todayHoursText,
+      todayHoursStatus,
       minItemPriceCdf,
       availableServices: services,
       coveredNeighborhoodIds: coverageByHouse.get(h.id) || [h.neighborhoodId],
@@ -450,7 +467,6 @@ export async function getCustomerHouseDetail(
       zoneId: schema.neighborhoods.zoneId,
       zoneName: schema.zones.name,
       addressNote: schema.houses.addressNote,
-      contactPhone: schema.houses.contactPhone,
       coverImageUrl: schema.houses.coverImageUrl,
       logoUrl: schema.houses.logoUrl,
       galleryImages: schema.houses.galleryImages,
@@ -485,8 +501,14 @@ export async function getCustomerHouseDetail(
   const now = new Date();
   const bukavuNow = toBukavuDateTime(now);
 
-  const [weeklyHours, rawExclusions, rawHouseItems, [ratingStatsRow], detailClosures] =
-    await Promise.all([
+  const [
+    weeklyHours,
+    rawExclusions,
+    rawHouseItems,
+    [ratingStatsRow],
+    detailClosures,
+    detailCoverageRows,
+  ] = await Promise.all([
     db
       .select({
         weekday: schema.houseHours.weekday,
@@ -500,8 +522,10 @@ export async function getCustomerHouseDetail(
       .select({
         itemId: schema.houseExclusions.itemId,
         itemNameFr: schema.items.nameFr,
+        itemNameSw: schema.items.nameSw,
         fabricId: schema.houseExclusions.fabricId,
         fabricNameFr: schema.fabrics.nameFr,
+        fabricNameSw: schema.fabrics.nameSw,
         note: schema.houseExclusions.note,
       })
       .from(schema.houseExclusions)
@@ -557,6 +581,17 @@ export async function getCustomerHouseDetail(
           gte(schema.houseClosures.endsOn, bukavuNow.dateString)
         )
       ),
+    db
+      .select({
+        neighborhoodId: schema.houseCoverage.neighborhoodId,
+      })
+      .from(schema.houseCoverage)
+      .where(
+        and(
+          eq(schema.houseCoverage.houseId, house.id),
+          eq(schema.houseCoverage.isActive, true)
+        )
+      ),
   ]);
 
   const excludedItemIds = new Set<string>();
@@ -575,12 +610,17 @@ export async function getCustomerHouseDetail(
   }
 
   const todaySegments = weeklyHours.filter((h) => h.weekday === bukavuNow.weekday);
-  const { isOpenNow, todayHoursText } = evaluateTodayOpeningStatus({
-    isPaused: house.isPaused,
-    todaySegments,
-    closures: detailClosures,
-    bukavuNow,
-  });
+  const { isOpenNow, todayHoursText, todayHoursStatus } =
+    evaluateTodayOpeningStatus({
+      isPaused: house.isPaused,
+      todaySegments,
+      closures: detailClosures,
+      bukavuNow,
+    });
+  const coveredNeighborhoodIds =
+    detailCoverageRows.length > 0
+      ? detailCoverageRows.map((c) => c.neighborhoodId)
+      : [house.neighborhoodId];
 
   const serviceMap = new Map<string, { id: string; slug: string; nameFr: string; nameSw: string }>();
   const items: CustomerHouseCatalogueItem[] = [];
@@ -662,13 +702,14 @@ export async function getCustomerHouseDetail(
       zoneId: house.zoneId,
       zoneName: house.zoneName,
       addressNote: house.addressNote,
-      contactPhone: house.contactPhone,
       minimumOrderAmount: house.minimumOrderAmount,
       turnaroundHours: house.turnaroundHours,
       dailyCapacity: house.dailyCapacity,
       cutoffMinutes: house.cutoffMinutes,
       isOpenNow,
       todayHoursText,
+      todayHoursStatus,
+      coveredNeighborhoodIds,
       rating,
       reviewCount,
       imageUrl,

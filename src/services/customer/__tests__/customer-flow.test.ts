@@ -489,7 +489,7 @@ describe("Phase 5 — Customer App End-to-End Workflows", () => {
   describe("5.1 Landing & Coverage Requests (AC 17, AC 19)", () => {
     it("successfully creates a coverage request for an uncovered neighborhood", async () => {
       const res = await submitCoverageRequest({
-        neighborhoodId: "n_bagira",
+        neighborhoodId: "11111111-1111-4111-8111-111111111111",
         phone: "+243999888777",
       });
 
@@ -502,13 +502,13 @@ describe("Phase 5 — Customer App End-to-End Workflows", () => {
 
     it("rejects invalid contact phone numbers", async () => {
       const res = await submitCoverageRequest({
-        neighborhoodId: "n_bagira",
+        neighborhoodId: "11111111-1111-4111-8111-111111111111",
         phone: "12345", // invalid format
       });
 
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("téléphone");
+        expect(res.error).toBe("INVALID_PHONE");
       }
     });
 

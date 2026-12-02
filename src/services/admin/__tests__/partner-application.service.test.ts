@@ -147,7 +147,7 @@ describe("Partner Application Pipeline", () => {
         contactName: "Amani",
         phone: "+243999000123",
         email: "amani@pressing.cd",
-        neighborhoodId: "neigh-1",
+        neighborhoodId: "11111111-1111-4111-8111-111111111111",
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
@@ -174,7 +174,7 @@ describe("Partner Application Pipeline", () => {
         contactName: "Amani Mulemangabo",
         phone: "+243999000123",
         email: "amani@pressing.cd",
-        neighborhoodId: "neigh-1",
+        neighborhoodId: "11111111-1111-4111-8111-111111111111",
         addressNote: "Av. Lumumba",
       });
       expect(res.ok).toBe(true);

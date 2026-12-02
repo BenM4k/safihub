@@ -1,6 +1,8 @@
 import "server-only";
 import {
+  checkUserHouseAccess,
   findHousesWithinRadius,
+  getCustomerDeliveredOrdersEligibleForReview,
   getCustomerHouseDetail,
   getCustomerHousesList,
   getNeighborhoods,
@@ -178,13 +180,42 @@ export async function getCustomerHouseProfile(
   houseId: string
 ): Promise<Result<CustomerHouseDetailData>> {
   if (!houseId) {
-    return err("Identifiant d'établissement requis");
+    return err("INVALID_INPUT");
   }
 
   const detail = await getCustomerHouseDetail(houseId);
   if (!detail) {
-    return err("Maison de pressing introuvable ou non disponible");
+    return err("NOT_FOUND");
   }
 
   return ok(detail);
+}
+
+/**
+ * Resolves viewer-specific permissions (unapproved preview access) and delivered
+ * orders eligible for writing a review on a house storefront page.
+ */
+export async function getHouseViewerContext(params: {
+  houseId: string;
+  userId?: string | null;
+  userRole?: string | null;
+  isApproved: boolean;
+}): Promise<{
+  canPreviewUnapproved: boolean;
+  eligibleOrders: Array<{ id: string; createdAt: Date }>;
+}> {
+  if (!params.userId) {
+    return { canPreviewUnapproved: false, eligibleOrders: [] };
+  }
+
+  const [canPreviewUnapproved, eligibleOrders] = await Promise.all([
+    params.isApproved
+      ? Promise.resolve(true)
+      : params.userRole === "admin"
+        ? Promise.resolve(true)
+        : checkUserHouseAccess(params.userId, params.houseId),
+    getCustomerDeliveredOrdersEligibleForReview(params.userId, params.houseId),
+  ]);
+
+  return { canPreviewUnapproved, eligibleOrders };
 }

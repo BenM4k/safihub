@@ -1,8 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import frMessages from "../../../../messages/fr.json";
 import { submitReview, submitReviewReply, moderateReview } from "@/services/review";
 import { filterCatalogueOutliers } from "@/services/catalog/outliers";
 import { generateMetadata } from "@/app/houses/[houseSlug]/page";
 import type { CustomerHouseCatalogueItem } from "@/dal";
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: vi.fn(async (namespace?: string) => {
+    const parts = namespace ? namespace.split(".") : [];
+    let current: Record<string, unknown> = frMessages as unknown as Record<string, unknown>;
+    for (const part of parts) {
+      current = (current?.[part] as Record<string, unknown>) ?? {};
+    }
+    return (key: string, values?: Record<string, string | number>) => {
+      let msg = String(current[key] ?? key);
+      if (values) {
+        for (const [k, v] of Object.entries(values)) {
+          msg = msg.replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return msg;
+    };
+  }),
+}));
 
 const { reviewsDb, insertReviewReplyMock } = vi.hoisted(() => ({
   reviewsDb: new Map<string, Record<string, unknown>>(),

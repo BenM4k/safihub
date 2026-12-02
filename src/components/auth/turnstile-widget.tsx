@@ -12,7 +12,9 @@ declare global {
         options: {
           sitekey: string;
           theme?: "light" | "dark" | "auto";
+          size?: "normal" | "compact" | "flexible";
           language?: string;
+          action?: string;
           callback?: (token: string) => void;
           "expired-callback"?: () => void;
           "error-callback"?: () => void;
@@ -71,13 +73,18 @@ function loadTurnstileScript(): Promise<void> {
 interface TurnstileWidgetProps {
   onToken: (token: string) => void;
   resetKey?: number;
+  action?: string;
 }
 
 /**
- * Zero-dependency Cloudflare Turnstile widget for Better Auth CAPTCHA protection.
+ * Full-width Cloudflare Turnstile widget (`size: "flexible"`) matching form input width.
  * Renders nothing when NEXT_PUBLIC_TURNSTILE_SITE_KEY is not configured.
  */
-export function TurnstileWidget({ onToken, resetKey = 0 }: TurnstileWidgetProps) {
+export function TurnstileWidget({
+  onToken,
+  resetKey = 0,
+  action,
+}: TurnstileWidgetProps) {
   const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const widgetIdRef = useRef<string | null>(null);
@@ -97,7 +104,9 @@ export function TurnstileWidget({ onToken, resetKey = 0 }: TurnstileWidgetProps)
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: siteKey,
           theme,
+          size: "flexible",
           language: locale === "fr" || locale === "en" ? locale : "auto",
+          action,
           callback: (token) => handleToken(token),
           "expired-callback": () => handleToken(""),
           "error-callback": () => handleToken(""),
@@ -114,7 +123,7 @@ export function TurnstileWidget({ onToken, resetKey = 0 }: TurnstileWidgetProps)
         widgetIdRef.current = null;
       }
     };
-  }, [siteKey, theme, locale]);
+  }, [siteKey, theme, locale, action]);
 
   useEffect(() => {
     if (resetKey > 0 && widgetIdRef.current && window.turnstile) {
@@ -125,5 +134,10 @@ export function TurnstileWidget({ onToken, resetKey = 0 }: TurnstileWidgetProps)
 
   if (!siteKey) return null;
 
-  return <div ref={containerRef} className="min-h-16 flex items-center" />;
+  return (
+    <div
+      ref={containerRef}
+      className="w-full min-h-[65px] [&>div]:w-full [&_iframe]:w-full"
+    />
+  );
 }

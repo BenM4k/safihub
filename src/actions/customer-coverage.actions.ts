@@ -1,8 +1,13 @@
 "use server";
 
-import { getCurrentUser } from "@/services/auth";
-import { submitCoverageRequest } from "@/services/coverage/customer-coverage.service";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
+import { getCurrentUser } from "@/services/auth";
+import { rateLimitCoverageRequest, verifyTurnstileToken } from "@/services/abuse";
+import { extractClientIp } from "@/lib/http/client-ip";
+import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
+import { submitCoverageRequest } from "@/services/coverage/customer-coverage.service";
 
 export interface CoverageActionState {
   success: boolean;
@@ -14,11 +19,41 @@ export async function submitCoverageRequestAction(
   _prevState: CoverageActionState,
   formData: FormData
 ): Promise<CoverageActionState> {
+  const [tCoverage, tErrors, reqHeaders, user] = await Promise.all([
+    getTranslations("coverage"),
+    getTranslations("errors"),
+    headers(),
+    getCurrentUser(),
+  ]);
+
   const phone = formData.get("phone")?.toString() || "";
   const neighborhoodId = formData.get("neighborhoodId")?.toString() || undefined;
-  const neighborhoodText = formData.get("neighborhoodText")?.toString() || undefined;
+  const neighborhoodText =
+    formData.get("neighborhoodText")?.toString() || undefined;
 
-  const user = await getCurrentUser();
+  const clientIp = extractClientIp(reqHeaders) ?? "unknown";
+  const limit = await rateLimitCoverageRequest(clientIp, phone || "anon");
+  if (!limit.allowed) {
+    return {
+      success: false,
+      error: tErrors("rateLimited"),
+    };
+  }
+
+  const captchaToken =
+    formData.get("cf-turnstile-response")?.toString() ||
+    formData.get("captchaToken")?.toString();
+  const captchaRes = await verifyTurnstileToken({
+    token: captchaToken,
+    remoteIp: clientIp === "unknown" ? undefined : clientIp,
+    expectedAction: "coverage-request",
+  });
+  if (!captchaRes.ok) {
+    return {
+      success: false,
+      error: tErrors("captchaFailed"),
+    };
+  }
 
   const res = await submitCoverageRequest({
     phone,
@@ -28,9 +63,10 @@ export async function submitCoverageRequestAction(
   });
 
   if (!res.ok) {
+    const key = resolvePublicErrorKey(res.error, "invalidInput");
     return {
       success: false,
-      error: res.error,
+      error: tErrors(key),
     };
   }
 
@@ -39,6 +75,6 @@ export async function submitCoverageRequestAction(
 
   return {
     success: true,
-    message: "Votre demande a bien été enregistrée. Nous vous contacterons dès l'ouverture du service dans votre zone !",
+    message: tCoverage("successDesc"),
   };
 }

@@ -1,14 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { CheckCircle2, AlertCircle, Loader2, Send, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  CheckCircle2,
+  AlertCircle,
+  Send,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import {
   submitPartnerApplicationAction,
   type PartnerApplicationActionState,
 } from "@/actions/partner-application.actions";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { PartnerApplicationFields } from "./partner-application-fields";
 
 interface PartnerApplicationFormProps {
@@ -19,30 +28,64 @@ const initialState: PartnerApplicationActionState = {
   success: false,
 };
 
-export function PartnerApplicationForm({ neighborhoods }: PartnerApplicationFormProps) {
+export function PartnerApplicationForm({
+  neighborhoods,
+}: PartnerApplicationFormProps) {
   const t = useTranslations("partnerApply");
-  const [state, formAction, isPending] = useActionState(
-    submitPartnerApplicationAction,
-    initialState
-  );
+  const tErrors = useTranslations("errors");
+  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
-  if (state.success) {
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (isPending) return;
+    setError(null);
+    const formData = new FormData(e.currentTarget);
+    formData.set("neighborhoodId", selectedNeighborhoodId);
+    if (captchaToken) {
+      formData.set("cf-turnstile-response", captchaToken);
+    }
+
+    startTransition(async () => {
+      try {
+        const res = await submitPartnerApplicationAction(initialState, formData);
+        if (res.success) {
+          setSuccessMessage(res.message || t("successMessage"));
+          setIsSuccess(true);
+        } else {
+          setCaptchaToken("");
+          setCaptchaResetKey((k) => k + 1);
+          setError(res.error || t("createFailed"));
+        }
+      } catch {
+        setCaptchaToken("");
+        setCaptchaResetKey((k) => k + 1);
+        setError(tErrors("networkError"));
+      }
+    });
+  }
+
+  if (isSuccess) {
     return (
-      <div className="bg-white dark:bg-card rounded-2xl border border-emerald-200 dark:border-emerald-900/60 p-8 sm:p-10 shadow-xs text-center flex flex-col items-center gap-4">
-        <div className="size-16 rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-xs">
-          <CheckCircle2 className="size-9" />
+      <div className="bg-card rounded-2xl border border-success/30 p-8 sm:p-10 shadow-xs text-center flex flex-col items-center gap-4 animate-enter">
+        <div className="size-16 rounded-2xl bg-success/10 text-success flex items-center justify-center shadow-xs">
+          <CheckCircle2 className="size-9" aria-hidden="true" />
         </div>
-        <h3 className="text-xl sm:text-2xl font-bold text-heading">{t("successTitle")}</h3>
-        <p className="text-sm sm:text-base text-ink-600 dark:text-muted-foreground max-w-md leading-relaxed">
-          {state.message || t("successMessage")}
+        <h3 className="text-xl sm:text-2xl font-bold text-heading">
+          {t("successTitle")}
+        </h3>
+        <p className="text-sm sm:text-base text-muted-foreground max-w-md leading-relaxed">
+          {successMessage || t("successMessage")}
         </p>
-        <div className="pt-4 flex flex-col sm:flex-row items-center gap-3">
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary-hover transition-colors shadow-xs"
-          >
-            {t("backHome")}
-          </Link>
+        <div className="pt-4">
+          <Button variant="primary" size="pill" asChild className="min-h-11 press">
+            <Link href="/">{t("backHome")}</Link>
+          </Button>
         </div>
       </div>
     );
@@ -50,66 +93,75 @@ export function PartnerApplicationForm({ neighborhoods }: PartnerApplicationForm
 
   return (
     <form
-      action={formAction}
-      className="bg-white dark:bg-card rounded-2xl border border-border p-6 sm:p-8 shadow-xs flex flex-col gap-7"
+      onSubmit={handleSubmit}
+      className="bg-card rounded-2xl border border-border p-6 sm:p-8 shadow-xs flex flex-col gap-7 animate-enter"
     >
-      {/* Form Card Header */}
       <div className="flex items-center justify-between pb-2 border-b border-border/70">
         <div className="flex items-center gap-3">
           <div className="size-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Sparkles className="size-5" />
+            <Sparkles className="size-5" aria-hidden="true" />
           </div>
           <div>
             <h2 className="text-base sm:text-lg font-bold text-heading">
-              Dossier d&apos;Adhésion Pressing
+              {t("formCardTitle")}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Formulaire officiel pour blanchisseries et pressings certifiés
+              {t("formCardSubtitle")}
             </p>
           </div>
         </div>
-        <span className="hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-white/10 text-muted-foreground">
-          Bukavu, RDC
+        <span className="hidden sm:inline-flex text-[11px] font-semibold px-2.5 py-1 rounded-full bg-muted text-muted-foreground">
+          {t("locationBadge")}
         </span>
       </div>
 
-      {state.error && (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 text-sm flex items-start gap-3">
-          <AlertCircle className="size-5 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
-          <span>{state.error}</span>
-        </div>
+      {error && (
+        <Alert variant="destructive">
+          <AlertCircle className="size-4" aria-hidden="true" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
-      {/* Structured Sections */}
       <PartnerApplicationFields
         neighborhoods={neighborhoods}
+        selectedNeighborhoodId={selectedNeighborhoodId}
+        onSelectNeighborhoodId={setSelectedNeighborhoodId}
         disabled={isPending}
-        t={t}
+        t={(k) => t(k as Parameters<typeof t>[0])}
       />
 
-      {/* Form Action & Trust Footnote */}
+      <TurnstileWidget
+        action="partner-apply"
+        onToken={setCaptchaToken}
+        resetKey={captchaResetKey}
+      />
+
       <div className="pt-2 flex flex-col gap-3.5 border-t border-border/70">
         <Button
           type="submit"
+          variant="primary"
           disabled={isPending}
-          className="w-full min-h-12 bg-primary hover:bg-primary-hover text-white font-semibold rounded-xl text-base transition-all shadow-xs flex items-center justify-center gap-2"
+          className="w-full min-h-12 font-semibold rounded-xl text-base shadow-xs flex items-center justify-center gap-2 press"
         >
           {isPending ? (
             <>
-              <Loader2 className="size-4 animate-spin" />
+              <Spinner className="size-4" aria-label={t("submitting")} />
               <span>{t("submitting")}</span>
             </>
           ) : (
             <>
-              <Send className="size-4" />
+              <Send className="size-4" aria-hidden="true" />
               <span>{t("submitButton")}</span>
             </>
           )}
         </Button>
 
         <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-          <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-          <span>Dossier confidentiel • Examen sous 24-48h à Bukavu • Sans engagement</span>
+          <ShieldCheck
+            className="size-4 text-success shrink-0"
+            aria-hidden="true"
+          />
+          <span>{t("trustFootnote")}</span>
         </p>
       </div>
     </form>

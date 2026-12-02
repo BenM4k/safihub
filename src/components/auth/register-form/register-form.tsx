@@ -152,6 +152,7 @@ export function RegisterForm() {
         />
 
         <TurnstileWidget
+          action="register"
           onToken={setCaptchaToken}
           resetKey={captchaResetKey}
         />

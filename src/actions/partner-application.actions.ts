@@ -3,6 +3,8 @@
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
+import { extractClientIp } from "@/lib/http/client-ip";
+import { verifyTurnstileToken } from "@/services/abuse";
 import { submitPartnerApplication } from "@/services/house/application.service";
 
 export interface PartnerApplicationActionState {
@@ -16,12 +18,23 @@ export async function submitPartnerApplicationAction(
   formData: FormData
 ): Promise<PartnerApplicationActionState> {
   const reqHeaders = await headers();
-  const realIp = reqHeaders.get("x-real-ip")?.trim();
-  const forwardedFor = reqHeaders.get("x-forwarded-for");
-  const rightmostForwarded = forwardedFor
-    ? forwardedFor.split(",").map((s) => s.trim()).filter(Boolean).pop()
-    : undefined;
-  const clientIp = realIp || rightmostForwarded;
+  const clientIp = extractClientIp(reqHeaders);
+
+  const captchaToken =
+    formData.get("cf-turnstile-response")?.toString() ||
+    formData.get("captchaToken")?.toString();
+  const captchaRes = await verifyTurnstileToken({
+    token: captchaToken,
+    remoteIp: clientIp,
+    expectedAction: "partner-apply",
+  });
+  if (!captchaRes.ok) {
+    const tErrors = await getTranslations("errors");
+    return {
+      success: false,
+      error: tErrors("captchaFailed"),
+    };
+  }
 
   const houseName = formData.get("houseName")?.toString() || "";
   const contactName = formData.get("contactName")?.toString() || "";

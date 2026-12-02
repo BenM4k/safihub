@@ -111,7 +111,8 @@
     "myOrders": "Maagizo Yangu",
     "myAccount": "Akaunti Yangu",
     "openMenu": "Fungua menyu",
-    "closeMenu": "Funga menyu"
+    "closeMenu": "Funga menyu",
+    "coverage": "Maeneo ya Huduma"
   },
   "hero": {
     "badgeCompliant": "Imethibitishwa",
@@ -388,7 +389,8 @@
     "orderDetailDesc": "Haiwezekani kupakia maelezo na maendeleo ya agizo hili. Tafadhali jaribu tena.",
     "trackOrderTitle": "Hitilafu wakati wa kufuatilia agizo",
     "trackOrderDesc": "Haiwezekani kupakia agizo hili kupitia kiungo salama cha ufuatiliaji. Tafadhali thibitisha kiungo au jaribu tena.",
-    "partnerHoursError": "Hitilafu ya kupakia"
+    "partnerHoursError": "Hitilafu ya kupakia",
+    "captchaFailed": "Uthibitishaji wa usalama umeshindikana. Tafadhali kamilisha ukaguzi wa usalama na ujaribu tena."
   },
   "auth": {
     "errorTitle": "Kuna tatizo limetokea",
@@ -530,7 +532,13 @@
       "deleteDialogTitle": "Futa ufunguo huu wa siri?",
       "deleteDialogDesc": "Hutaweza tena kutumia \"{name}\" kuingia kwenye SafiHub.",
       "cancel": "Ghairi",
-      "confirmDelete": "Futa"
+      "confirmDelete": "Futa",
+      "insecureContext": "Funguo za siri zinahitaji muunganisho salama (HTTPS au localhost).",
+      "useLocalhostHint": "Tafadhali fungua programu kupitia http://localhost (badala ya 127.0.0.1) ili kusajili ufunguo wa siri.",
+      "alreadyRegistered": "Kifaa hiki tayari kina ufunguo wa siri uliosajiliwa kwa akaunti yako.",
+      "sessionRequired": "Kipindi chako kimeisha muda. Tafadhali ingia tena na ujaribu tena.",
+      "rateLimited": "Majaribio mengi mno. Tafadhali subiri kidogo kabla ya kujaribu tena.",
+      "invalidDomain": "Kikoa hakilingani kwa usajili wa ufunguo wa siri. Tafadhali kagua anwani ya tovuti."
     },
     "changePassword": {
       "securityBadge": "Usalama unahitajika",
@@ -553,6 +561,38 @@
         "notRequired": "Hakuna mabadiliko ya lazima ya nenosiri yanayohitajika kwa akaunti hii.",
         "invalidTempPassword": "Nenosiri la muda si sahihi au kipindi chako kimeisha muda.",
         "finalizationFailed": "Nenosiri lako limehifadhiwa lakini ukamilishaji umeshindikana. Tafadhali jaribu tena kwa kuweka nenosiri lako jipya kama nenosiri la sasa na kuchagua nenosiri lingine jipya."
+      }
+    },
+    "sidebar": {
+      "login": {
+        "badge": "SafiHub · Bukavu",
+        "headline": "Nguo safi bila usumbufu.",
+        "caption": "Fuatilia uchukuaji, thibitisha bei, na pokea nguo zako zilizopigwa pasi mlangoni kwako.",
+        "imageAlt": "Mashati safi yaliyopigwa pasi yakining’inia katika duka la kisasa la SafiHub"
+      },
+      "register": {
+        "badge": "Akaunti mpya",
+        "headline": "Huduma ya kufulia nyumbani, kwa urahisi.",
+        "caption": "Fungua akaunti yako kwa sekunde chache na uagize kutoka maduka yaliyothibitishwa huko Bukavu.",
+        "imageAlt": "Mteja mwenye tabasamu akishika nguo safi zilizokunjwa kwa uangalifu"
+      },
+      "forgotPassword": {
+        "badge": "Urejeshaji salama",
+        "headline": "Rudi kwenye akaunti yako kwa utulivu.",
+        "caption": "Tutakutumia kiungo salama cha matumizi moja ili kuweka upya nenosiri lako.",
+        "imageAlt": "Taulo na mashuka meupe yaliyokunjwa kwa mpangilio mzuri"
+      },
+      "resetPassword": {
+        "badge": "Mwanzo mpya",
+        "headline": "Linda akaunti yako ya SafiHub.",
+        "caption": "Chagua nenosiri jipya imara ili kulinda oda zako na anwani ulizohifadhi.",
+        "imageAlt": "Mvuke laini ukipiga pasi shati safi katika studio ya kisasa"
+      },
+      "verifyEmail": {
+        "badge": "Uthibitishaji",
+        "headline": "Hatua moja ya mwisho kabla ya kuanza.",
+        "caption": "Kuthibitisha barua pepe yako kunalinda akaunti yako na taarifa za uwasilishaji.",
+        "imageAlt": "Nguo safi tayari kwa uwasilishaji nyumbani huko Bukavu"
       }
     }
   },
@@ -3303,7 +3343,7 @@
     "verifiedClose": "Funga",
     "shareHouse": "Shiriki",
     "shareSuccess": "Kiungo kimenakiliwa kwenye ubao!",
-    "shareText": "Tazama huduma na bei za {name} kwenye SafiHub Bukavu",
+    "shareText": "Duka la kufulia {name} huko Bukavu",
     "viewPhotos": "Tazama picha ({count})",
     "closeGallery": "Funga picha",
     "openUntil": "Wazi hadi {time}",
@@ -3379,7 +3419,27 @@
     "photoUploadOptional": "Picha za nguo zilizofikishwa (hiari, zisizozidi 3)",
     "submitReviewBtn": "Tuma maoni yangu",
     "submitting": "Inatuma...",
-    "reviewSuccess": "Maoni yako yamehifadhiwa kwa mafanikio!"
+    "reviewSuccess": "Maoni yako yamehifadhiwa kwa mafanikio!",
+    "meta": {
+      "listTitle": "Tafuta Duka la Kufulia Bukavu — Bei na Linganisha",
+      "listDesc": "Tafuta na linganisha maduka bora ya kufulia nguo huko Bukavu kwa mtaa, bei, na muda wa uwasilishaji nyumbani.",
+      "notFoundTitle": "Duka Halikupatikana | SafiHub",
+      "detailTitle": "{name} — Bei na Huduma za Kufulia Bukavu",
+      "detailDesc": "Tazama bei za kufulia na kupiga pasi za {name} huko {neighborhood}, Bukavu. Muda uliodhaminiwa na malipo unapopokea."
+    },
+    "viewModeGroupLabel": "Hali ya mwonekano",
+    "houseLogoAlt": "Nembo ya {name}",
+    "shareLinkCopied": "Kiungo kimenakiliwa!",
+    "shareCopyFailed": "Imeshindikana kunakili kiungo",
+    "clipboardUnavailable": "Ubao wa kunakili haupatikani",
+    "addedToFavorites": "{name} imeongezwa kwenye vipendwa",
+    "favoriteAria": "Ongeza kwenye vipendwa",
+    "shareAria": "Shiriki duka hili",
+    "temporarilyClosed": "Imefungwa kwa muda",
+    "previewPendingBanner": "Hakikisho pekee, haionekani kwa wateja (inasubiri uthibitisho wa SafiHub)",
+    "reviewEligibilityNotice": "Utaweza kuandika maoni mara tu oda yako ya kwanza na duka hili itakapowasilishwa.",
+    "reviewsSubtitle": "Maoni yaliyothibitishwa kutoka kwa wateja wa SafiHub huko Bukavu.",
+    "dismissNoticeAria": "Funga ujumbe"
   },
   "catalogCategories": {
     "tops": "Mavazi ya juu",
@@ -3422,7 +3482,11 @@
     "feature2Title": "Muda Unaotegemeka",
     "feature2Desc": "Zinafuliwa, kukaushwa, kupigwa pasi na kurejeshwa safi ndani ya saa 24-48.",
     "feature3Title": "Malipo Wakati wa Kupokea",
-    "feature3Desc": "Lipa kwa Faranga za Kongo (CDF) au Dola (USD) ukishapokea nguo safi."
+    "feature3Desc": "Lipa kwa Faranga za Kongo (CDF) au Dola (USD) ukishapokea nguo safi.",
+    "meta": {
+      "title": "Maeneo ya Huduma na Mitaa Inayohudumiwa Bukavu",
+      "description": "Angalia mitaa inayohudumiwa na SafiHub huko Bukavu (Ibanda, Kadutu, Bagira) au omba huduma ya kuchukua na kuwasilisha ifike mtaani kwako."
+    }
   },
   "account": {
     "title": "Akaunti Yangu",
@@ -3877,7 +3941,7 @@
     "houseNamePlaceholder": "mf. Dobi Kivu Pro",
     "applicantNameLabel": "Jina la msimamizi / mwenye biashara",
     "applicantNamePlaceholder": "mf. Espoir Bahati",
-    "phoneLabel": "Nambari ya simu (Airtel, Vodacom, Orange)",
+    "phoneLabel": "Nambari ya simu",
     "phonePlaceholder": "+243 999 123 456",
     "emailLabel": "Barua pepe ya biashara",
     "emailPlaceholder": "contact@pressinglelac.com",
@@ -3914,7 +3978,22 @@
     "emailInvalid": "Tafadhali toa anwani sahihi ya barua pepe.",
     "applicationPending": "Kuna ombi ambalo tayari linakaguliwa kwa kutumia anwani hii ya barua pepe.",
     "neighborhoodRequired": "Mtaa au eneo la duka linahitajika.",
-    "createFailed": "Hitilafu imetokea wakati wa kuhifadhi maombi yako."
+    "createFailed": "Hitilafu imetokea wakati wa kuhifadhi maombi yako.",
+    "meta": {
+      "title": "Kuwa Mshirika wa Kufulia Bukavu",
+      "description": "Jiunge na mtandao wa maduka ya kufulia yaliyothibitishwa huko Bukavu. Ongeza oda zako za kila siku na madereva wetu."
+    },
+    "breadcrumb": "Kuwa Mshirika",
+    "networkBadge": "Mtandao wa Washirika wa SafiHub",
+    "formCardTitle": "Fomu ya Maombi ya Ushirika",
+    "formCardSubtitle": "Fomu rasmi kwa maduka ya kufulia yaliyothibitishwa",
+    "locationBadge": "Bukavu, DRC",
+    "trustFootnote": "Taarifa za siri • Mapitio ndani ya saa 24-48 huko Bukavu • Bila masharti",
+    "sectionEstablishment": "Biashara na Msimamizi",
+    "sectionDirectContact": "Mawasiliano ya Moja kwa Moja",
+    "sectionLocation": "Mahali huko Bukavu",
+    "sectionContinuity": "Muendelezo wa Huduma",
+    "phoneOperatorsHint": "Airtel, Vodacom, Orange"
   },
   "whatsapp": {
     "botTitle": "Msaidizi wa WhatsApp wa SafiHub",

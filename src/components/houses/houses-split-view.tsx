@@ -1,6 +1,8 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Map, List } from "lucide-react";
 import { SearchTopBar } from "./search-top-bar";
@@ -36,10 +38,21 @@ const FilterSheetDialog = dynamic(
   { ssr: false }
 );
 
-const SaveSearchDialog = dynamic(
-  () => import("./save-search-dialog").then((mod) => mod.SaveSearchDialog),
-  { ssr: false }
-);
+function subscribeDesktopMedia(callback: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const mq = window.matchMedia("(min-width: 1024px)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getIsDesktopSnapshot(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(min-width: 1024px)").matches;
+}
+
+function getIsDesktopServerSnapshot(): boolean {
+  return false;
+}
 
 interface HousesSplitViewProps {
   initialData: CustomerHousesPageData;
@@ -53,6 +66,13 @@ export function HousesSplitView({
   initialNeighborhoodId,
 }: HousesSplitViewProps) {
   const t = useTranslations("customerHouses");
+  const router = useRouter();
+  const isDesktop = useSyncExternalStore(
+    subscribeDesktopMedia,
+    getIsDesktopSnapshot,
+    getIsDesktopServerSnapshot
+  );
+
   const {
     searchQuery,
     setSearchQuery,
@@ -66,6 +86,8 @@ export function HousesSplitView({
     handleSelectMaxMinOrder,
     userLocation,
     radiusKm,
+    isLocationPromptOpen,
+    setIsLocationPromptOpen,
     handleApplyNearbyRadius,
     handleSelectRadiusKm,
     handleClearRadiusFilter,
@@ -80,8 +102,6 @@ export function HousesSplitView({
     setSelectedHouseId,
     isFilterSheetOpen,
     setIsFilterSheetOpen,
-    isSaveSearchOpen,
-    setIsSaveSearchOpen,
     currentNeighborhoodId,
     activeNeighborhood,
     handleSelectNeighborhood,
@@ -92,12 +112,27 @@ export function HousesSplitView({
     filteredHouses,
   } = useHousesFilterState(initialData, initialNeighborhoodId, initialFilter);
 
+  // CWV mandate: never download MapLibre (~1.1MB) on mobile until user explicitly opens the map
+  const shouldMountMap =
+    viewMode === "map" || (isDesktop && viewMode !== "list");
+
+  const handleRequestCoverage = () => {
+    const dest = currentNeighborhoodId
+      ? `/coverage?neighborhoodId=${encodeURIComponent(currentNeighborhoodId)}`
+      : "/coverage";
+    router.push(dest);
+  };
+
   return (
     <div className="flex flex-col h-[calc(100dvh-5rem)] bg-background overflow-hidden">
-      {/* First-visit app modal asking before browser geolocation permission */}
-      <LocationPermissionModal onLocationResolved={handleApplyNearbyRadius} />
+      {isLocationPromptOpen && (
+        <LocationPermissionModal
+          open={isLocationPromptOpen}
+          onClose={() => setIsLocationPromptOpen(false)}
+          onLocationResolved={handleApplyNearbyRadius}
+        />
+      )}
 
-      {/* Sticky Search Top Bar */}
       <SearchTopBar
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
@@ -115,13 +150,10 @@ export function HousesSplitView({
         viewMode={viewMode}
         onViewModeChange={setViewMode}
         onOpenAllFilters={() => setIsFilterSheetOpen(true)}
-        onOpenSaveSearch={() => setIsSaveSearchOpen(true)}
         activeFiltersCount={activeFiltersCount}
       />
 
-      {/* Main Split Layout: Cards on Left, Map on Right */}
       <div className="flex-1 flex overflow-hidden relative">
-        {/* Left Column: House Cards List */}
         <div
           className={`w-full lg:w-[58%] xl:w-[52%] flex flex-col h-full bg-background dark:bg-card/20 ${
             viewMode === "map" ? "hidden lg:flex" : "flex"
@@ -137,43 +169,43 @@ export function HousesSplitView({
             onClearNeighborhood={handleClearNeighborhood}
             hoveredHouseId={hoveredHouseId}
             onHoverHouse={setHoveredHouseId}
-            onRequestCoverage={() => setIsSaveSearchOpen(true)}
+            onRequestCoverage={handleRequestCoverage}
             isRefetching={isRefetching}
           />
         </div>
 
-        {/* Right Column: Interactive Bukavu Map */}
         <div
           className={`flex-1 h-full border-l border-border ${
             viewMode === "list" ? "hidden lg:flex" : "flex"
           }`}
         >
-          <BukavuInteractiveMap
-            houses={filteredHouses}
-            hoveredHouseId={hoveredHouseId}
-            onHoverHouse={setHoveredHouseId}
-            selectedHouseId={selectedHouseId}
-            onSelectHouse={setSelectedHouseId}
-            userLocation={userLocation}
-            enabled={viewMode !== "list"}
-          />
+          {shouldMountMap && (
+            <BukavuInteractiveMap
+              houses={filteredHouses}
+              hoveredHouseId={hoveredHouseId}
+              onHoverHouse={setHoveredHouseId}
+              selectedHouseId={selectedHouseId}
+              onSelectHouse={setSelectedHouseId}
+              userLocation={userLocation}
+              enabled={shouldMountMap}
+            />
+          )}
         </div>
 
-        {/* Floating Mobile Toggle (Airbnb/Zillow style) */}
         <div className="lg:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
           <button
             type="button"
             onClick={() => setViewMode((m) => (m === "map" ? "list" : "map"))}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-slate-900 dark:bg-primary text-white font-bold text-xs shadow-xl active:scale-95 transition cursor-pointer"
+            className="inline-flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-full bg-foreground text-background dark:bg-primary dark:text-primary-foreground font-bold text-xs shadow-xl press cursor-pointer"
           >
             {viewMode === "map" ? (
               <>
-                <List className="size-4" />
+                <List className="size-4" aria-hidden="true" />
                 <span>{t("showList")}</span>
               </>
             ) : (
               <>
-                <Map className="size-4" />
+                <Map className="size-4" aria-hidden="true" />
                 <span>{t("showMap")}</span>
               </>
             )}
@@ -181,7 +213,6 @@ export function HousesSplitView({
         </div>
       </div>
 
-      {/* Filter and Save Search Dialogs (mounted only when opened) */}
       {isFilterSheetOpen && (
         <FilterSheetDialog
           isOpen={isFilterSheetOpen}
@@ -201,15 +232,6 @@ export function HousesSplitView({
           maxMinOrder={maxMinOrder}
           onSelectMaxMinOrder={handleSelectMaxMinOrder}
           onResetFilters={handleClearFilters}
-        />
-      )}
-
-      {isSaveSearchOpen && (
-        <SaveSearchDialog
-          isOpen={isSaveSearchOpen}
-          onClose={() => setIsSaveSearchOpen(false)}
-          neighborhoods={initialData.neighborhoods}
-          selectedNeighborhoodId={currentNeighborhoodId}
         />
       )}
     </div>
