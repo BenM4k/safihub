@@ -1,14 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Plus_Jakarta_Sans } from "next/font/google";
-import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getMessages } from "next-intl/server";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { ThemeProvider } from "@/components/theme-provider";
-import { Spinner } from "@/components/ui/spinner";
-import { ClientShellAddons } from "@/components/common/client-shell-addons";
+import { RootProviders } from "@/components/layout/root-providers";
+import { RootShellFallback } from "@/components/layout/root-shell-fallback";
 import { DEFAULT_LOCALE } from "@/i18n/config";
-import { buildRootClientMessages } from "@/lib/i18n/scoped-intl-provider";
+import { BOOTSTRAP_THEME_SCRIPT } from "@/lib/bootstrap-theme-script";
 import { getAppBaseUrl } from "@/lib/app-url";
 import { createOrganizationJsonLd, createWebSiteJsonLd } from "@/lib/json-ld";
 import "./globals.css";
@@ -73,7 +69,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "SafiHub — Pressing & Blanchisserie à Bukavu",
+    title: "SafiHub — Pressing & Blanchisserie à la demande à Bukavu",
     description:
       "Le pressing moderne à Bukavu avec collecte et livraison à domicile en 24h-48h.",
     images: ["/opengraph-image"],
@@ -114,42 +110,6 @@ export const metadata: Metadata = {
   },
 };
 
-async function LocaleProvider({ children }: { children: React.ReactNode }) {
-  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
-
-  // Strip portal and route-scoped translation namespaces from the root public bundle.
-  // Dedicated layouts (admin, partner, courier, account, checkout, partners/apply)
-  // re-attach their own namespaces via nested NextIntlClientProvider.
-  const clientMessages = buildRootClientMessages(
-    messages as Record<string, unknown>
-  );
-
-  return (
-    <NextIntlClientProvider locale={locale} messages={clientMessages}>
-      <ThemeProvider
-        attribute="class"
-        defaultTheme="system"
-        enableSystem
-        storageKey="safihub_theme"
-        disableTransitionOnChange
-      >
-        <TooltipProvider>
-          {children}
-          <ClientShellAddons />
-        </TooltipProvider>
-      </ThemeProvider>
-    </NextIntlClientProvider>
-  );
-}
-
-function RootLoadingFallback() {
-  return (
-    <div className="flex min-h-[50vh] w-full items-center justify-center p-6">
-      <Spinner className="size-8 text-primary" />
-    </div>
-  );
-}
-
 export default function RootLayout({
   children,
 }: {
@@ -176,13 +136,13 @@ export default function RootLayout({
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var m=document.cookie.match(/(?:^|; )NEXT_LOCALE=([^;]*)/);var l=m?decodeURIComponent(m[1]):"";if(l==="fr"||l==="en"||l==="sw")document.documentElement.lang=l;var p=localStorage.getItem("safihub_preferences");var j=p?JSON.parse(p):null;var t=(j&&j.theme)||localStorage.getItem("safihub_theme")||"system";var d=t==="dark"||((!t||t==="system")&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");if(j){if(j.textSize&&j.textSize!=="default")document.documentElement.classList.add("text-size-"+j.textSize);if(j.highContrast)document.documentElement.classList.add("high-contrast");if(j.calmMotion)document.documentElement.classList.add("reduce-motion");if(j.readingFocus)document.documentElement.classList.add("reading-focus");if(j.easierToSee)document.documentElement.classList.add("easier-to-see");}}catch(e){}})();`,
+            __html: BOOTSTRAP_THEME_SCRIPT,
           }}
         />
       </head>
       <body className="flex min-h-full flex-col pb-16 md:pb-0">
-        <Suspense fallback={<RootLoadingFallback />}>
-          <LocaleProvider>{children}</LocaleProvider>
+        <Suspense fallback={<RootShellFallback />}>
+          <RootProviders>{children}</RootProviders>
         </Suspense>
       </body>
     </html>

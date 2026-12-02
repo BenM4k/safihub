@@ -102,10 +102,10 @@ export function MobileNavDrawer({ isOpen, onClose, user }: MobileNavDrawerProps)
               <Link
                 href="/partners/apply"
                 onClick={onClose}
-                className="link-quiet py-2.5 border-b border-border text-heading flex items-center justify-between text-violet-700 dark:text-violet-400"
+                className="link-quiet py-2.5 min-h-11 border-b border-border flex items-center justify-between text-primary"
               >
                 {tNav("becomePartner")}
-                <ArrowRight className="size-4 text-muted-foreground" />
+                <ArrowRight className="size-4 text-muted-foreground" aria-hidden="true" />
               </Link>
               <Link
                 href="/login"
@@ -154,15 +154,15 @@ export function MobileNavDrawer({ isOpen, onClose, user }: MobileNavDrawerProps)
                 type="submit"
                 variant="outline"
                 size="sm"
-                className="w-full"
+                className="w-full min-h-11 press"
               >
                 {tNav("logout")}
               </Button>
             </form>
           ) : (
-            <Button asChild variant="contrast" size="lg" className="w-full">
+            <Button asChild variant="contrast" size="lg" className="w-full min-h-11 press">
               <Link href="/register" onClick={onClose}>
-                <Sparkles className="size-4 mr-1" />
+                <Sparkles className="size-4 mr-1" aria-hidden="true" />
                 {tNav("register")}
               </Link>
             </Button>

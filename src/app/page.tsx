@@ -1,94 +1,65 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { SessionNavbar } from "@/components/home/header/session-navbar";
+import { HomeNeighborhoodChecker } from "@/components/home/hero/home-neighborhood-checker";
 import { HeroSection } from "@/components/home/hero/hero-section";
-import { HeroSkeleton } from "@/components/home/hero/hero-skeleton";
+import { SessionCtaLink } from "@/components/home/session-cta-link";
 import { TrustBanner } from "@/components/home/trust-banner/trust-banner";
 import { ServicesTabs } from "@/components/home/services-tabs/services-tabs";
 import { HowItWorks } from "@/components/home/how-it-works/how-it-works";
 import { Testimonials } from "@/components/home/testimonials/testimonials";
 import { FaqSection } from "@/components/home/faq/faq-section";
 import { Footer } from "@/components/home/footer/footer";
-import { getCurrentUser, type AuthenticatedUser } from "@/services/auth";
-import { getCachedNeighborhoods } from "@/lib/cached-data";
-import type { NeighborhoodRecord } from "@/dal";
+import { FAQ_ITEMS_META } from "@/lib/faq-data";
 import { constructMetadata } from "@/lib/seo";
 import { createFaqJsonLd } from "@/lib/json-ld";
-import { SAMPLE_FAQS } from "@/lib/sample-data";
+import { DEFAULT_LOCALE, isValidLocale } from "@/i18n/config";
 
-export const metadata: Metadata = constructMetadata({
-  title: "SafiHub — Pressing & Blanchisserie à Domicile à Bukavu",
-  description:
-    "Commandez votre pressing en ligne à Bukavu. Collecte et livraison à domicile en 24h-48h, comptage contradictoire au seuil et paiement Cash on Delivery en CDF ou USD.",
-  path: "/",
-});
-
-// instant = false: kept on purpose — homepage reads cookie-based locale (NEXT_LOCALE) and session
-export const instant = false;
-
-async function HeroWithNeighborhoods({
-  neighborhoodsPromise,
-  user,
-}: {
-  neighborhoodsPromise: Promise<NeighborhoodRecord[]>;
-  user?: AuthenticatedUser | null;
-}) {
-  const neighborhoods = await neighborhoodsPromise;
-  return <HeroSection user={user} neighborhoods={neighborhoods} />;
+export async function generateMetadata(): Promise<Metadata> {
+  const [rawLocale, t] = await Promise.all([
+    getLocale(),
+    getTranslations("homeMeta"),
+  ]);
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  return constructMetadata({
+    title: t("title"),
+    description: t("description"),
+    path: "/",
+    locale,
+  });
 }
 
-async function HomeUserSections({
-  neighborhoodsPromise,
-}: {
-  neighborhoodsPromise: Promise<NeighborhoodRecord[]>;
-}) {
-  await connection();
-  const user = await getCurrentUser();
+async function HomeFaqJsonLdInner() {
+  const t = await getTranslations("faq");
+  const localizedFaqs = FAQ_ITEMS_META.slice(0, 4).map((meta) => ({
+    question: t(`items.${meta.id}.question`),
+    answer: t(`items.${meta.id}.answer`),
+  }));
+  const faqJsonLd = createFaqJsonLd(localizedFaqs);
+
   return (
-    <>
-      <Suspense fallback={<HeroSkeleton />}>
-        <HeroWithNeighborhoods
-          neighborhoodsPromise={neighborhoodsPromise}
-          user={user}
-        />
-      </Suspense>
-      <TrustBanner user={user} />
-      <ServicesTabs user={user} />
-    </>
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+    />
   );
 }
 
-/**
- * SafiHub Master Homepage
- * Faithful reproduction of public/ref reference design:
- * - Each section spans at least 100vh (min-h-screen)
- * - Solid palette with brand royal indigo #2824D5, slate #101828 (zero gradients)
- * - Calibrated typography and mobile-first responsive layout
- */
 export default function HomePage() {
-  const neighborhoodsPromise = getCachedNeighborhoods();
-  const faqJsonLd = createFaqJsonLd(SAMPLE_FAQS);
-
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary-soft selection:text-primary">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
-      />
+      <Suspense fallback={null}>
+        <HomeFaqJsonLdInner />
+      </Suspense>
       <SessionNavbar />
       <main className="flex-1">
-        <Suspense
-          fallback={
-            <>
-              <HeroSkeleton />
-              <TrustBanner user={null} />
-              <ServicesTabs user={null} />
-            </>
-          }
-        >
-          <HomeUserSections neighborhoodsPromise={neighborhoodsPromise} />
-        </Suspense>
+        <HeroSection
+          ctaSlot={<SessionCtaLink />}
+          neighborhoodSlot={<HomeNeighborhoodChecker />}
+        />
+        <TrustBanner ctaSlot={<SessionCtaLink />} />
+        <ServicesTabs ctaSlot={<SessionCtaLink />} />
         <HowItWorks />
         <Testimonials />
         <FaqSection />

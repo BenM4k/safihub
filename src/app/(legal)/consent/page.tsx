@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { LegalPageHeader } from "@/components/legal/legal-page-header";
 import { LegalPageSkeleton } from "@/components/legal/legal-page-skeleton";
 import { ConsentPolicyHero } from "@/components/legal/consent/consent-policy-hero";
@@ -8,13 +8,21 @@ import { ConsentCaptureRules } from "@/components/legal/consent/consent-capture-
 import { ConsentStorageLifecycle } from "@/components/legal/consent/consent-storage-lifecycle";
 import { ConsentCustomerRights } from "@/components/legal/consent/consent-customer-rights";
 import { constructMetadata } from "@/lib/seo";
+import { DEFAULT_LOCALE, isValidLocale } from "@/i18n/config";
 
-export const metadata: Metadata = constructMetadata({
-  title: "Consentement & Charte Photos",
-  description:
-    "Politique de prise de vue et de conservation des photos d'état du linge et de preuve de livraison sur SafiHub à Bukavu (RDC).",
-  path: "/consent",
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const [rawLocale, t] = await Promise.all([
+    getLocale(),
+    getTranslations("legal.consent"),
+  ]);
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  return constructMetadata({
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    path: "/consent",
+    locale,
+  });
+}
 
 async function PhotoConsentContent() {
   const t = await getTranslations("consentPage");
@@ -36,9 +44,7 @@ async function PhotoConsentContent() {
 
 export default function PhotoConsentPage() {
   return (
-    <Suspense
-      fallback={<LegalPageSkeleton activeTabLabel="Consentement Photos" />}
-    >
+    <Suspense fallback={<LegalPageSkeleton />}>
       <PhotoConsentContent />
     </Suspense>
   );

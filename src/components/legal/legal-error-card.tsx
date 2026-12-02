@@ -63,9 +63,9 @@ export function LegalErrorCard({
           variant="primary"
           size="pill"
           onClick={() => reset()}
-          className="w-full sm:flex-1 gap-2 font-semibold shadow-xs"
+          className="w-full sm:flex-1 min-h-11 gap-2 font-semibold shadow-xs press"
         >
-          <RotateCcw className="size-4" />
+          <RotateCcw className="size-4" aria-hidden="true" />
           <span>{t("retry")}</span>
         </Button>
 
@@ -73,10 +73,10 @@ export function LegalErrorCard({
           variant="outline"
           size="pill"
           asChild
-          className="w-full sm:flex-1 gap-2 border-border text-heading hover:bg-muted"
+          className="w-full sm:flex-1 min-h-11 gap-2 border-border text-heading hover:bg-muted press"
         >
           <Link href="/">
-            <Home className="size-4" />
+            <Home className="size-4" aria-hidden="true" />
             <span>{t("backHome")}</span>
           </Link>
         </Button>

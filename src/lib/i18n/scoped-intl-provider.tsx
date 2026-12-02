@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
+import { BUKAVU_TIMEZONE } from "@/lib/format/locale-format";
 
 /**
  * Namespaces excluded from the root public client bundle (`src/app/layout.tsx`)
@@ -53,7 +54,11 @@ export async function ScopedIntlProvider({
   }
 
   return (
-    <NextIntlClientProvider locale={locale} messages={scopedMessages}>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={scopedMessages}
+      timeZone={BUKAVU_TIMEZONE}
+    >
       {children}
     </NextIntlClientProvider>
   );

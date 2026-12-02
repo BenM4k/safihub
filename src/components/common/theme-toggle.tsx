@@ -1,7 +1,8 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { Moon, Sun, Laptop } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Laptop, Moon, Sun } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -11,6 +12,7 @@ import {
 
 export function ThemeToggle() {
   const { theme, setTheme } = useTheme();
+  const t = useTranslations("preferences");
 
   const cycleTheme = () => {
     if (theme === "light") setTheme("dark");
@@ -25,26 +27,25 @@ export function ThemeToggle() {
           variant="ghost"
           size="icon"
           onClick={cycleTheme}
-          aria-label="Basculer le thème"
-          className="rounded-full text-heading hover:text-primary transition-colors"
+          aria-label={t("toggleThemeAria")}
+          className="min-h-11 min-w-11 rounded-full text-heading hover:text-primary transition-colors press"
         >
           {theme === "dark" ? (
-            <Moon className="size-4" />
+            <Moon className="size-4" aria-hidden="true" />
           ) : theme === "light" ? (
-            <Sun className="size-4" />
+            <Sun className="size-4" aria-hidden="true" />
           ) : (
-            <Laptop className="size-4" />
+            <Laptop className="size-4" aria-hidden="true" />
           )}
         </Button>
       </TooltipTrigger>
       <TooltipContent>
         {theme === "dark"
-          ? "Mode sombre (cliquer pour auto)"
+          ? t("themeDarkTooltip")
           : theme === "light"
-            ? "Mode clair (cliquer pour sombre)"
-            : "Thème système (cliquer pour clair)"}
+            ? t("themeLightTooltip")
+            : t("themeSystemTooltip")}
       </TooltipContent>
     </Tooltip>
   );
 }
-

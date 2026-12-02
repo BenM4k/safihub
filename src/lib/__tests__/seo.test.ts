@@ -48,6 +48,20 @@ describe("SEO Utilities", () => {
     );
     expect(meta.openGraph).toBeUndefined();
   });
+
+  it("sets OpenGraph locale to content language and excludes it from alternateLocale", () => {
+    const frMeta = constructMetadata({ path: "/", locale: "fr" });
+    expect(frMeta.openGraph?.locale).toBe("fr_CD");
+    expect(frMeta.openGraph?.alternateLocale).toEqual(["sw_CD", "en_US"]);
+
+    const enMeta = constructMetadata({ path: "/faq", locale: "en" });
+    expect(enMeta.openGraph?.locale).toBe("en_US");
+    expect(enMeta.openGraph?.alternateLocale).toEqual(["fr_CD", "sw_CD"]);
+
+    const swMeta = constructMetadata({ path: "/terms", locale: "sw" });
+    expect(swMeta.openGraph?.locale).toBe("sw_CD");
+    expect(swMeta.openGraph?.alternateLocale).toEqual(["fr_CD", "en_US"]);
+  });
 });
 
 describe("JSON-LD Utilities", () => {

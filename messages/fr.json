@@ -32,6 +32,30 @@
       "soundEnabledTitle": "Son activé (cliquer pour couper)",
       "soundDisabledTitle": "Son désactivé (cliquer pour activer)",
       "userMenuAria": "Menu du compte utilisateur",
+      "logout": "Déconnexion",
+      "publicViewDefault": "Voir ma page publique",
+      "expandSidebarAria": "Développer le menu latéral",
+      "collapseSidebarAria": "Réduire le menu latéral",
+      "expandSidebarTooltip": "Développer (Alt+S)",
+      "collapseSidebarTooltip": "Réduire (Alt+S)",
+      "partnerFallback": "Partenaire",
+      "partnerFullFallback": "Partenaire SafiHub",
+      "partnerConnectedDesc": "Connecté à l’espace pressing",
+      "houseManagerRole": "Gérant pressing",
+      "memberRole": "Membre"
+    },
+    "sidebar": {
+      "defaultSubtitle": "Pressing",
+      "mainNavAria": "Navigation principale"
+    },
+    "bottomNav": {
+      "mobileNavAria": "Navigation mobile",
+      "moreAria": "Plus d’options de navigation",
+      "moreLabel": "Plus",
+      "moreMenuAria": "Menu complémentaire",
+      "sheetTitle": "Menu",
+      "signedInAs": "Connecté en tant que",
+      "closeMenuAria": "Fermer le menu",
       "logout": "Déconnexion"
     }
   },
@@ -81,7 +105,11 @@
     "statement": "Déclaration d'accessibilité",
     "close": "Fermer",
     "open": "Accessibilité & Préférences",
-    "language": "Langue"
+    "language": "Langue",
+    "toggleThemeAria": "Basculer le thème",
+    "themeDarkTooltip": "Mode sombre (cliquer pour auto)",
+    "themeLightTooltip": "Mode clair (cliquer pour sombre)",
+    "themeSystemTooltip": "Thème système (cliquer pour clair)"
   },
   "nav": {
     "individuals": "Particuliers",
@@ -175,7 +203,8 @@
       "comboOpsTag": "Écosystème SafiHub en direct",
       "comboOpsDispatch": "Coursier en route vers l'atelier",
       "comboOpsCount": "Double comptage 5/5 validé",
-      "switchCardAria": "Afficher la carte {index}"
+      "switchCardAria": "Afficher la carte {index}",
+      "showcaseNavAria": "Aperçu des écrans SafiHub"
     }
   },
   "trust": {
@@ -186,7 +215,35 @@
     "countTitle": "Double comptage",
     "countDesc": "Vérification au seuil avec le coursier",
     "photoTitle": "Photos d'état",
-    "photoDesc": "Traçabilité et preuve de chaque vêtement"
+    "photoDesc": "Traçabilité et preuve de chaque vêtement",
+    "sectorsHeading": "Secteurs pris en charge & solutions linge à Bukavu",
+    "mapBadgeTitle": "Grand Bukavu",
+    "mapBadgeSubtitle": "3 Communes reliées",
+    "coverageEyebrow": "Couverture Bukavu",
+    "coverageTitle": "Collecte & livraison dans toutes les communes",
+    "coverageDescription": "Nos coursiers certifiés assurent la liaison directe entre votre domicile à Ibanda, Kadutu ou Bagira et les meilleurs ateliers de pressing de la ville en moins de 45 minutes.",
+    "sectors": {
+      "hospitality": {
+        "name": "Hôtellerie & Hébergement",
+        "role": "Draps, serviettes, nappes"
+      },
+      "clinics": {
+        "name": "Cliniques & Cabinets",
+        "role": "Blouses & textiles médicaux"
+      },
+      "offices": {
+        "name": "Bureaux & Banques",
+        "role": "Uniformes & costumes"
+      },
+      "restaurants": {
+        "name": "Restaurants & Cafés",
+        "role": "Tabliers & linge de table"
+      },
+      "families": {
+        "name": "Particuliers & Familles",
+        "role": "Vêtements du quotidien & délicats"
+      }
+    }
   },
   "services": {
     "title": "Nos formules de nettoyage",
@@ -194,7 +251,42 @@
     "washFold": "Lavage & Pliage",
     "dryClean": "Nettoyage à sec",
     "ironing": "Repassage vapeur",
-    "linens": "Linge de maison & Couettes"
+    "linens": "Linge de maison & Couettes",
+    "sectionTitle": "Utilisez SafiHub pour",
+    "tabs": {
+      "daily": {
+        "name": "Vêtements Quotidien",
+        "title": "Chemises & Tenues de tous les jours",
+        "description": "Pour vos journées de travail à Bukavu, réunions et sorties. Finition soignée au fer avec contrôle minutieux de chaque couture.",
+        "bullet1": "Détachage ciblé des cols, poignets et aisselles",
+        "bullet2": "Repassage vapeur haute précision et cintre adapté",
+        "bullet3": "Pliage compact sous housse pour protection poussière"
+      },
+      "suits": {
+        "name": "Costumes & Cérémonie",
+        "title": "Pressing d’apparat & Matières nobles",
+        "description": "Soin haute précision sans solvants corrosifs pour préserver la forme naturelle des fibres et l’éclat des couleurs.",
+        "bullet1": "Costumes en pure laine, smokings et blazers",
+        "bullet2": "Robes de soirée, pagnes brodés et soies précieuses",
+        "bullet3": "Livraison sur cintre ergonomique sous housse zippée"
+      },
+      "bedding": {
+        "name": "Linge de lit & Maison",
+        "title": "Literie, Couettes & Linge d’intérieur",
+        "description": "Machines grande capacité et désinfection thermique 60°C pour éliminer acariens et bactéries en profondeur.",
+        "bullet1": "Couettes grand format, duvets et couvertures volumineuses",
+        "bullet2": "Draps, housses et taies calandrés au toucher d’hôtel",
+        "bullet3": "Rideaux occultants et nappes de banquet"
+      },
+      "shoes": {
+        "name": "Baskets & Chaussures",
+        "title": "Restauration de Sneakers & Cuirs",
+        "description": "Brossage minutieux à la main des semelles et empeignes pour redonner une seconde jeunesse à vos paires préférées.",
+        "bullet1": "Nettoyage manuel semelles, lacets et œillets",
+        "bullet2": "Désodorisation antibactérienne de la semelle interne",
+        "bullet3": "Cirage et imperméabilisation protectrice"
+      }
+    }
   },
   "howItWorks": {
     "title": "Comment fonctionne SafiHub",
@@ -206,7 +298,33 @@
     "step3Title": "3. Lavage expert",
     "step3Desc": "Nos pressings partenaires agréés lavent, détachent et repassent votre linge avec soin.",
     "step4Title": "4. Livraison & Cash on Delivery",
-    "step4Desc": "Votre linge revient propre, frais et plié. Vous réglez en cash CDF ou USD à la remise."
+    "step4Desc": "Votre linge revient propre, frais et plié. Vous réglez en cash CDF ou USD à la remise.",
+    "protocolEyebrow": "Protocole Garanti",
+    "protocolSubtitle": "Un processus en 3 étapes conçu pour la réalité de Bukavu : ponctualité, protection météo et vérification systématique.",
+    "cardFooterGuarantee": "Conformité garantie sans frais cachés",
+    "checkpointsTitle": "La règle des 3 points de contrôle SafiHub",
+    "checkpointsDesc": "Déclaration client ➔ Recomptage seuil par le coursier ➔ Validation réception pressing. Zéro vêtement égaré.",
+    "checkpointsBadge": "100% Transparent",
+    "cards": {
+      "declare": {
+        "badge": "1. Déclaration Client",
+        "title": "Commandez en ligne en 2 minutes",
+        "subtitle": "Sélection simple et transparente",
+        "description": "Indiquez votre quartier à Bukavu et choisissez vos articles. Les prix en Francs Congolais (CDF) et USD sont calculés en temps réel avec un identifiant unique anti-doublon optimisé pour les connexions 3G."
+      },
+      "pickup": {
+        "badge": "2. Recomptage Coursier",
+        "title": "Collecte & Double comptage contradictoire",
+        "subtitle": "Vérification directe à votre porte",
+        "description": "Notre coursier certifié se présente chez vous avec un sac étanche. Vous recomptez ensemble les pièces et validez l’état des tissus. Les photos d’état sont enregistrées pour éliminer tout risque de litige."
+      },
+      "delivery": {
+        "badge": "3. Réception Pressing & CoD",
+        "title": "Pressing soigné & Paiement à réception",
+        "subtitle": "Linge impeccable livré sous 24h à 48h",
+        "description": "Le pressing partenaire lave, détache et repasse vos habits selon les règles de l’art. Vous êtes livré chez vous sous housse protectrice et ne payez en cash qu’après avoir inspecté vos vêtements propres."
+      }
+    }
   },
   "catalogue": {
     "title": "Catalogue & Tarifs clairs",
@@ -220,11 +338,67 @@
     "bedsheet": "Drap de lit",
     "tshirt": "T-Shirt / Polo",
     "curtains": "Rideaux (la paire)",
-    "perKg": "Linge au kilo (dès 5kg)"
+    "perKg": "Linge au kilo (dès 5kg)",
+    "eyebrow": "Catalogue & Tarifs Transparents",
+    "sectionTitle": "Tarifs fixes en Francs Congolais & USD",
+    "sectionSubtitle": "Aucune mauvaise surprise à la livraison. Tous les prix sont fixés à l’avance, avec recalcul automatique et validation contradictoire au seuil de votre porte.",
+    "selectedItemsCount": "{count, plural, one {# article sélectionné} other {# articles sélectionnés}}",
+    "clearSelection": "Effacer",
+    "estimatedTotalLabel": "Total estimé :",
+    "confirmOrder": "Valider la commande",
+    "fabricLabel": "Tissu : {fabric}",
+    "fabrics": {
+      "cottonLinen": "Coton / Lin",
+      "woolColdWool": "Laine / Laine froide",
+      "silkLaceChiffon": "Soie / Dentelle / Mousseline",
+      "cottonGabardineDenim": "Coton / Gabardine / Denim",
+      "featherSynthetic": "Plumes / Synthétique",
+      "cottonPercaleSatin": "Percale de coton / Satin",
+      "leatherCanvasMesh": "Cuir / Toile / Mesh",
+      "tweedVelvetWool": "Tweed / Velours / Laine"
+    },
+    "removeAria": "Retirer de la simulation",
+    "addAria": "Ajouter à la simulation",
+    "selectedButton": "Sélectionné",
+    "addButton": "Ajouter",
+    "collections": {
+      "all": "Tous les articles",
+      "clothing": "Chemises & Hauts",
+      "suits": "Costumes & Vestes",
+      "bedding": "Linge de lit & Maison",
+      "delicate": "Soie & Matières Délicates",
+      "shoes": "Baskets & Chaussures"
+    }
   },
   "testimonials": {
     "title": "Adopté par les résidents de Bukavu",
-    "subtitle": "Découvrez pourquoi particuliers et professionnels nous confient leur linge chaque semaine."
+    "subtitle": "Découvrez pourquoi particuliers et professionnels nous confient leur linge chaque semaine.",
+    "sectionTitle": "Témoignages & Retours Pilotes",
+    "sectionSubtitle": "Avis recueillis auprès de nos premiers utilisateurs et ménages à Ibanda, Kadutu et Bagira.",
+    "verifiedClient": "Client vérifié",
+    "showTestimonialAria": "Afficher le témoignage {index}",
+    "items": {
+      "t1": {
+        "role": "Directrice d’agence bancaire",
+        "comment": "Avec SafiHub, mes tailleurs et chemises sont récupérés chez moi à 7h30 et reviennent le lendemain impeccablement repassés. Le double comptage avec le coursier donne une sérénité totale."
+      },
+      "t2": {
+        "role": "Médecin chef de clinique",
+        "comment": "La clarté des prix en Francs Congolais et le paiement à la livraison après inspection des vêtements propres font toute la différence. Le meilleur service numérique à Bukavu."
+      },
+      "t3": {
+        "role": "Gérant Hôtel du Lac",
+        "comment": "Nous confions les draps et nappes de banquet à la Blanchisserie Pro via SafiHub. Les délais de 24h sont toujours respectés, même en cas de pluie grâce à leurs sacs étanches scellés."
+      },
+      "t4": {
+        "role": "Architecte d’intérieur",
+        "comment": "Le suivi du coursier et la confirmation photo avant le départ des vêtements évitent tous les malentendus. Mes tailleurs reviennent impeccables en 24h chrono."
+      },
+      "t5": {
+        "role": "Entrepreneur",
+        "comment": "La transparence des prix en Francs Congolais et le fait de payer en cash à la porte après inspection des habits font de SafiHub le service le plus fiable de Bukavu."
+      }
+    }
   },
   "faq": {
     "title": "Questions fréquentes",
@@ -324,7 +498,10 @@
         "question": "Comment un pressing de Bukavu peut-il rejoindre le réseau SafiHub ?",
         "answer": "Rendez-vous sur la page Devenir Partenaire pour soumettre votre établissement. Une fois validé par notre équipe, vous gérez vos tarifs, vos horaires et vos paiements directement depuis votre espace pressing."
       }
-    }
+    },
+    "metaTitle": "Questions Fréquentes (FAQ)",
+    "metaDescription": "Toutes les réponses sur SafiHub à Bukavu : paiement Cash on Delivery en CDF/USD, comptage contradictoire en 3 points, zones desservies, délais 24h-48h et code de livraison.",
+    "loadingFaq": "Chargement de la foire aux questions"
   },
   "footer": {
     "brandDesc": "La première plateforme de blanchisserie et pressing à la demande à Bukavu, RDC.",
@@ -4201,5 +4378,48 @@
     "distanceAll": "Toute distance",
     "distanceOptionKm": "≤ {radiusKm} km",
     "refetchingHouses": "Mise à jour des pressings..."
+  },
+  "homeMeta": {
+    "title": "SafiHub — Pressing & Blanchisserie à Domicile à Bukavu",
+    "description": "Commandez votre pressing en ligne à Bukavu. Collecte et livraison à domicile en 24h-48h, comptage contradictoire au seuil et paiement Cash on Delivery en CDF ou USD."
+  },
+  "legal": {
+    "navAria": "Navigation légale",
+    "lastUpdatedLabel": "Dernière mise à jour : {date}",
+    "locationLabel": "Bukavu, RDC",
+    "authoritativeFrenchNotice": "La version française des documents juridiques fait foi à Bukavu (RDC).",
+    "loadingDocument": "Chargement du document juridique",
+    "loadingDocumentNamed": "Chargement : {title}",
+    "tabs": {
+      "terms": "Conditions Générales",
+      "privacy": "Confidentialité",
+      "security": "Sécurité & Données",
+      "consent": "Consentement Photos"
+    },
+    "terms": {
+      "metaTitle": "Conditions Générales d’Utilisation",
+      "metaDescription": "Conditions générales de la plateforme SafiHub à Bukavu : commandes, double comptage au seuil, tarification bidevise CDF/USD, responsabilités et garanties.",
+      "badge": "Cadre Juridique & Engagements",
+      "title": "Conditions Générales d’Utilisation",
+      "description": "Les règles régissant la commande de pressing à Bukavu, les contrôles contradictoires au seuil, les paiements en espèces et les garanties mutuelles."
+    },
+    "privacy": {
+      "metaTitle": "Politique de Confidentialité",
+      "metaDescription": "Protection de vos données chez SafiHub à Bukavu : pare-feu de confidentialité client, photos de linge sécurisées sans visages, et purge sous 90 jours.",
+      "badge": "Protection de la Vie Privée",
+      "title": "Politique de Confidentialité",
+      "description": "Comment nous protégeons vos données personnelles : anonymisation stricte vis-à-vis des pressings partenaires, conservation sécurisée des photos et respect de votre vie privée."
+    },
+    "security": {
+      "metaTitle": "Sécurité & Protection des Données",
+      "metaDescription": "Normes de sécurité de SafiHub à Bukavu : chiffrement des flux, intégrité financière avec grand livre append-only, et tolérance hors-ligne anti-fraude.",
+      "badge": "Sécurité & Conformité Technique",
+      "title": "Sécurité & Protection des Données",
+      "description": "Notre dispositif technique pour protéger vos échanges, sécuriser les flux de caisse en espèces et garantir l’intégrité de la marketplace à Bukavu."
+    },
+    "consent": {
+      "metaTitle": "Consentement & Charte Photos",
+      "metaDescription": "Politique de prise de vue et de conservation des photos d’état du linge et de preuve de livraison sur SafiHub à Bukavu (RDC)."
+    }
   }
 }

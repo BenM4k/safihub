@@ -32,8 +32,8 @@ function ProfileItem({
     <label
       className={`group flex w-full items-center justify-between p-3 rounded-2xl border text-left transition-all cursor-pointer focus-within:ring-2 focus-within:ring-primary ${
         checked
-          ? "bg-primary/5 dark:bg-primary/10 border-primary/30"
-          : "bg-slate-50/80 dark:bg-white/[0.03] border-slate-200/60 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10"
+          ? "bg-primary/10 border-primary/30"
+          : "bg-muted/50 border-border hover:border-border-strong"
       }`}
     >
       <div className="flex items-center gap-3 min-w-0 pr-2">
@@ -41,8 +41,8 @@ function ProfileItem({
           aria-hidden="true"
           className={`size-9 rounded-full flex items-center justify-center shrink-0 transition-colors ${
             checked
-              ? "bg-primary text-white"
-              : "bg-slate-200/70 dark:bg-white/10 text-slate-700 dark:text-slate-300 group-hover:bg-slate-200"
+              ? "bg-primary text-primary-foreground"
+              : "bg-muted text-foreground"
           }`}
         >
           {icon}
@@ -78,7 +78,7 @@ export function WidgetProfiles({
   const t = useTranslations("preferences");
 
   return (
-    <section className="px-4 py-3 border-b border-slate-100 dark:border-white/10">
+    <section className="px-4 py-3 border-b border-border">
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
           {t("profiles")}
