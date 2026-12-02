@@ -3,15 +3,26 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ShoppingBag, Trash2, Plus, Minus, ArrowRight, Store } from "lucide-react";
+import {
+  ShoppingBag,
+  Trash2,
+  Plus,
+  Minus,
+  ArrowRight,
+  Store,
+  AlertCircle,
+  RefreshCw,
+} from "lucide-react";
 import { useCartHydrated } from "@/lib/stores/use-cart-hydrated";
-import { formatCdf } from "@/lib/format/locale-format";
+import { formatCdf, formatInteger } from "@/lib/format/locale-format";
 import { useCheckoutEstimate } from "@/components/checkout/use-checkout-estimate";
 import { CartSkeleton } from "./cart-skeleton";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
 export function CartView() {
   const t = useTranslations("cart");
+  const tErrors = useTranslations("errors");
   const locale = useLocale();
   const router = useRouter();
   const cart = useCartHydrated();
@@ -85,7 +96,6 @@ export function CartView() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-        {/* Cart items list */}
         <div className="lg:col-span-7 xl:col-span-8 space-y-4">
           <div className="divide-y divide-border bg-card rounded-2xl border border-border shadow-2xs overflow-hidden">
             {items.map((item) => {
@@ -106,9 +116,7 @@ export function CartView() {
                       {item.serviceName ? `• ${item.serviceName}` : ""}
                     </p>
                     <p className="text-xs font-mono font-medium text-primary mt-1">
-                      {unitPrice !== undefined
-                        ? `${formatCdf(unitPrice, locale)} CDF`
-                        : "—"}
+                      {unitPrice !== undefined ? formatCdf(unitPrice, locale) : "—"}
                     </p>
                   </div>
 
@@ -137,9 +145,7 @@ export function CartView() {
 
                     <div className="w-24 sm:w-28 text-right">
                       <p className="text-xs sm:text-sm font-bold font-mono text-heading">
-                        {itemTotal !== undefined
-                          ? `${formatCdf(itemTotal, locale)} CDF`
-                          : "—"}
+                        {itemTotal !== undefined ? formatCdf(itemTotal, locale) : "—"}
                       </p>
                     </div>
                   </div>
@@ -149,37 +155,58 @@ export function CartView() {
           </div>
         </div>
 
-        {/* Order summary sidebar */}
         <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
           <div className="p-5 sm:p-6 bg-card rounded-2xl border border-border shadow-2xs space-y-4">
             <h2 className="text-base font-bold text-heading border-b border-border pb-3">
               {t("total")}
             </h2>
+            {estimate.error && (
+              <Alert variant="destructive">
+                <AlertCircle className="size-4" aria-hidden="true" />
+                <AlertDescription className="flex flex-col gap-2">
+                  <span>{estimate.error}</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={estimate.retry}
+                    className="w-fit min-h-9 gap-1.5 text-xs"
+                  >
+                    <RefreshCw className="size-3.5" aria-hidden="true" />
+                    <span>{tErrors("retry")}</span>
+                  </Button>
+                </AlertDescription>
+              </Alert>
+            )}
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">{t("subtotal")}</span>
-              {estimate.hasEstimate ? (
+              {estimate.isEstimating ? (
+                <span className="h-4 w-24 rounded bg-muted animate-shimmer" />
+              ) : estimate.subtotalCdf !== null ? (
                 <span className="font-mono font-bold text-heading">
-                  {formatCdf(estimate.subtotalCdf, locale)} CDF
+                  {formatCdf(estimate.subtotalCdf, locale)}
                 </span>
               ) : (
-                <span className="h-4 w-24 rounded bg-muted animate-shimmer" />
+                <span className="font-mono text-muted-foreground">—</span>
               )}
             </div>
-            {estimate.itemsSubtotalUsd && estimate.exchangeRateCdfPerUsd && (
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>
-                  {t("usdEstimateWithRate", {
-                    rate: formatCdf(
-                      Math.round(estimate.exchangeRateCdfPerUsd),
-                      locale
-                    ),
-                  })}
-                </span>
-                <span className="font-mono">
-                  {estimate.itemsSubtotalUsd.formatted}
-                </span>
-              </div>
-            )}
+            {!estimate.isEstimating &&
+              estimate.itemsSubtotalUsd &&
+              estimate.exchangeRateCdfPerUsd && (
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>
+                    {t("usdEstimateWithRate", {
+                      rate: formatInteger(
+                        Math.round(estimate.exchangeRateCdfPerUsd),
+                        locale
+                      ),
+                    })}
+                  </span>
+                  <span className="font-mono">
+                    {estimate.itemsSubtotalUsd.formatted}
+                  </span>
+                </div>
+              )}
             <Button
               type="button"
               variant="primary"

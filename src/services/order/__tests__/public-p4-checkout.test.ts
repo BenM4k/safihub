@@ -469,7 +469,16 @@ describe("Public Phase 4 Cart & Checkout Hardening", () => {
           "en",
           t
         )
-      ).toContain("minOrderError");
+      ).toBe('minOrderError:{"min":"10,000","missing":"3,000"}');
+      expect(
+        formatCheckoutValidationError(
+          {
+            code: "MINIMUM_ORDER_NOT_MET",
+          },
+          "en",
+          t
+        )
+      ).toBe('minOrderError:{"min":"0","missing":"0"}');
       expect(
         formatCheckoutValidationError({ code: "PRICE_CHANGED" }, "sw", t)
       ).toBe("priceConfirmationNeeded");

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getCartEstimateAction } from "@/actions/customer-order.actions";
 import type { CartLineItemInput } from "@/services/order/validation";
 import type { CartEstimateResult } from "@/services/order";
@@ -12,9 +13,10 @@ interface UseCheckoutEstimateParams {
   neighborhoodId?: string | null;
 }
 
-interface EstimateState {
+interface SettledEstimateState {
   key: string;
-  data: CartEstimateResult;
+  data: CartEstimateResult | null;
+  error: string | null;
 }
 
 export function useCheckoutEstimate({
@@ -23,11 +25,14 @@ export function useCheckoutEstimate({
   items,
   neighborhoodId,
 }: UseCheckoutEstimateParams) {
-  const [state, setState] = useState<EstimateState | null>(null);
+  const tErrors = useTranslations("errors");
+  const [settled, setSettled] = useState<SettledEstimateState | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   const requestKey = useMemo(
     () =>
       JSON.stringify({
+        attempt,
         houseId: houseId ?? "",
         neighborhoodId: neighborhoodId ?? "",
         items: items.map((i) => ({
@@ -38,8 +43,12 @@ export function useCheckoutEstimate({
           p: i.expectedUnitPrice ?? null,
         })),
       }),
-    [houseId, neighborhoodId, items]
+    [attempt, houseId, neighborhoodId, items]
   );
+
+  const retry = useCallback(() => {
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!isHydrated || !houseId || items.length === 0) return;
@@ -59,36 +68,43 @@ export function useCheckoutEstimate({
       neighborhoodId || undefined
     )
       .then((res) => {
-        if (isMounted && res.success && res.data) {
-          setState({ key: requestKey, data: res.data });
+        if (!isMounted) return;
+        if (res.success && res.data) {
+          setSettled({ key: requestKey, data: res.data, error: null });
+        } else {
+          setSettled({
+            key: requestKey,
+            data: null,
+            error: res.error || tErrors("generic"),
+          });
         }
       })
       .catch(() => {
-        // Keep last valid server estimate on transient 3G network hiccup
+        if (!isMounted) return;
+        setSettled({
+          key: requestKey,
+          data: null,
+          error: tErrors("networkError"),
+        });
       });
 
     return () => {
       isMounted = false;
     };
-  }, [isHydrated, houseId, items, neighborhoodId, requestKey]);
+  }, [isHydrated, houseId, items, neighborhoodId, requestKey, tErrors]);
 
-  const activeData =
-    isHydrated && houseId && items.length > 0 && state !== null
-      ? state.data
-      : null;
-
-  const isEstimating = Boolean(
-    isHydrated &&
-      houseId &&
-      items.length > 0 &&
-      state?.key !== requestKey
-  );
+  const shouldFetch = Boolean(isHydrated && houseId && items.length > 0);
+  const matchesKey = shouldFetch && settled !== null && settled.key === requestKey;
+  const activeData = matchesKey ? settled.data : null;
+  const error = matchesKey ? settled.error : null;
+  const isEstimating = shouldFetch && !matchesKey;
 
   return {
+    estimate: activeData,
     items: activeData?.items ?? [],
-    subtotalCdf: activeData?.itemsTotal ?? 0,
-    deliveryFeeCdf: activeData?.deliveryFee ?? 0,
-    totalDue: activeData?.totalDue ?? 0,
+    subtotalCdf: activeData?.itemsTotal ?? null,
+    deliveryFeeCdf: activeData?.deliveryFee ?? null,
+    totalDue: activeData?.totalDue ?? null,
     exchangeRateCdfPerUsd: activeData?.exchangeRateCdfPerUsd ?? null,
     itemsSubtotalUsd: activeData?.itemsSubtotalUsd ?? null,
     usdEquivalent: activeData?.usdEquivalent ?? null,
@@ -98,5 +114,7 @@ export function useCheckoutEstimate({
     priceChanges: activeData?.priceChanges ?? [],
     isEstimating,
     hasEstimate: activeData !== null,
+    error,
+    retry,
   };
 }

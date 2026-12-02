@@ -2,7 +2,7 @@
 
 import { AlertTriangle } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { formatCdf } from "@/lib/format/locale-format";
+import { formatInteger } from "@/lib/format/locale-format";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,10 +51,10 @@ export function PriceChangeModal({
           <AlertDialogDescription asChild>
             <div className="p-4 rounded-xl bg-muted/50 border border-border text-xs space-y-1 mt-2">
               <p className="text-muted-foreground">
-                {t("priceOld", { amount: formatCdf(oldPrice, locale) })}
+                {t("priceOld", { amount: formatInteger(oldPrice, locale) })}
               </p>
               <p className="text-heading font-bold text-sm">
-                {t("priceNew", { amount: formatCdf(newPrice, locale) })}
+                {t("priceNew", { amount: formatInteger(newPrice, locale) })}
               </p>
             </div>
           </AlertDialogDescription>

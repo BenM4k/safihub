@@ -1,5 +1,5 @@
 import type { ValidationFailure } from "@/services/order/validation";
-import { formatCdf } from "@/lib/format/locale-format";
+import { formatInteger } from "@/lib/format/locale-format";
 
 export type CheckoutErrorMessageKey =
   | "accountBlocked"
@@ -68,11 +68,11 @@ export function formatCheckoutValidationError(
     case "MINIMUM_ORDER_NOT_MET": {
       const min =
         typeof failure.details?.minimumOrderAmount === "number"
-          ? formatCdf(failure.details.minimumOrderAmount, locale)
+          ? formatInteger(failure.details.minimumOrderAmount, locale)
           : "0";
       const missing =
         typeof failure.details?.missingAmount === "number"
-          ? formatCdf(failure.details.missingAmount, locale)
+          ? formatInteger(failure.details.missingAmount, locale)
           : "0";
       return tCheckout("minOrderError", { min, missing });
     }

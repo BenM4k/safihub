@@ -70,13 +70,20 @@ export function CheckoutForm({
   } = usePickupSlots(cart.houseId, addressState.neighborhoodId);
 
   // Server-side cart totals and delivery fee estimate
-  const { subtotalCdf, deliveryFeeCdf, totalDue, usdEquivalent } =
-    useCheckoutEstimate({
-      isHydrated: cart.isHydrated,
-      houseId: cart.houseId,
-      items: cart.items,
-      neighborhoodId: addressState.neighborhoodId,
-    });
+  const {
+    subtotalCdf,
+    deliveryFeeCdf,
+    totalDue,
+    usdEquivalent,
+    isEstimating,
+    error: estimateError,
+    retry: retryEstimate,
+  } = useCheckoutEstimate({
+    isHydrated: cart.isHydrated,
+    houseId: cart.houseId,
+    items: cart.items,
+    neighborhoodId: addressState.neighborhoodId,
+  });
 
   const { isSubmitting, serverError, setServerError, submitOrder } =
     useCheckoutSubmit({
@@ -169,6 +176,9 @@ export function CheckoutForm({
           deliveryFeeCdf={deliveryFeeCdf}
           totalDue={totalDue}
           usdEquivalentFormatted={usdEquivalent?.formatted ?? null}
+          isEstimating={isEstimating}
+          estimateError={estimateError}
+          onRetryEstimate={retryEstimate}
           isSubmitting={isSubmitting}
         />
       </div>
