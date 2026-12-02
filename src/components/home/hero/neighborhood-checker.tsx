@@ -37,7 +37,7 @@ export function NeighborhoodChecker({ neighborhoods }: NeighborhoodCheckerProps)
 
       <div className="flex flex-col sm:flex-row gap-2">
         <Select
-          value={customerNeighborhoodId ?? "none"}
+          value={selectedNeighborhood ? selectedNeighborhood.id : "none"}
           onValueChange={(id: string) => handleSelect(id)}
         >
           <SelectTrigger

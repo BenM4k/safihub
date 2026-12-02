@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
 import "@/test/ui-sdk-setup";
-import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { Activity, useState } from "react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createAgent } from "@ui-sdk/react/agent";
 import { describe, expect, it, vi } from "vitest";
@@ -39,6 +39,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -230,5 +231,91 @@ describe("Migrated @ui-sdk/react UI primitives", () => {
     expect(
       screen.getByRole("radio", { name: "USD" }).getAttribute("aria-checked"),
     ).toBe("true");
+  });
+
+  it("re-opens and invokes showPopover after React Activity hide and restore (Next.js route cache)", async () => {
+    const user = userEvent.setup();
+    const showPopoverSpy = vi.spyOn(HTMLElement.prototype, "showPopover");
+
+    function ActivityRouteHarness() {
+      const [visible, setVisible] = useState(true);
+      const [controlled, setControlled] = useState("none");
+
+      return (
+        <div>
+          <button type="button" onClick={() => setVisible((v) => !v)}>
+            ToggleRoute
+          </button>
+          <div data-testid="controlled-value">{controlled}</div>
+          <Activity mode={visible ? "visible" : "hidden"}>
+            <Select value={controlled} onValueChange={setControlled}>
+              <SelectTrigger aria-label="Controlled commune">
+                <SelectValue placeholder="Choose" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="none">Choose</SelectItem>
+                  <SelectItem value="uuid-ibanda">Ibanda</SelectItem>
+                  <SelectItem value="uuid-kadutu">Kadutu</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+
+            <Select defaultValue="uuid-ibanda">
+              <SelectTrigger aria-label="Uncontrolled commune">
+                <SelectValue placeholder="Choose" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectGroup>
+                  <SelectItem value="uuid-ibanda">Ibanda</SelectItem>
+                  <SelectItem value="uuid-kadutu">Kadutu</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Activity>
+        </div>
+      );
+    }
+
+    render(<ActivityRouteHarness />);
+
+    const controlledTrigger = () =>
+      screen.getByRole("combobox", { name: "Controlled commune" });
+    const uncontrolledTrigger = () =>
+      screen.getByRole("combobox", { name: "Uncontrolled commune" });
+
+    // Initial selection on both selects before navigating away
+    await user.click(controlledTrigger());
+    expect(showPopoverSpy).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("option", { name: "Ibanda" }));
+    expect(screen.getByTestId("controlled-value").textContent).toBe(
+      "uuid-ibanda",
+    );
+
+    await user.click(uncontrolledTrigger());
+    await user.click(screen.getByRole("option", { name: "Kadutu" }));
+    expect(uncontrolledTrigger().textContent).toContain("Kadutu");
+
+    // Simulate soft navigation away and back via React <Activity>
+    await user.click(screen.getByRole("button", { name: "ToggleRoute" }));
+    await user.click(screen.getByRole("button", { name: "ToggleRoute" }));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    showPopoverSpy.mockClear();
+
+    // Controlled select must call showPopover again and allow changing selection
+    await user.click(controlledTrigger());
+    expect(showPopoverSpy).toHaveBeenCalledTimes(1);
+    expect(controlledTrigger().getAttribute("aria-expanded")).toBe("true");
+    await user.click(screen.getByRole("option", { name: "Kadutu" }));
+    expect(screen.getByTestId("controlled-value").textContent).toBe(
+      "uuid-kadutu",
+    );
+    expect(controlledTrigger().textContent).toContain("Kadutu");
+
+    // Uncontrolled select must preserve its user-selected value across Activity restore
+    expect(uncontrolledTrigger().textContent).toContain("Kadutu");
   });
 });

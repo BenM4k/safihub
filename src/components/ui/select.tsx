@@ -70,6 +70,28 @@ function Select({
   children,
   ...props
 }: SelectProps) {
+  const wasHiddenRef = React.useRef(false);
+  const [activityEpoch, setActivityEpoch] = React.useState(0);
+  const [preservedDefaultValue, setPreservedDefaultValue] =
+    React.useState(defaultValue);
+
+  // @ui-sdk/core's popup state desyncs from the browser popover top layer after React <Activity> hide/show.
+  React.useLayoutEffect(() => {
+    let cancelled = false;
+    if (wasHiddenRef.current) {
+      wasHiddenRef.current = false;
+      queueMicrotask(() => {
+        if (!cancelled) {
+          setActivityEpoch((epoch) => epoch + 1);
+        }
+      });
+    }
+    return () => {
+      cancelled = true;
+      wasHiddenRef.current = true;
+    };
+  }, []);
+
   const resolvedItems = React.useMemo(() => {
     if (items) return items;
     const collected: Array<{
@@ -83,13 +105,21 @@ function Select({
 
   return (
     <UiSelect
+      key={activityEpoch}
       value={value}
-      defaultValue={defaultValue}
+      defaultValue={
+        value === undefined ? preservedDefaultValue : defaultValue
+      }
       items={resolvedItems}
       onValueChange={
-        onValueChange
+        onValueChange || value === undefined
           ? (next) => {
-              if (next !== null) onValueChange(next);
+              if (next !== null) {
+                if (value === undefined) {
+                  setPreservedDefaultValue(next);
+                }
+                onValueChange?.(next);
+              }
             }
           : undefined
       }
