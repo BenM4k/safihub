@@ -742,7 +742,8 @@
       "alreadyRegistered": "Kifaa hiki tayari kina ufunguo wa siri uliosajiliwa kwa akaunti yako.",
       "sessionRequired": "Kipindi chako kimeisha muda. Tafadhali ingia tena na ujaribu tena.",
       "rateLimited": "Majaribio mengi mno. Tafadhali subiri kidogo kabla ya kujaribu tena.",
-      "invalidDomain": "Kikoa hakilingani kwa usajili wa ufunguo wa siri. Tafadhali kagua anwani ya tovuti."
+      "invalidDomain": "Kikoa hakilingani kwa usajili wa ufunguo wa siri. Tafadhali kagua anwani ya tovuti.",
+      "challengeExpired": "Changamoto ya usalama imeisha muda au kuki yake imezuiwa. Tafadhali jaribu tena."
     },
     "changePassword": {
       "securityBadge": "Usalama unahitajika",

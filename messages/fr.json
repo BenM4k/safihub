@@ -742,7 +742,8 @@
       "alreadyRegistered": "Cet appareil dispose déjà d’une clé d’accès enregistrée pour votre compte.",
       "sessionRequired": "Votre session a expiré. Veuillez vous reconnecter puis réessayer.",
       "rateLimited": "Trop de tentatives. Veuillez patienter quelques instants avant de réessayer.",
-      "invalidDomain": "Domaine non reconnu pour les clés d’accès. Vérifiez l’adresse du site."
+      "invalidDomain": "Domaine non reconnu pour les clés d’accès. Vérifiez l’adresse du site.",
+      "challengeExpired": "Le défi de sécurité a expiré ou le cookie associé a été bloqué. Veuillez réessayer."
     },
     "changePassword": {
       "securityBadge": "Sécurité requise",

@@ -742,7 +742,8 @@
       "alreadyRegistered": "This device already has a passkey registered for your account.",
       "sessionRequired": "Your session has expired. Please sign in again and retry.",
       "rateLimited": "Too many attempts. Please wait a moment before trying again.",
-      "invalidDomain": "Domain mismatch for passkey registration. Please check the site URL."
+      "invalidDomain": "Domain mismatch for passkey registration. Please check the site URL.",
+      "challengeExpired": "The security challenge expired or its cookie was blocked. Please try again."
     },
     "changePassword": {
       "securityBadge": "Security required",

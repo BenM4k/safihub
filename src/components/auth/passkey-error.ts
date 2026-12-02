@@ -4,12 +4,17 @@ export type PasskeyAddErrorKey =
   | "sessionRequired"
   | "rateLimited"
   | "invalidDomain"
+  | "challengeExpired"
   | "addError";
 
 interface PasskeyErrorLike {
   code?: unknown;
   message?: unknown;
   status?: unknown;
+  body?: {
+    code?: unknown;
+    message?: unknown;
+  } | null;
 }
 
 /**
@@ -21,8 +26,10 @@ export function resolvePasskeyAddErrorKey(
 ): PasskeyAddErrorKey {
   if (!error) return "addError";
 
-  const errCode = typeof error.code === "string" ? error.code : "";
-  const errMsg = typeof error.message === "string" ? error.message : "";
+  const rawCode = error.code ?? error.body?.code;
+  const rawMsg = error.message ?? error.body?.message;
+  const errCode = typeof rawCode === "string" ? rawCode : "";
+  const errMsg = typeof rawMsg === "string" ? rawMsg : "";
   const status = typeof error.status === "number" ? error.status : 0;
 
   if (errCode === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED") {
@@ -50,9 +57,21 @@ export function resolvePasskeyAddErrorKey(
   }
 
   if (
+    errCode === "CHALLENGE_NOT_FOUND" ||
+    /challenge\s+not\s+found/i.test(errMsg)
+  ) {
+    return "challengeExpired";
+  }
+
+  if (
+    status === 403 ||
+    errCode === "INVALID_ORIGIN" ||
+    errCode === "MISSING_OR_NULL_ORIGIN" ||
     errCode === "ERROR_INVALID_DOMAIN" ||
     errCode === "ERROR_INVALID_RP_ID" ||
-    /securityerror|relying party|rp id|invalid domain|domain/i.test(errMsg)
+    /securityerror|relying party|rp id|invalid domain|invalid origin|origin|domain/i.test(
+      errMsg
+    )
   ) {
     return "invalidDomain";
   }

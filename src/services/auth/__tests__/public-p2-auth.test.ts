@@ -1,6 +1,10 @@
+import crypto from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
+import { betterAuth } from "better-auth";
+import { memoryAdapter } from "better-auth/adapters/memory";
+import { passkey } from "@better-auth/passkey";
 import {
   extractBetterAuthErrorCode,
   isAuthErrorCode,
@@ -17,6 +21,13 @@ import {
 } from "@/components/auth/auth-sidebar";
 import { getRoleDefaultRedirect } from "@/services/auth/guards";
 import { extractClientIp } from "@/services/auth/auth.service";
+import {
+  getWwwSiblingOrigin,
+  resolveAuthBaseOrigin,
+  resolvePasskeyOrigins,
+  resolvePasskeyRpId,
+  resolveTrustedOrigins,
+} from "@/services/auth/auth-origins";
 import { toSafeRelativePath } from "@/lib/safe-redirect";
 import {
   clearLoginRateLimit,
@@ -230,9 +241,300 @@ describe("Public Phase 2 Auth & Passkey Hardening", () => {
         "sessionRequired"
       );
       expect(resolvePasskeyAddErrorKey({ status: 429 })).toBe("rateLimited");
+      expect(
+        resolvePasskeyAddErrorKey({
+          code: "INVALID_ORIGIN",
+          status: 403,
+        })
+      ).toBe("invalidDomain");
+      expect(
+        resolvePasskeyAddErrorKey({
+          body: { code: "MISSING_OR_NULL_ORIGIN" },
+          status: 403,
+        })
+      ).toBe("invalidDomain");
+      expect(
+        resolvePasskeyAddErrorKey({
+          body: { code: "CHALLENGE_NOT_FOUND" },
+          status: 400,
+        })
+      ).toBe("challengeExpired");
       expect(resolvePasskeyAddErrorKey({ code: "UNKNOWN_ERROR" })).toBe(
         "addError"
       );
+    });
+
+    it("resolves www/apex siblings, Vercel preview URLs, RP IDs, and dev localhost origins", () => {
+      expect(getWwwSiblingOrigin("https://safihub.cd")).toBe(
+        "https://www.safihub.cd"
+      );
+      expect(getWwwSiblingOrigin("https://www.safihub.cd")).toBe(
+        "https://safihub.cd"
+      );
+      expect(getWwwSiblingOrigin("http://localhost:3000")).toBeNull();
+      expect(getWwwSiblingOrigin("https://preview-123.vercel.app")).toBeNull();
+
+      const prodApexEnv = {
+        NODE_ENV: "production",
+        BETTER_AUTH_URL: "https://safihub.cd",
+      };
+      const prodApexBase = resolveAuthBaseOrigin(prodApexEnv);
+      expect(prodApexBase).toBe("https://safihub.cd");
+      expect(resolvePasskeyRpId(prodApexBase)).toBe("safihub.cd");
+      expect(resolveTrustedOrigins(prodApexEnv)).toEqual(
+        expect.arrayContaining(["https://safihub.cd", "https://www.safihub.cd"])
+      );
+      expect(resolvePasskeyOrigins(prodApexEnv)).toEqual(
+        expect.arrayContaining(["https://safihub.cd", "https://www.safihub.cd"])
+      );
+
+      const prodWwwEnv = {
+        NODE_ENV: "production",
+        BETTER_AUTH_URL: "https://www.safihub.cd",
+      };
+      const prodWwwBase = resolveAuthBaseOrigin(prodWwwEnv);
+      expect(resolvePasskeyRpId(prodWwwBase)).toBe("safihub.cd");
+      expect(resolvePasskeyOrigins(prodWwwEnv)).toEqual(
+        expect.arrayContaining(["https://www.safihub.cd", "https://safihub.cd"])
+      );
+
+      const previewEnv = {
+        NODE_ENV: "production",
+        VERCEL_ENV: "preview",
+        VERCEL_BRANCH_URL: "safihub-git-feat.vercel.app",
+        BETTER_AUTH_URL: "https://safihub.cd",
+      };
+      const previewBase = resolveAuthBaseOrigin(previewEnv);
+      expect(previewBase).toBe("https://safihub-git-feat.vercel.app");
+      expect(resolvePasskeyRpId(previewBase)).toBe(
+        "safihub-git-feat.vercel.app"
+      );
+      const previewPasskeyOrigins = resolvePasskeyOrigins(previewEnv) ?? [];
+      expect(previewPasskeyOrigins).toContain(
+        "https://safihub-git-feat.vercel.app"
+      );
+      expect(previewPasskeyOrigins).not.toContain(
+        "https://www.safihub-git-feat.vercel.app"
+      );
+
+      const devEnv = {
+        NODE_ENV: "development",
+        BETTER_AUTH_URL: "http://localhost:3000",
+      };
+      expect(resolveTrustedOrigins(devEnv)).toContain("http://localhost:*");
+      expect(resolvePasskeyOrigins(devEnv)).toBeUndefined();
+    });
+
+    it("completes end-to-end passkey registration across www sibling and alternate dev port while rejecting untrusted origins", async () => {
+      const encodeCborHeader = (major: number, length: number): Buffer => {
+        const prefix = major << 5;
+        if (length < 24) return Buffer.from([prefix | length]);
+        if (length < 256) return Buffer.from([prefix | 24, length]);
+        const out = Buffer.alloc(3);
+        out[0] = prefix | 25;
+        out.writeUInt16BE(length, 1);
+        return out;
+      };
+
+      const encodeCbor = (value: unknown): Buffer => {
+        if (typeof value === "number") {
+          if (value >= 0) return encodeCborHeader(0, value);
+          return encodeCborHeader(1, -1 - value);
+        }
+        if (Buffer.isBuffer(value) || value instanceof Uint8Array) {
+          const buf = Buffer.from(value);
+          return Buffer.concat([encodeCborHeader(2, buf.length), buf]);
+        }
+        if (typeof value === "string") {
+          const buf = Buffer.from(value, "utf8");
+          return Buffer.concat([encodeCborHeader(3, buf.length), buf]);
+        }
+        if (value instanceof Map) {
+          const parts: Buffer[] = [encodeCborHeader(5, value.size)];
+          for (const [k, v] of value.entries()) {
+            parts.push(encodeCbor(k), encodeCbor(v));
+          }
+          return Buffer.concat(parts);
+        }
+        throw new Error(`Unsupported CBOR test value: ${typeof value}`);
+      };
+
+      const buildAttestationPayload = (
+        challenge: string,
+        origin: string,
+        rpId: string
+      ) => {
+        const { publicKey } = crypto.generateKeyPairSync("ec", {
+          namedCurve: "P-256",
+        });
+        const jwk = publicKey.export({ format: "jwk" });
+        const coseKey = encodeCbor(
+          new Map<unknown, unknown>([
+            [1, 2],
+            [3, -7],
+            [-1, 1],
+            [-2, Buffer.from(jwk.x!, "base64url")],
+            [-3, Buffer.from(jwk.y!, "base64url")],
+          ])
+        );
+        const rpIdHash = crypto.createHash("sha256").update(rpId).digest();
+        const credId = crypto.randomBytes(32);
+        const credIdLen = Buffer.alloc(2);
+        credIdLen.writeUInt16BE(credId.length, 0);
+        const authData = Buffer.concat([
+          rpIdHash,
+          Buffer.from([0x45]),
+          Buffer.alloc(4),
+          Buffer.alloc(16),
+          credIdLen,
+          credId,
+          coseKey,
+        ]);
+        const attObj = encodeCbor(
+          new Map<unknown, unknown>([
+            ["fmt", "none"],
+            ["attStmt", new Map()],
+            ["authData", authData],
+          ])
+        );
+        const clientDataJSON = Buffer.from(
+          JSON.stringify({
+            type: "webauthn.create",
+            challenge,
+            origin,
+            crossOrigin: false,
+          })
+        );
+        const credIdB64 = credId.toString("base64url");
+        return {
+          id: credIdB64,
+          rawId: credIdB64,
+          type: "public-key",
+          response: {
+            clientDataJSON: clientDataJSON.toString("base64url"),
+            attestationObject: attObj.toString("base64url"),
+            transports: ["internal"],
+          },
+        };
+      };
+
+      const runRegistration = async (opts: {
+        env: Parameters<typeof resolveAuthBaseOrigin>[0];
+        requestOrigin: string;
+      }) => {
+        const store = {
+          user: [],
+          session: [],
+          account: [],
+          verification: [],
+          passkey: [],
+        };
+        const baseOrigin = resolveAuthBaseOrigin(opts.env);
+        const passkeyOrigins = resolvePasskeyOrigins(opts.env);
+        const rpID = resolvePasskeyRpId(baseOrigin);
+        const instance = betterAuth({
+          secret: "test_secret_32_characters_long_123456",
+          baseURL: baseOrigin,
+          trustedOrigins: resolveTrustedOrigins(opts.env),
+          advanced: {
+            disableOriginCheck: false,
+            disableCSRFCheck: false,
+          },
+          database: memoryAdapter(store),
+          emailAndPassword: { enabled: true },
+          session: { freshAge: 0 },
+          plugins: [
+            passkey({
+              rpID,
+              rpName: "SafiHub",
+              ...(passkeyOrigins ? { origin: passkeyOrigins } : {}),
+            }),
+          ],
+        });
+
+        const signUpRes = await instance.handler(
+          new Request(`${baseOrigin}/api/auth/sign-up/email`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin: baseOrigin,
+            },
+            body: JSON.stringify({
+              email: "passkey-e2e@example.com",
+              password: "Password123!",
+              name: "Passkey Tester",
+            }),
+          })
+        );
+        expect(signUpRes.status).toBe(200);
+        const sessionCookies = signUpRes.headers
+          .getSetCookie()
+          .map((c) => c.split(";")[0]);
+
+        const genRes = await instance.handler(
+          new Request(`${baseOrigin}/api/auth/passkey/generate-register-options`, {
+            method: "GET",
+            headers: {
+              cookie: sessionCookies.join("; "),
+              origin: opts.requestOrigin,
+            },
+          })
+        );
+        expect(genRes.status).toBe(200);
+        const genCookies = genRes.headers
+          .getSetCookie()
+          .map((c) => c.split(";")[0]);
+        const regOptions = (await genRes.json()) as {
+          challenge: string;
+          rp: { id: string };
+        };
+        expect(regOptions.rp.id).toBe(rpID);
+
+        const verifyRes = await instance.handler(
+          new Request(`${baseOrigin}/api/auth/passkey/verify-registration`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              cookie: [...sessionCookies, ...genCookies].join("; "),
+              origin: opts.requestOrigin,
+            },
+            body: JSON.stringify({
+              response: buildAttestationPayload(
+                regOptions.challenge,
+                opts.requestOrigin,
+                rpID
+              ),
+              name: "Test Device",
+            }),
+          })
+        );
+
+        return { verifyRes, store };
+      };
+
+      // 1. Production apex config accepting registration from www. sibling
+      const wwwResult = await runRegistration({
+        env: { NODE_ENV: "production", BETTER_AUTH_URL: "https://safihub.cd" },
+        requestOrigin: "https://www.safihub.cd",
+      });
+      expect(wwwResult.verifyRes.status).toBe(200);
+      expect(wwwResult.store.passkey).toHaveLength(1);
+
+      // 2. Development config accepting registration from alternate localhost port
+      const devAltPortResult = await runRegistration({
+        env: { NODE_ENV: "development", BETTER_AUTH_URL: "http://localhost:3000" },
+        requestOrigin: "http://localhost:3002",
+      });
+      expect(devAltPortResult.verifyRes.status).toBe(200);
+      expect(devAltPortResult.store.passkey).toHaveLength(1);
+
+      // 3. Untrusted origin rejected with 403
+      const untrustedResult = await runRegistration({
+        env: { NODE_ENV: "production", BETTER_AUTH_URL: "https://safihub.cd" },
+        requestOrigin: "https://evil.example",
+      });
+      expect(untrustedResult.verifyRes.status).toBe(403);
+      expect(untrustedResult.store.passkey).toHaveLength(0);
     });
   });
 

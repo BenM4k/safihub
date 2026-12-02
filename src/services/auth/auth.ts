@@ -9,6 +9,12 @@ import { db, schema } from "@/dal";
 import { sendPasswordResetEmail, sendVerificationEmail } from "@/services/email";
 
 import { ac, roles } from "./permissions";
+import {
+  resolveAuthBaseOrigin,
+  resolvePasskeyOrigins,
+  resolvePasskeyRpId,
+  resolveTrustedOrigins,
+} from "./auth-origins";
 
 function getAuthSecret(): string {
   if (process.env.NODE_ENV === "production") {
@@ -25,50 +31,9 @@ function getAuthSecret(): string {
   );
 }
 
-function getBaseOrigin(): string {
-  const raw = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-  try {
-    return new URL(raw).origin;
-  } catch {
-    return "http://localhost:3000";
-  }
-}
-
-function getTrustedOrigins(): string[] {
-  const candidates = [
-    process.env.BETTER_AUTH_URL,
-    process.env.NEXT_PUBLIC_APP_URL,
-    ...(process.env.NODE_ENV !== "production"
-      ? [
-          "http://localhost:3000",
-          "http://localhost:3001",
-          "http://127.0.0.1:3000",
-          "http://127.0.0.1:3001",
-        ]
-      : []),
-  ];
-  const origins = new Set<string>();
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    try {
-      origins.add(new URL(candidate).origin);
-    } catch {
-      // Ignore malformed env origin
-    }
-  }
-  return [...origins];
-}
-
-function getPasskeyRpId(origin: string): string {
-  try {
-    return new URL(origin).hostname;
-  } catch {
-    return "localhost";
-  }
-}
-
-const baseOrigin = getBaseOrigin();
-const trustedOrigins = getTrustedOrigins();
+const baseOrigin = resolveAuthBaseOrigin();
+const trustedOrigins = resolveTrustedOrigins();
+const passkeyOrigins = resolvePasskeyOrigins();
 const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
 
 /**
@@ -207,9 +172,9 @@ export const auth = betterAuth({
       bannedUserMessage: "Account is blocked. Please contact support.",
     }),
     passkey({
-      rpID: getPasskeyRpId(baseOrigin),
+      rpID: resolvePasskeyRpId(baseOrigin),
       rpName: "SafiHub",
-      origin: trustedOrigins.length > 0 ? trustedOrigins : baseOrigin,
+      ...(passkeyOrigins ? { origin: passkeyOrigins } : {}),
       registration: {
         afterVerification: async ({ verification }) => ({
           name: getAuthenticatorName(verification.registrationInfo?.aaguid),
