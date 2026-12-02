@@ -3,8 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Camera, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertTriangle, Camera, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import { openDisputeAction } from "@/actions/customer-order.actions";
 
 interface DisputeFormProps {
@@ -12,135 +17,162 @@ interface DisputeFormProps {
   orderCode: string;
 }
 
+type DisputeType = "loss" | "damage" | "payment" | "other";
+
 export function DisputeForm({ orderId, orderCode }: DisputeFormProps) {
   const t = useTranslations("disputes");
+  const tErrors = useTranslations("errors");
   const router = useRouter();
+  const [disputeType, setDisputeType] = useState<DisputeType>("loss");
+  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError(null);
 
-    const formData = new FormData(e.currentTarget);
+    const formData = new FormData();
+    formData.set("type", disputeType);
+    formData.set("description", description.trim());
+
     try {
       const res = await openDisputeAction(orderId, formData);
       if (!res.success) {
-        setError(res.error || "Impossible d'enregistrer le litige.");
+        setError(res.error || t("submitError"));
         setLoading(false);
         return;
       }
 
       setSuccess(true);
-      setTimeout(() => {
-        router.push(`/orders/${orderId}`);
-      }, 2000);
+      router.push(`/orders/${orderId}`);
     } catch {
-      setError("Une erreur inattendue est survenue.");
+      setError(tErrors("networkError"));
       setLoading(false);
     }
   };
 
   if (success) {
     return (
-      <div className="bg-emerald-50 rounded-3xl border border-emerald-200 p-8 text-center space-y-4 animate-in fade-in">
-        <div className="size-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-          <CheckCircle2 className="size-8" />
+      <div className="bg-success/10 rounded-3xl border border-success/30 p-8 text-center space-y-4 animate-enter">
+        <div className="size-16 rounded-full bg-success/15 text-success flex items-center justify-center mx-auto">
+          <CheckCircle2 className="size-8" aria-hidden="true" />
         </div>
-        <h3 className="text-xl font-black text-emerald-950">Litige enregistré</h3>
-        <p className="text-sm text-emerald-800 max-w-md mx-auto">
+        <h2 className="text-xl font-black text-heading">
+          {t("disputeOpenedTitle")}
+        </h2>
+        <p className="text-sm text-muted-foreground max-w-md mx-auto">
           {t("disputeOpenedSuccess")}
         </p>
       </div>
     );
   }
 
+  const reasons: Array<{ id: DisputeType; label: string }> = [
+    { id: "loss", label: t("reasonLoss") },
+    { id: "damage", label: t("reasonDamage") },
+    { id: "payment", label: t("reasonPayment") },
+    { id: "other", label: t("reasonOther") },
+  ];
+
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 shadow-xs space-y-6">
-      <div className="border-b border-slate-100 pb-4">
-        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
-          Commande #{orderCode}
+    <form
+      onSubmit={handleSubmit}
+      className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-xs space-y-6"
+    >
+      <div className="border-b border-border pb-4">
+        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider block">
+          {t("orderReference", { code: orderCode })}
         </span>
-        <h2 className="text-xl font-black text-slate-900 mt-1">
-          {t("title")}
-        </h2>
-        <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
+        <h1 className="text-xl font-black text-heading mt-1">{t("title")}</h1>
+        <p className="text-xs sm:text-sm text-muted-foreground mt-1 leading-relaxed">
           {t("subtitle")}
         </p>
       </div>
 
       {error && (
-        <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">
-          {error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       <div className="space-y-3">
-        <label className="text-xs font-bold text-slate-700 block uppercase tracking-wider">
+        <Label className="text-xs font-bold text-foreground block uppercase tracking-wider">
           {t("reasonLabel")}
-        </label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {[
-            { id: "loss", label: t("reasonLoss") },
-            { id: "damage", label: t("reasonDamage") },
-            { id: "payment", label: t("reasonPayment") },
-            { id: "other", label: t("reasonOther") },
-          ].map((item, idx) => (
-            <label
-              key={item.id}
-              className="flex items-center gap-3 p-3.5 rounded-2xl border border-slate-200 hover:border-slate-300 cursor-pointer has-checked:border-primary has-checked:bg-primary/5 transition"
-            >
-              <input
-                type="radio"
-                name="type"
-                value={item.id}
-                defaultChecked={idx === 0}
-                className="size-4 text-primary accent-primary"
-              />
-              <span className="text-xs sm:text-sm font-semibold text-slate-800">
-                {item.label}
-              </span>
-            </label>
-          ))}
-        </div>
+        </Label>
+        <RadioGroup
+          value={disputeType}
+          onValueChange={(val) => setDisputeType(val as DisputeType)}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
+          {reasons.map((item) => {
+            const active = disputeType === item.id;
+            return (
+              <Label
+                key={item.id}
+                htmlFor={`dispute-reason-${item.id}`}
+                className={`min-h-11 flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer card-interactive ${
+                  active
+                    ? "border-primary bg-primary/10 text-heading"
+                    : "border-border bg-muted/30 text-foreground hover:border-border-strong"
+                }`}
+              >
+                <RadioGroupItem
+                  id={`dispute-reason-${item.id}`}
+                  value={item.id}
+                />
+                <span className="text-xs sm:text-sm font-semibold">
+                  {item.label}
+                </span>
+              </Label>
+            );
+          })}
+        </RadioGroup>
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="description" className="text-xs font-bold text-slate-700 block uppercase tracking-wider">
+        <Label
+          htmlFor="dispute-description"
+          className="text-xs font-bold text-foreground block uppercase tracking-wider"
+        >
           {t("descriptionLabel")}
-        </label>
-        <textarea
-          id="description"
+        </Label>
+        <Textarea
+          id="dispute-description"
           name="description"
           required
+          minLength={5}
+          maxLength={2000}
           rows={4}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
           placeholder={t("descriptionPlaceholder")}
-          className="w-full rounded-2xl border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
+          className="rounded-2xl text-base sm:text-sm"
         />
       </div>
 
-      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3 text-slate-500 text-xs">
-        <Camera className="size-4 text-slate-400 shrink-0 mt-0.5" />
-        <p className="leading-relaxed">
-          {t("photosNote")}
-        </p>
+      <div className="p-4 rounded-2xl bg-muted/50 border border-border flex items-start gap-3 text-muted-foreground text-xs">
+        <Camera className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+        <p className="leading-relaxed">{t("photosNote")}</p>
       </div>
 
       <Button
         type="submit"
+        variant="destructive"
         disabled={loading}
-        className="w-full font-black py-6 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white shadow-md text-sm"
+        className="w-full min-h-12 font-bold rounded-2xl shadow-md text-sm gap-2 press"
       >
         {loading ? (
           <>
-            <Loader2 className="size-4 animate-spin mr-2" />
+            <Spinner className="size-4" aria-label={t("submitting")} />
             <span>{t("submitting")}</span>
           </>
         ) : (
           <>
-            <AlertTriangle className="size-4 mr-2" />
+            <AlertTriangle className="size-4" aria-hidden="true" />
             <span>{t("submit")}</span>
           </>
         )}

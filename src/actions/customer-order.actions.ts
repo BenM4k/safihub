@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/services/auth";
-import { rateLimitCheckout } from "@/services/abuse";
+import { rateLimitCheckout, rateLimitTrackingMutation } from "@/services/abuse";
+import { extractClientIp } from "@/lib/http/client-ip";
+import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
 import type { TimeSlot } from "@/services/availability";
 import {
   approveCustomerPriceAdjustment,
@@ -249,21 +251,71 @@ export async function checkoutOrderAction(
   };
 }
 
+const orderIdSchema = z.string().uuid();
+
+const cancelOrderSchema = z.object({
+  orderId: orderIdSchema,
+  reason: z.string().trim().max(500).optional(),
+});
+
+const trackingMutationSchema = z.object({
+  orderId: orderIdSchema,
+  method: z.enum(["app", "tracking_link"]).default("app"),
+  trackingToken: z.string().trim().min(1).max(200).optional(),
+});
+
+const declineAdjustmentSchema = trackingMutationSchema.extend({
+  reason: z.string().trim().max(500).optional(),
+});
+
+const openDisputeSchema = z.object({
+  orderId: orderIdSchema,
+  type: z.enum(["loss", "damage", "payment", "other"]).default("other"),
+  description: z.string().trim().min(5).max(2000),
+});
+
+async function enforceTrackingLinkRateLimit(
+  method: "app" | "tracking_link",
+  trackingToken?: string
+): Promise<boolean> {
+  if (method !== "tracking_link") return true;
+  const reqHeaders = await headers();
+  const clientIp = extractClientIp(reqHeaders) ?? "unknown";
+  const limit = await rateLimitTrackingMutation(
+    clientIp,
+    trackingToken || "missing"
+  );
+  return limit.allowed;
+}
+
 export async function cancelOrderAction(
   orderId: string,
   reason?: string
 ): Promise<{ success: boolean; error?: string }> {
+  const tErrors = await getTranslations("errors");
+  const parsed = cancelOrderSchema.safeParse({ orderId, reason });
+  if (!parsed.success) {
+    return { success: false, error: tErrors("invalidOrderId") };
+  }
+
   const user = await getCurrentUser({ fresh: true });
   if (!user) {
-    return { success: false, error: "Vous devez être connecté pour annuler." };
+    return { success: false, error: tErrors("unauthorized") };
   }
 
-  const res = await cancelCustomerOrder(orderId, user.id, reason);
+  const res = await cancelCustomerOrder(
+    parsed.data.orderId,
+    user.id,
+    parsed.data.reason
+  );
   if (!res.ok) {
-    return { success: false, error: res.error };
+    return {
+      success: false,
+      error: tErrors(resolvePublicErrorKey(res.error, "generic")),
+    };
   }
 
-  revalidatePath(`/orders/${orderId}`);
+  revalidatePath(`/orders/${parsed.data.orderId}`);
   revalidatePath("/orders");
   revalidatePath("/partner", "layout");
   return { success: true };
@@ -274,21 +326,50 @@ export async function approvePriceAdjustmentAction(
   method: "app" | "tracking_link" = "app",
   trackingToken?: string
 ): Promise<{ success: boolean; error?: string }> {
+  const tErrors = await getTranslations("errors");
+  const parsed = trackingMutationSchema.safeParse({
+    orderId,
+    method,
+    trackingToken,
+  });
+  if (!parsed.success) {
+    return { success: false, error: tErrors("invalidInput") };
+  }
+
+  const allowed = await enforceTrackingLinkRateLimit(
+    parsed.data.method,
+    parsed.data.trackingToken
+  );
+  if (!allowed) {
+    return { success: false, error: tErrors("rateLimited") };
+  }
+
   const user = await getCurrentUser({ fresh: true });
-  if (method === "app" && !user) {
-    return { success: false, error: "Vous devez être connecté pour valider cet ajustement." };
+  if (parsed.data.method === "app" && !user) {
+    return { success: false, error: tErrors("unauthorized") };
+  }
+  if (parsed.data.method === "tracking_link" && !parsed.data.trackingToken) {
+    return { success: false, error: tErrors("invalidToken") };
   }
   const actorId = user?.id || "guest-customer";
 
-  const res = await approveCustomerPriceAdjustment(orderId, actorId, method, trackingToken);
+  const res = await approveCustomerPriceAdjustment(
+    parsed.data.orderId,
+    actorId,
+    parsed.data.method,
+    parsed.data.trackingToken
+  );
   if (!res.ok) {
-    return { success: false, error: res.error };
+    return {
+      success: false,
+      error: tErrors(resolvePublicErrorKey(res.error, "generic")),
+    };
   }
 
-  revalidatePath(`/orders/${orderId}`);
+  revalidatePath(`/orders/${parsed.data.orderId}`);
   revalidatePath("/orders");
-  if (trackingToken) {
-    revalidatePath(`/track/${trackingToken}`);
+  if (parsed.data.trackingToken) {
+    revalidatePath(`/track/${parsed.data.trackingToken}`);
   }
   return { success: true };
 }
@@ -299,64 +380,112 @@ export async function declinePriceAdjustmentAction(
   reason?: string,
   trackingToken?: string
 ): Promise<{ success: boolean; error?: string }> {
+  const tErrors = await getTranslations("errors");
+  const parsed = declineAdjustmentSchema.safeParse({
+    orderId,
+    method,
+    reason,
+    trackingToken,
+  });
+  if (!parsed.success) {
+    return { success: false, error: tErrors("invalidInput") };
+  }
+
+  const allowed = await enforceTrackingLinkRateLimit(
+    parsed.data.method,
+    parsed.data.trackingToken
+  );
+  if (!allowed) {
+    return { success: false, error: tErrors("rateLimited") };
+  }
+
   const user = await getCurrentUser({ fresh: true });
-  if (method === "app" && !user) {
-    return { success: false, error: "Vous devez être connecté pour refuser cet ajustement." };
+  if (parsed.data.method === "app" && !user) {
+    return { success: false, error: tErrors("unauthorized") };
+  }
+  if (parsed.data.method === "tracking_link" && !parsed.data.trackingToken) {
+    return { success: false, error: tErrors("invalidToken") };
   }
   const actorId = user?.id || "guest-customer";
 
-  const res = await declineCustomerPriceAdjustment(orderId, actorId, method, reason, trackingToken);
+  const res = await declineCustomerPriceAdjustment(
+    parsed.data.orderId,
+    actorId,
+    parsed.data.method,
+    parsed.data.reason,
+    parsed.data.trackingToken
+  );
   if (!res.ok) {
-    return { success: false, error: res.error };
+    return {
+      success: false,
+      error: tErrors(resolvePublicErrorKey(res.error, "generic")),
+    };
   }
 
-  revalidatePath(`/orders/${orderId}`);
+  revalidatePath(`/orders/${parsed.data.orderId}`);
   revalidatePath("/orders");
-  if (trackingToken) {
-    revalidatePath(`/track/${trackingToken}`);
+  if (parsed.data.trackingToken) {
+    revalidatePath(`/track/${parsed.data.trackingToken}`);
   }
   return { success: true };
 }
 
+/**
+ * Confirms the delivery slot for a ready order.
+ * Never accepts client-clock timestamps: the server confirms the order's proposed
+ * slot or computes the next valid Bukavu delivery slot using the server clock.
+ */
 export async function confirmDeliverySlotAction(
   orderId: string,
-  slotStart?: string,
-  slotEnd?: string,
   method: "app" | "tracking_link" = "app",
   trackingToken?: string
 ): Promise<{ success: boolean; error?: string }> {
+  const tErrors = await getTranslations("errors");
+  const parsed = trackingMutationSchema.safeParse({
+    orderId,
+    method,
+    trackingToken,
+  });
+  if (!parsed.success) {
+    return { success: false, error: tErrors("invalidInput") };
+  }
+
+  const allowed = await enforceTrackingLinkRateLimit(
+    parsed.data.method,
+    parsed.data.trackingToken
+  );
+  if (!allowed) {
+    return { success: false, error: tErrors("rateLimited") };
+  }
+
   const user = await getCurrentUser({ fresh: true });
-  if (method === "app" && !user) {
-    return { success: false, error: "Vous devez être connecté pour confirmer le créneau." };
+  if (parsed.data.method === "app" && !user) {
+    return { success: false, error: tErrors("unauthorized") };
+  }
+  if (parsed.data.method === "tracking_link" && !parsed.data.trackingToken) {
+    return { success: false, error: tErrors("invalidToken") };
   }
   const actorId = user?.id || "guest-customer";
 
-  let slot: { start: Date; end: Date } | undefined;
-  if (slotStart && slotEnd) {
-    const start = new Date(slotStart);
-    const end = new Date(slotEnd);
-    if (isNaN(start.getTime()) || isNaN(end.getTime()) || end.getTime() <= start.getTime()) {
-      return { success: false, error: "Créneau de livraison invalide." };
-    }
-    slot = { start, end };
-  }
-
   const res = await confirmCustomerDeliverySlot(
-    orderId,
+    parsed.data.orderId,
     actorId,
-    slot,
-    method,
-    trackingToken
+    undefined,
+    parsed.data.method,
+    parsed.data.trackingToken
   );
 
   if (!res.ok) {
-    return { success: false, error: res.error };
+    return {
+      success: false,
+      error: tErrors(resolvePublicErrorKey(res.error, "generic")),
+    };
   }
 
-  revalidatePath(`/orders/${orderId}`);
+  revalidatePath(`/orders/${parsed.data.orderId}`);
   revalidatePath("/orders");
-  if (trackingToken) {
-    revalidatePath(`/track/${trackingToken}`);
+  if (parsed.data.trackingToken) {
+    revalidatePath(`/track/${parsed.data.trackingToken}`);
   }
   return { success: true };
 }
@@ -365,36 +494,37 @@ export async function openDisputeAction(
   orderId: string,
   formData: FormData
 ): Promise<{ success: boolean; disputeId?: string; error?: string }> {
+  const tErrors = await getTranslations("errors");
   const user = await getCurrentUser({ fresh: true });
   if (!user) {
-    return { success: false, error: "Vous devez être connecté pour ouvrir un litige." };
+    return { success: false, error: tErrors("unauthorized") };
   }
 
-  const rawType = formData.get("type")?.toString();
-  let type: "loss" | "damage" | "payment" | "other" = "other";
-  if (rawType !== undefined && rawType !== null && rawType !== "") {
-    if (rawType === "loss" || rawType === "damage" || rawType === "payment" || rawType === "other") {
-      type = rawType;
-    } else {
-      return { success: false, error: "Type de litige invalide." };
-    }
-  }
-  const description = formData.get("description")?.toString() || "";
+  const rawType = formData.get("type")?.toString() || "other";
+  const rawDescription = formData.get("description")?.toString() || "";
 
-  if (!description.trim()) {
-    return { success: false, error: "Veuillez fournir un motif détaillé du litige." };
+  const parsed = openDisputeSchema.safeParse({
+    orderId,
+    type: rawType,
+    description: rawDescription,
+  });
+  if (!parsed.success) {
+    return { success: false, error: tErrors("invalidInput") };
   }
 
-  const res = await openCustomerOrderDispute(orderId, user.id, {
-    type,
-    description,
+  const res = await openCustomerOrderDispute(parsed.data.orderId, user.id, {
+    type: parsed.data.type,
+    description: parsed.data.description,
   });
 
   if (!res.ok) {
-    return { success: false, error: res.error };
+    return {
+      success: false,
+      error: tErrors(resolvePublicErrorKey(res.error, "generic")),
+    };
   }
 
-  revalidatePath(`/orders/${orderId}`);
+  revalidatePath(`/orders/${parsed.data.orderId}`);
   revalidatePath("/orders");
   revalidatePath("/admin/orders");
   return { success: true, disputeId: res.value.disputeId };
@@ -419,6 +549,15 @@ export interface ReorderPastOrderActionResult {
 export async function reorderPastOrderAction(
   orderId: string
 ): Promise<ReorderPastOrderActionResult> {
+  const parsedId = orderIdSchema.safeParse(orderId);
+  if (!parsedId.success) {
+    return {
+      success: false,
+      errorCode: "ORDER_NOT_FOUND",
+      error: "ORDER_NOT_FOUND",
+    };
+  }
+
   const user = await getCurrentUser({ fresh: true });
   if (!user) {
     return {
@@ -428,7 +567,7 @@ export async function reorderPastOrderAction(
     };
   }
 
-  const res = await reorderPastOrder(orderId, user.id);
+  const res = await reorderPastOrder(parsedId.data, user.id);
   if (!res.ok) {
     return {
       success: false,

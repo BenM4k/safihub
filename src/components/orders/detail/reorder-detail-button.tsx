@@ -23,7 +23,9 @@ export function ReorderDetailButton({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const restoreCartFromOrder = useCartStore((s) => s.restoreCartFromOrder);
-  const setCustomerNeighborhoodId = useCartStore((s) => s.setCustomerNeighborhoodId);
+  const setCustomerNeighborhoodId = useCartStore(
+    (s) => s.setCustomerNeighborhoodId
+  );
 
   if (!isPast) return null;
 
@@ -34,7 +36,9 @@ export function ReorderDetailButton({
     try {
       const res = await reorderPastOrderAction(orderId);
       if (!res.success || !res.data) {
-        setErrorMessage(formatReorderErrorMessage(res.errorCode || res.error, t));
+        setErrorMessage(
+          formatReorderErrorMessage(res.errorCode || res.error, t)
+        );
         return;
       }
 
@@ -56,15 +60,21 @@ export function ReorderDetailButton({
     <div className="space-y-2">
       <Button
         type="button"
+        variant="primary"
         onClick={handleReorder}
         disabled={isReordering}
-        className="w-full sm:w-auto font-black bg-violet-600 hover:bg-violet-700 text-white text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
+        className="w-full sm:w-auto min-h-11 font-bold text-xs sm:text-sm gap-2 cursor-pointer press"
       >
-        <RotateCcw className={cn("size-4", isReordering && "animate-spin")} />
+        <RotateCcw
+          className={cn("size-4", isReordering && "animate-spin")}
+          aria-hidden="true"
+        />
         <span>{isReordering ? t("orderAgainLoading") : t("orderAgain")}</span>
       </Button>
       {errorMessage && (
-        <p className="text-xs text-rose-600 font-medium">{errorMessage}</p>
+        <p role="alert" className="text-xs text-destructive font-medium">
+          {errorMessage}
+        </p>
       )}
     </div>
   );

@@ -3,9 +3,12 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Search, ArrowRight, Package, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { formatCdf, formatInteger } from "@/lib/format/locale-format";
 import type { OrderListItemRecord } from "@/dal";
 
 interface TrackLookupCardProps {
@@ -14,6 +17,7 @@ interface TrackLookupCardProps {
 
 export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
   const t = useTranslations("track");
+  const locale = useLocale();
   const router = useRouter();
   const [tokenInput, setTokenInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -45,8 +49,7 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
   return (
     <div className="flex-1 flex flex-col items-center justify-center min-h-[calc(100dvh-16rem)] py-8 sm:py-12 px-4 w-full">
       <div className="w-full max-w-lg mx-auto flex flex-col items-center">
-        {/* Main centered card */}
-        <div className="w-full p-8 sm:p-10 bg-card rounded-3xl border border-border shadow-xs flex flex-col items-center text-center">
+        <div className="w-full p-6 sm:p-10 bg-card rounded-3xl border border-border shadow-xs flex flex-col items-center text-center">
           <div className="size-16 sm:size-20 rounded-3xl bg-primary/10 text-primary flex items-center justify-center mb-5 shadow-2xs">
             <Search className="size-8 sm:size-10" />
           </div>
@@ -60,10 +63,10 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
 
           <form onSubmit={handleSubmit} className="w-full space-y-3">
             <div className="relative">
-              <label htmlFor="track-token-input" className="sr-only">
+              <Label htmlFor="track-token-input" className="sr-only">
                 {t("inputPlaceholder")}
-              </label>
-              <input
+              </Label>
+              <Input
                 id="track-token-input"
                 type="text"
                 value={tokenInput}
@@ -74,12 +77,15 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? "track-token-error" : undefined}
                 placeholder={t("inputPlaceholder")}
-                className="w-full px-4 py-3.5 rounded-2xl border border-border bg-muted/60 text-base font-medium text-foreground placeholder:text-muted-foreground focus:bg-card focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition"
+                className="min-h-12 px-4 rounded-2xl bg-muted/60 text-base font-medium focus:bg-card"
               />
             </div>
 
             {error && (
-              <p id="track-token-error" className="text-xs text-rose-600 dark:text-rose-400 font-medium text-left px-1">
+              <p
+                id="track-token-error"
+                className="text-xs text-destructive font-medium text-left px-1"
+              >
                 {error}
               </p>
             )}
@@ -88,7 +94,7 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
               type="submit"
               variant="primary"
               size="lg"
-              className="w-full font-bold gap-2 py-3.5 rounded-xl shadow-sm cursor-pointer"
+              className="w-full min-h-11 font-bold gap-2 rounded-xl shadow-sm press"
             >
               <span>{t("searchButton")}</span>
               <ArrowRight className="size-4" />
@@ -96,7 +102,6 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
           </form>
         </div>
 
-        {/* If user is logged in and has active/recent orders, display quick access */}
         {recentOrders.length > 0 && (
           <div className="w-full mt-6 p-5 sm:p-6 bg-card rounded-3xl border border-border shadow-2xs space-y-3">
             <div className="flex items-center justify-between border-b border-border pb-2.5">
@@ -106,7 +111,7 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
               </span>
               <Link
                 href="/orders"
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 min-h-9 px-1"
               >
                 <span>{t("viewOrder")}</span>
                 <ArrowUpRight className="size-3" />
@@ -114,26 +119,44 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
             </div>
 
             <div className="divide-y divide-border">
-              {recentOrders.slice(0, 3).map((ord) => (
-                <div
-                  key={ord.id}
-                  className="py-2.5 flex items-center justify-between gap-3 text-left"
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-heading truncate">
-                      {ord.code} • {ord.houseName}
-                    </p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {ord.totalDue.toLocaleString("fr-FR")} {ord.currency}
-                    </p>
+              {recentOrders.slice(0, 3).map((ord) => {
+                const formattedTotal =
+                  ord.currency === "CDF"
+                    ? formatCdf(ord.totalDue, locale)
+                    : `${formatInteger(ord.totalDue, locale)} ${ord.currency}`;
+
+                return (
+                  <div
+                    key={ord.id}
+                    className="py-2.5 flex items-center justify-between gap-3 text-left"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-heading truncate">
+                        {ord.code} • {ord.houseName}
+                      </p>
+                      <p className="text-[11px] text-muted-foreground tabular-nums">
+                        {formattedTotal}
+                      </p>
+                    </div>
+                    <Button
+                      asChild
+                      variant="outline"
+                      size="sm"
+                      className="rounded-lg text-xs font-semibold min-h-10 shrink-0 press"
+                    >
+                      <Link
+                        href={
+                          ord.trackingToken
+                            ? `/track/${ord.trackingToken}`
+                            : `/orders/${ord.id}`
+                        }
+                      >
+                        {t("viewOrder")}
+                      </Link>
+                    </Button>
                   </div>
-                  <Button asChild variant="outline" size="sm" className="rounded-lg text-xs font-semibold h-8 shrink-0">
-                    <Link href={ord.trackingToken ? `/track/${ord.trackingToken}` : `/orders/${ord.id}`}>
-                      {t("viewOrder")}
-                    </Link>
-                  </Button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

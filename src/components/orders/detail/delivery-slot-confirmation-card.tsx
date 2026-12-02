@@ -1,11 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { useTranslations } from "next-intl";
-import { Sparkles, Calendar, Check, Loader2 } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { Sparkles, Calendar, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Spinner } from "@/components/ui/spinner";
 import { confirmDeliverySlotAction } from "@/actions/customer-order.actions";
-import { formatBukavuDateTime } from "@/services/availability/bukavu-time";
+import {
+  formatBukavuDateTime,
+  formatBukavuTime,
+} from "@/lib/format/locale-format";
 
 interface DeliverySlotConfirmationCardProps {
   orderId: string;
@@ -25,6 +30,8 @@ export function DeliverySlotConfirmationCard({
   trackingToken,
 }: DeliverySlotConfirmationCardProps) {
   const t = useTranslations("orders");
+  const tErrors = useTranslations("errors");
+  const locale = useLocale();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,20 +41,16 @@ export function DeliverySlotConfirmationCard({
     setLoading(true);
     setError(null);
     try {
-      const start = deliverySlotStart ?? new Date(Date.now() + 24 * 3600 * 1000);
-      const end = deliverySlotEnd ?? new Date(Date.now() + 26 * 3600 * 1000);
       const res = await confirmDeliverySlotAction(
         orderId,
-        start.toISOString(),
-        end.toISOString(),
         method,
         trackingToken
       );
       if (!res.success) {
-        setError(res.error || "Impossible de confirmer le créneau.");
+        setError(res.error || t("confirmSlotError"));
       }
     } catch {
-      setError("Erreur réseau inattendue.");
+      setError(tErrors("networkError"));
     } finally {
       setLoading(false);
     }
@@ -56,7 +59,10 @@ export function DeliverySlotConfirmationCard({
   return (
     <div className="bg-primary/10 rounded-3xl border border-primary/20 p-5 sm:p-6 text-foreground space-y-4">
       <div className="flex items-start gap-3">
-        <Sparkles className="size-5 text-primary shrink-0 mt-0.5" />
+        <Sparkles
+          className="size-5 text-primary shrink-0 mt-0.5"
+          aria-hidden="true"
+        />
         <div className="text-xs sm:text-sm space-y-1">
           <p className="font-bold text-heading">{t("readyForDeliveryTitle")}</p>
           <p className="text-muted-foreground leading-relaxed">
@@ -66,37 +72,48 @@ export function DeliverySlotConfirmationCard({
       </div>
 
       <div className="p-3.5 bg-card rounded-2xl border border-border flex items-center gap-3">
-        <Calendar className="size-5 text-primary shrink-0" />
+        <Calendar
+          className="size-5 text-primary shrink-0"
+          aria-hidden="true"
+        />
         <div className="text-xs">
-          <span className="font-bold text-foreground block">Créneau proposé par l&apos;atelier :</span>
+          <span className="font-bold text-foreground block">
+            {t("proposedSlotLabel")}
+          </span>
           <span className="text-primary font-black text-sm">
             {deliverySlotStart ? (
               <>
-                {formatBukavuDateTime(deliverySlotStart)}
-                {deliverySlotEnd && ` — ${new Date(deliverySlotEnd).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}`}
+                {formatBukavuDateTime(deliverySlotStart, locale)}
+                {deliverySlotEnd &&
+                  ` — ${formatBukavuTime(deliverySlotEnd, locale)}`}
               </>
             ) : (
-              "Demain à partir de 09:00"
+              t("defaultDeliverySlotFallback")
             )}
           </span>
         </div>
       </div>
 
       {error && (
-        <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs font-semibold">
-          {error}
-        </div>
+        <Alert variant="destructive">
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       <div className="flex flex-col sm:flex-row gap-3 pt-1">
         <Button
           type="button"
+          variant="primary"
           disabled={loading}
           onClick={handleConfirm}
-          className="font-bold bg-primary hover:bg-primary/90 text-primary-foreground text-xs sm:text-sm"
+          className="min-h-11 font-bold text-xs sm:text-sm gap-1.5 press"
         >
-          {loading ? <Loader2 className="size-3.5 animate-spin mr-1.5" /> : <Check className="size-4 mr-1.5" />}
-          {t("confirmSlot")}
+          {loading ? (
+            <Spinner className="size-3.5" aria-label={t("confirmSlot")} />
+          ) : (
+            <Check className="size-4" aria-hidden="true" />
+          )}
+          <span>{t("confirmSlot")}</span>
         </Button>
       </div>
     </div>
