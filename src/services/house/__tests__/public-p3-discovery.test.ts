@@ -1,14 +1,16 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildHousesFilterUrl,
   parseHousesSearchParams,
 } from "@/lib/houses-query";
+import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
 import { coverageRequestSchema } from "@/services/coverage/customer-coverage.service";
 import { partnerApplicationSchema } from "@/lib/validations/partner-application.schema";
 import { evaluateTodayOpeningStatus } from "@/dal/customer-houses.dal";
 import {
   clearRateLimitStore,
   rateLimitCoverageRequest,
+  rateLimitCoverageRequestByIp,
   rateLimitNearbySearch,
 } from "@/services/abuse/rate-limiter";
 import { verifyTurnstileToken } from "@/services/abuse/turnstile.service";
@@ -18,6 +20,10 @@ const VALID_UUID = "11111111-1111-4111-8111-111111111111";
 describe("Public Phase 3 Discovery, Coverage & Partner Apply", () => {
   beforeEach(() => {
     clearRateLimitStore();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
   });
 
   describe("parseHousesSearchParams & buildHousesFilterUrl", () => {
@@ -211,6 +217,17 @@ describe("Public Phase 3 Discovery, Coverage & Partner Apply", () => {
       ).toBe(false);
     });
 
+    it("throttles aggregate coverage requests per IP after 20 attempts", async () => {
+      for (let i = 0; i < 20; i++) {
+        expect(
+          (await rateLimitCoverageRequestByIp("198.51.100.9")).allowed
+        ).toBe(true);
+      }
+      expect(
+        (await rateLimitCoverageRequestByIp("198.51.100.9")).allowed
+      ).toBe(false);
+    });
+
     it("throttles nearby searches after 30 attempts per IP", async () => {
       for (let i = 0; i < 30; i++) {
         expect((await rateLimitNearbySearch("198.51.100.2")).allowed).toBe(
@@ -290,6 +307,39 @@ describe("Public Phase 3 Discovery, Coverage & Partner Apply", () => {
         forceVerify: true,
       });
       expect(replayRes.ok).toBe(false);
+    });
+
+    it("fails closed in production when TURNSTILE_SECRET_KEY is missing", async () => {
+      vi.stubEnv("NODE_ENV", "production");
+      vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+
+      const res = await verifyTurnstileToken({
+        token: "any-token",
+        expectedAction: "coverage-request",
+      });
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error).toBe("CAPTCHA_VERIFICATION_FAILED");
+      }
+    });
+  });
+
+  describe("Review & Location structured error code resolution", () => {
+    it("maps domain codes to localized errors namespace keys", () => {
+      expect(resolvePublicErrorKey("ORDER_NOT_DELIVERED")).toBe(
+        "orderNotDelivered"
+      );
+      expect(resolvePublicErrorKey("DUPLICATE_REVIEW")).toBe("duplicateReview");
+      expect(resolvePublicErrorKey("DUPLICATE_REVIEW_REPLY")).toBe(
+        "duplicateReviewReply"
+      );
+      expect(resolvePublicErrorKey("MODERATION_REASON_REQUIRED")).toBe(
+        "moderationReasonRequired"
+      );
+      expect(resolvePublicErrorKey("NOT_FOUND")).toBe("notFoundTitle");
+      expect(resolvePublicErrorKey("SERVICE_UNAVAILABLE")).toBe(
+        "serviceUnavailable"
+      );
     });
   });
 });

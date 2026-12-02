@@ -1,5 +1,6 @@
 "use client";
 
+import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import { MapPin, Navigation, Droplets, Zap, FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,11 +12,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { PartnerApplicationInput } from "@/lib/validations/partner-application.schema";
 
 interface PartnerApplicationOperationsFieldsProps {
   neighborhoods: { id: string; name: string }[];
   selectedNeighborhoodId: string;
   onSelectNeighborhoodId: (id: string) => void;
+  register: UseFormRegister<PartnerApplicationInput>;
+  errors: FieldErrors<PartnerApplicationInput>;
   disabled?: boolean;
   t: (key: string) => string;
 }
@@ -24,6 +28,8 @@ export function PartnerApplicationOperationsFields({
   neighborhoods,
   selectedNeighborhoodId,
   onSelectNeighborhoodId,
+  register,
+  errors,
   disabled,
   t,
 }: PartnerApplicationOperationsFieldsProps) {
@@ -50,6 +56,7 @@ export function PartnerApplicationOperationsFields({
             >
               <SelectTrigger
                 id="partner-neighborhood-select"
+                aria-invalid={Boolean(errors.neighborhoodId)}
                 className="w-full min-h-11 text-base sm:text-sm"
               >
                 <SelectValue placeholder={t("selectNeighborhood")} />
@@ -62,11 +69,11 @@ export function PartnerApplicationOperationsFields({
                 ))}
               </SelectContent>
             </Select>
-            <input
-              type="hidden"
-              name="neighborhoodId"
-              value={selectedNeighborhoodId}
-            />
+            {errors.neighborhoodId?.message && (
+              <p role="alert" className="text-xs text-destructive font-medium">
+                {errors.neighborhoodId.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -83,13 +90,19 @@ export function PartnerApplicationOperationsFields({
               />
               <Input
                 id="neighborhoodText"
-                name="neighborhoodText"
                 maxLength={120}
                 placeholder={t("addressPlaceholder")}
                 disabled={disabled}
+                aria-invalid={Boolean(errors.neighborhoodText)}
                 className="pl-10 text-base sm:text-sm"
+                {...register("neighborhoodText")}
               />
             </div>
+            {errors.neighborhoodText?.message && (
+              <p role="alert" className="text-xs text-destructive font-medium">
+                {errors.neighborhoodText.message}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -115,11 +128,11 @@ export function PartnerApplicationOperationsFields({
               />
               <Input
                 id="servicesNote"
-                name="servicesNote"
                 maxLength={300}
                 placeholder={t("waterSupplyPlaceholder")}
                 disabled={disabled}
                 className="pl-10 text-base sm:text-sm"
+                {...register("servicesNote")}
               />
             </div>
           </div>
@@ -138,11 +151,11 @@ export function PartnerApplicationOperationsFields({
               />
               <Input
                 id="hoursNote"
-                name="hoursNote"
                 maxLength={200}
                 placeholder={t("electricitySupplyPlaceholder")}
                 disabled={disabled}
                 className="pl-10 text-base sm:text-sm"
+                {...register("hoursNote")}
               />
             </div>
           </div>
@@ -163,12 +176,12 @@ export function PartnerApplicationOperationsFields({
           />
           <Textarea
             id="message"
-            name="message"
             rows={3}
             maxLength={1000}
             placeholder={t("notesPlaceholder")}
             disabled={disabled}
             className="pl-10 resize-none text-base sm:text-sm"
+            {...register("message")}
           />
         </div>
       </div>

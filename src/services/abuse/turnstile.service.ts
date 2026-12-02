@@ -54,12 +54,18 @@ export async function verifyTurnstileToken(
     options.secretKeyOverride ?? process.env.TURNSTILE_SECRET_KEY?.trim();
 
   if (!options.forceVerify) {
-    if (process.env.NODE_ENV === "test" || !secretKey) {
+    if (process.env.NODE_ENV === "test") {
+      return ok(true);
+    }
+    if (!secretKey && process.env.NODE_ENV !== "production") {
       return ok(true);
     }
   }
 
   if (!secretKey) {
+    console.error(
+      "[turnstile] TURNSTILE_SECRET_KEY is missing in production; rejecting request."
+    );
     return err("CAPTCHA_VERIFICATION_FAILED");
   }
 

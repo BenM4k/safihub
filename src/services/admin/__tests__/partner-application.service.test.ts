@@ -249,6 +249,33 @@ describe("Partner Application Pipeline", () => {
       }
       expect(rateLimitPartnerApplication).toHaveBeenCalledWith("email:spammer@example.com");
     });
+
+    it("skips duplicate IP rate-limit charge when skipIpRateLimit is true while preserving email limit", async () => {
+      vi.mocked(rateLimitPartnerApplication).mockResolvedValueOnce({
+        allowed: false,
+        remaining: 0,
+        resetSeconds: 60,
+      });
+
+      const res = await submitPartnerApplication({
+        houseName: "Pressing Test",
+        contactName: "Amani",
+        phone: "+243999000123",
+        email: "spammer@example.com",
+        neighborhoodId: "11111111-1111-4111-8111-111111111111",
+        clientIp: "198.51.100.7",
+        skipIpRateLimit: true,
+      });
+
+      expect(res.ok).toBe(false);
+      if (!res.ok) {
+        expect(res.error).toBe("RATE_LIMITED");
+      }
+      expect(rateLimitPartnerApplication).toHaveBeenCalledTimes(1);
+      expect(rateLimitPartnerApplication).toHaveBeenCalledWith(
+        "email:spammer@example.com"
+      );
+    });
   });
 
   describe("Admin Review Pipeline", () => {

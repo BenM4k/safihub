@@ -160,7 +160,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("Seules les commandes livrées");
+        expect(res.error).toBe("ORDER_NOT_DELIVERED");
       }
     });
 
@@ -172,7 +172,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("vos propres commandes");
+        expect(res.error).toBe("FORBIDDEN");
       }
     });
 
@@ -184,7 +184,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("déjà soumis un avis");
+        expect(res.error).toBe("DUPLICATE_REVIEW");
       }
     });
   });
@@ -229,7 +229,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("Action réservée aux administrateurs");
+        expect(res.error).toBe("FORBIDDEN");
       }
     });
 
@@ -242,7 +242,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("motif de modération est obligatoire");
+        expect(res.error).toBe("MODERATION_REASON_REQUIRED");
       }
     });
   });
@@ -269,7 +269,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("pas autorisé à répondre");
+        expect(res.error).toBe("FORBIDDEN");
       }
     });
 
@@ -287,7 +287,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("n'appartenant pas à cet établissement");
+        expect(res.error).toBe("NOT_FOUND");
       }
       expect(insertReviewReplyMock).not.toHaveBeenCalled();
     });

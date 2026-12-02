@@ -155,7 +155,9 @@ export function HousesSplitView({
 
       <div className="flex-1 flex overflow-hidden relative">
         <div
-          className={`w-full lg:w-[58%] xl:w-[52%] flex flex-col h-full bg-background dark:bg-card/20 ${
+          className={`${
+            viewMode === "list" ? "w-full" : "w-full lg:w-[58%] xl:w-[52%]"
+          } flex flex-col h-full bg-background dark:bg-card/20 ${
             viewMode === "map" ? "hidden lg:flex" : "flex"
           }`}
         >
@@ -176,7 +178,7 @@ export function HousesSplitView({
 
         <div
           className={`flex-1 h-full border-l border-border ${
-            viewMode === "list" ? "hidden lg:flex" : "flex"
+            viewMode === "list" ? "hidden" : "flex"
           }`}
         >
           {shouldMountMap && (

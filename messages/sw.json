@@ -390,7 +390,11 @@
     "trackOrderTitle": "Hitilafu wakati wa kufuatilia agizo",
     "trackOrderDesc": "Haiwezekani kupakia agizo hili kupitia kiungo salama cha ufuatiliaji. Tafadhali thibitisha kiungo au jaribu tena.",
     "partnerHoursError": "Hitilafu ya kupakia",
-    "captchaFailed": "Uthibitishaji wa usalama umeshindikana. Tafadhali kamilisha ukaguzi wa usalama na ujaribu tena."
+    "captchaFailed": "Uthibitishaji wa usalama umeshindikana. Tafadhali kamilisha ukaguzi wa usalama na ujaribu tena.",
+    "orderNotDelivered": "Maagizo yaliyowasilishwa pekee ndiyo yanayoweza kupewa tathmini.",
+    "duplicateReview": "Tayari umetuma tathmini kwa agizo hili.",
+    "duplicateReviewReply": "Jibu tayari limesajiliwa kwa tathmini hii.",
+    "moderationReasonRequired": "Sababu ya usimamizi inahitajika."
   },
   "auth": {
     "errorTitle": "Kuna tatizo limetokea",

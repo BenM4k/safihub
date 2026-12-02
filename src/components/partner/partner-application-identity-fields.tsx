@@ -1,15 +1,21 @@
 "use client";
 
+import type { FieldErrors, UseFormRegister } from "react-hook-form";
 import { Building2, User, Phone, Mail } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { PartnerApplicationInput } from "@/lib/validations/partner-application.schema";
 
 interface PartnerApplicationIdentityFieldsProps {
+  register: UseFormRegister<PartnerApplicationInput>;
+  errors: FieldErrors<PartnerApplicationInput>;
   disabled?: boolean;
   t: (key: string) => string;
 }
 
 export function PartnerApplicationIdentityFields({
+  register,
+  errors,
   disabled,
   t,
 }: PartnerApplicationIdentityFieldsProps) {
@@ -36,14 +42,19 @@ export function PartnerApplicationIdentityFields({
               />
               <Input
                 id="houseName"
-                name="houseName"
-                required
                 maxLength={120}
                 placeholder={t("houseNamePlaceholder")}
                 disabled={disabled}
+                aria-invalid={Boolean(errors.houseName)}
                 className="pl-10 text-base sm:text-sm"
+                {...register("houseName")}
               />
             </div>
+            {errors.houseName?.message && (
+              <p role="alert" className="text-xs text-destructive font-medium">
+                {errors.houseName.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -61,14 +72,19 @@ export function PartnerApplicationIdentityFields({
               />
               <Input
                 id="contactName"
-                name="contactName"
-                required
                 maxLength={120}
                 placeholder={t("applicantNamePlaceholder")}
                 disabled={disabled}
+                aria-invalid={Boolean(errors.contactName)}
                 className="pl-10 text-base sm:text-sm"
+                {...register("contactName")}
               />
             </div>
+            {errors.contactName?.message && (
+              <p role="alert" className="text-xs text-destructive font-medium">
+                {errors.contactName.message}
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -99,15 +115,20 @@ export function PartnerApplicationIdentityFields({
               />
               <Input
                 id="phone"
-                name="phone"
                 type="tel"
-                required
                 maxLength={24}
                 placeholder={t("phonePlaceholder")}
                 disabled={disabled}
+                aria-invalid={Boolean(errors.phone)}
                 className="pl-10 text-base sm:text-sm"
+                {...register("phone")}
               />
             </div>
+            {errors.phone?.message && (
+              <p role="alert" className="text-xs text-destructive font-medium">
+                {errors.phone.message}
+              </p>
+            )}
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -126,15 +147,20 @@ export function PartnerApplicationIdentityFields({
               />
               <Input
                 id="email"
-                name="email"
                 type="email"
-                required
                 maxLength={160}
                 placeholder={t("emailPlaceholder")}
                 disabled={disabled}
+                aria-invalid={Boolean(errors.email)}
                 className="pl-10 text-base sm:text-sm"
+                {...register("email")}
               />
             </div>
+            {errors.email?.message && (
+              <p role="alert" className="text-xs text-destructive font-medium">
+                {errors.email.message}
+              </p>
+            )}
           </div>
         </div>
       </div>

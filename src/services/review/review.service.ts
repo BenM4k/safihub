@@ -57,40 +57,40 @@ export async function submitReview(
   input: SubmitReviewInput
 ): Promise<Result<Review>> {
   if (!customerId) {
-    return err("Utilisateur non authentifié.");
+    return err("UNAUTHORIZED");
   }
 
   // 1. Rating validation
   if (!input.rating || input.rating < 1 || input.rating > 5 || !Number.isInteger(input.rating)) {
-    return err("La note globale doit être un entier compris entre 1 et 5.");
+    return err("INVALID_INPUT");
   }
 
   if (input.comment && input.comment.length > 1000) {
-    return err("Le commentaire ne doit pas dépasser 1000 caractères.");
+    return err("INVALID_INPUT");
   }
 
   // 2. Fetch order to verify eligibility
   const order = await getOrderById(input.orderId);
   if (!order) {
-    return err("Commande introuvable.");
+    return err("NOT_FOUND");
   }
 
   if (order.customerId !== customerId) {
-    return err("Vous ne pouvez évaluer que vos propres commandes.");
+    return err("FORBIDDEN");
   }
 
   if (order.houseId !== input.houseId) {
-    return err("La commande ne correspond pas à cet établissement de pressing.");
+    return err("INVALID_INPUT");
   }
 
   if (order.status !== "delivered") {
-    return err("Seules les commandes livrées peuvent faire l'objet d'un avis.");
+    return err("ORDER_NOT_DELIVERED");
   }
 
   // 3. Unique review per order check
   const existingReview = await findReviewByOrderId(input.orderId);
   if (existingReview) {
-    return err("Vous avez déjà soumis un avis pour cette commande.");
+    return err("DUPLICATE_REVIEW");
   }
 
   // 4. Auto-flagging for spam / PII
@@ -124,28 +124,28 @@ export async function submitReviewReply(
   input: SubmitReviewReplyInput
 ): Promise<Result<ReviewReply>> {
   if (!userId) {
-    return err("Non authentifié.");
+    return err("UNAUTHORIZED");
   }
 
   // Check house membership or admin role
   const isAuthorized =
     userRole === "admin" || (await checkUserHouseAccess(userId, input.houseId));
   if (!isAuthorized) {
-    return err("Vous n'êtes pas autorisé à répondre pour cet établissement.");
+    return err("FORBIDDEN");
   }
 
   if (!input.text || input.text.trim().length === 0) {
-    return err("La réponse ne peut pas être vide.");
+    return err("INVALID_INPUT");
   }
 
   if (input.text.length > 500) {
-    return err("La réponse ne doit pas dépasser 500 caractères.");
+    return err("INVALID_INPUT");
   }
 
   // Verify the review belongs to input.houseId
   const review = await findReviewById(input.reviewId);
   if (!review || review.houseId !== input.houseId) {
-    return err("Avis introuvable ou n'appartenant pas à cet établissement.");
+    return err("NOT_FOUND");
   }
 
   try {
@@ -158,7 +158,7 @@ export async function submitReviewReply(
 
     return ok(reply);
   } catch {
-    return err("Une réponse a déjà été enregistrée pour cet avis.");
+    return err("DUPLICATE_REVIEW_REPLY");
   }
 }
 
@@ -170,11 +170,11 @@ export async function reportReview(
   input: { reviewId: string; reason: string }
 ): Promise<Result<ReviewReport>> {
   if (!userId) {
-    return err("Non authentifié.");
+    return err("UNAUTHORIZED");
   }
 
   if (!input.reason || input.reason.trim().length === 0) {
-    return err("Le motif du signalement est obligatoire.");
+    return err("INVALID_INPUT");
   }
 
   const report = await insertReviewReport({
@@ -194,11 +194,11 @@ export async function moderateReview(
   input: ModerateReviewInput
 ): Promise<Result<Review>> {
   if (adminUser.role !== "admin") {
-    return err("Action réservée aux administrateurs SafiHub.");
+    return err("FORBIDDEN");
   }
 
   if (!input.reason || input.reason.trim().length === 0) {
-    return err("Un motif de modération est obligatoire.");
+    return err("MODERATION_REASON_REQUIRED");
   }
 
   const updated = await setReviewModerationStatus(
@@ -208,7 +208,7 @@ export async function moderateReview(
   );
 
   if (!updated) {
-    return err("Avis introuvable.");
+    return err("NOT_FOUND");
   }
 
   return ok(updated);

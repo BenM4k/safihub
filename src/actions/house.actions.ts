@@ -2,11 +2,13 @@
 
 import { randomBytes } from "node:crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireHouseAccess } from "@/services/auth";
 import { getHouses } from "@/dal";
 import { err, ok, type Result } from "@/lib/result";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
 import {
   acceptIncomingOrder,
   addHouseClosureEntry,
@@ -1167,13 +1169,17 @@ export async function updateHouseLocationAction(input: {
     coords: parsed.data.coords,
   });
 
-  if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
-    revalidatePath("/partner", "layout");
-    revalidatePath(`/admin/houses/${authCtx.value.houseId}`);
-    revalidatePath("/houses");
+  if (!res.ok) {
+    const tErrors = await getTranslations("errors");
+    const key = resolvePublicErrorKey(res.error, "serviceUnavailable");
+    return err(tErrors(key));
   }
+
+  revalidateTag(CACHE_TAGS.housesList, "max");
+  revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+  revalidatePath("/partner", "layout");
+  revalidatePath(`/admin/houses/${authCtx.value.houseId}`);
+  revalidatePath("/houses");
 
   return res;
 }

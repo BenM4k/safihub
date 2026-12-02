@@ -3,6 +3,8 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CheckCircle2,
   AlertCircle,
@@ -14,6 +16,10 @@ import {
   submitPartnerApplicationAction,
   type PartnerApplicationActionState,
 } from "@/actions/partner-application.actions";
+import {
+  getPartnerApplicationSchema,
+  type PartnerApplicationInput,
+} from "@/lib/validations/partner-application.schema";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
@@ -33,7 +39,6 @@ export function PartnerApplicationForm({
 }: PartnerApplicationFormProps) {
   const t = useTranslations("partnerApply");
   const tErrors = useTranslations("errors");
-  const [selectedNeighborhoodId, setSelectedNeighborhoodId] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -41,12 +46,43 @@ export function PartnerApplicationForm({
   const [isSuccess, setIsSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  const schema = getPartnerApplicationSchema((key) =>
+    t(key as Parameters<typeof t>[0])
+  );
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<PartnerApplicationInput>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      houseName: "",
+      contactName: "",
+      phone: "",
+      email: "",
+      neighborhoodId: "",
+      neighborhoodText: "",
+      addressNote: "",
+      servicesNote: "",
+      hoursNote: "",
+      message: "",
+    },
+  });
+
+  const selectedNeighborhoodId =
+    useWatch({ control, name: "neighborhoodId" }) ?? "";
+
+  const onValidSubmit = (values: PartnerApplicationInput) => {
     if (isPending) return;
     setError(null);
-    const formData = new FormData(e.currentTarget);
-    formData.set("neighborhoodId", selectedNeighborhoodId);
+
+    const formData = new FormData();
+    for (const [key, value] of Object.entries(values)) {
+      formData.set(key, value ?? "");
+    }
     if (captchaToken) {
       formData.set("cf-turnstile-response", captchaToken);
     }
@@ -68,7 +104,7 @@ export function PartnerApplicationForm({
         setError(tErrors("networkError"));
       }
     });
-  }
+  };
 
   if (isSuccess) {
     return (
@@ -93,7 +129,8 @@ export function PartnerApplicationForm({
 
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={handleSubmit(onValidSubmit)}
+      noValidate
       className="bg-card rounded-2xl border border-border p-6 sm:p-8 shadow-xs flex flex-col gap-7 animate-enter"
     >
       <div className="flex items-center justify-between pb-2 border-b border-border/70">
@@ -125,7 +162,11 @@ export function PartnerApplicationForm({
       <PartnerApplicationFields
         neighborhoods={neighborhoods}
         selectedNeighborhoodId={selectedNeighborhoodId}
-        onSelectNeighborhoodId={setSelectedNeighborhoodId}
+        onSelectNeighborhoodId={(id) =>
+          setValue("neighborhoodId", id, { shouldValidate: true })
+        }
+        register={register}
+        errors={errors}
         disabled={isPending}
         t={(k) => t(k as Parameters<typeof t>[0])}
       />

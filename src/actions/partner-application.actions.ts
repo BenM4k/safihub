@@ -4,7 +4,10 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { extractClientIp } from "@/lib/http/client-ip";
-import { verifyTurnstileToken } from "@/services/abuse";
+import {
+  rateLimitPartnerApplication,
+  verifyTurnstileToken,
+} from "@/services/abuse";
 import { submitPartnerApplication } from "@/services/house/application.service";
 
 export interface PartnerApplicationActionState {
@@ -19,6 +22,16 @@ export async function submitPartnerApplicationAction(
 ): Promise<PartnerApplicationActionState> {
   const reqHeaders = await headers();
   const clientIp = extractClientIp(reqHeaders);
+
+  const ipKey = clientIp?.trim() ? `ip:${clientIp.trim()}` : "ip:fallback";
+  const ipLimit = await rateLimitPartnerApplication(ipKey);
+  if (!ipLimit.allowed) {
+    const t = await getTranslations("partnerApply");
+    return {
+      success: false,
+      error: t("rateLimitError"),
+    };
+  }
 
   const captchaToken =
     formData.get("cf-turnstile-response")?.toString() ||
@@ -59,6 +72,7 @@ export async function submitPartnerApplicationAction(
     hoursNote,
     message,
     clientIp,
+    skipIpRateLimit: true,
   });
 
   if (!res.ok) {

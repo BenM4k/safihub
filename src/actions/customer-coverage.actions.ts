@@ -4,7 +4,11 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/services/auth";
-import { rateLimitCoverageRequest, verifyTurnstileToken } from "@/services/abuse";
+import {
+  rateLimitCoverageRequest,
+  rateLimitCoverageRequestByIp,
+  verifyTurnstileToken,
+} from "@/services/abuse";
 import { extractClientIp } from "@/lib/http/client-ip";
 import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
 import { submitCoverageRequest } from "@/services/coverage/customer-coverage.service";
@@ -32,6 +36,14 @@ export async function submitCoverageRequestAction(
     formData.get("neighborhoodText")?.toString() || undefined;
 
   const clientIp = extractClientIp(reqHeaders) ?? "unknown";
+  const ipLimit = await rateLimitCoverageRequestByIp(clientIp);
+  if (!ipLimit.allowed) {
+    return {
+      success: false,
+      error: tErrors("rateLimited"),
+    };
+  }
+
   const limit = await rateLimitCoverageRequest(clientIp, phone || "anon");
   if (!limit.allowed) {
     return {

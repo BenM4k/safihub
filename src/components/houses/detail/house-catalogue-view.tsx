@@ -72,7 +72,7 @@ export function HouseCatalogueView({
     categoriesWithCounts,
     uniqueFabrics,
     filteredArticles,
-  } = usePressingArticles(data.items);
+  } = usePressingArticles(data.items, locale);
 
   const { neighborhoodOptions, selectedNeighborhood, handleUpdateQuantity } =
     useHouseCatalogue(

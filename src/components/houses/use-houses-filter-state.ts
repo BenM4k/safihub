@@ -31,6 +31,9 @@ export function useHousesFilterState(
   const [isRefetching, startTransition] = useTransition();
 
   const [searchQuery, setSearchQuery] = useState(initialFilter?.query ?? "");
+  const [lastDispatchedQuery, setLastDispatchedQuery] = useState(
+    initialFilter?.query ?? ""
+  );
   const deferredSearchQuery = useDeferredValue(searchQuery);
 
   const [currentNeighborhoodId, setCurrentNeighborhoodId] = useState<string | null>(
@@ -50,11 +53,16 @@ export function useHousesFilterState(
     initialFilter?.sort ?? "recommended"
   );
 
-  // Sync local filter state (including searchQuery) when URL searchParams change on back/forward
+  // Sync local filter state when URL searchParams change (e.g. back/forward),
+  // without clobbering searchQuery if the user edited the draft since the last dispatch.
   const [prevInitialFilter, setPrevInitialFilter] = useState(initialFilter);
   if (initialFilter !== prevInitialFilter) {
     setPrevInitialFilter(initialFilter);
-    setSearchQuery(initialFilter?.query ?? "");
+    const nextUrlQuery = initialFilter?.query ?? "";
+    if (searchQuery.trim() === lastDispatchedQuery.trim()) {
+      setSearchQuery(nextUrlQuery);
+      setLastDispatchedQuery(nextUrlQuery);
+    }
     setCurrentNeighborhoodId(
       initialFilter?.neighborhoodId ?? initialNeighborhoodId ?? null
     );
@@ -90,15 +98,18 @@ export function useHousesFilterState(
 
   // Debounce text search query synchronization to URL params
   useEffect(() => {
-    const currentUrlQuery = initialFilter?.query ?? "";
-    if (searchQuery.trim() === currentUrlQuery.trim()) return;
+    const trimmed = searchQuery.trim();
+    if (trimmed === lastDispatchedQuery.trim()) {
+      return;
+    }
 
     const timer = window.setTimeout(() => {
-      navigateWithFilters({ query: searchQuery.trim() || null });
+      setLastDispatchedQuery(trimmed);
+      navigateWithFilters({ query: trimmed || null });
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [searchQuery, initialFilter?.query, navigateWithFilters]);
+  }, [searchQuery, lastDispatchedQuery, navigateWithFilters]);
 
   const activeNeighborhood = useMemo(() => {
     if (!currentNeighborhoodId) return null;
@@ -161,6 +172,7 @@ export function useHousesFilterState(
 
   const handleClearFilters = useCallback(() => {
     setSearchQuery("");
+    setLastDispatchedQuery("");
     setCurrentNeighborhoodId(null);
     setOpenNowOnly(false);
     setSelectedService(null);

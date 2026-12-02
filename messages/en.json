@@ -390,7 +390,11 @@
     "trackOrderTitle": "Error tracking order",
     "trackOrderDesc": "Unable to load this order via the secure tracking link. Please verify the link or try again.",
     "partnerHoursError": "Loading Error",
-    "captchaFailed": "Bot verification failed. Please complete the security check and try again."
+    "captchaFailed": "Bot verification failed. Please complete the security check and try again.",
+    "orderNotDelivered": "Only delivered orders can be reviewed.",
+    "duplicateReview": "You have already submitted a review for this order.",
+    "duplicateReviewReply": "A reply has already been submitted for this review.",
+    "moderationReasonRequired": "A moderation reason is required."
   },
   "auth": {
     "errorTitle": "Something went wrong",

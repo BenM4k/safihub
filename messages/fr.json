@@ -390,7 +390,11 @@
     "trackOrderTitle": "Erreur lors du suivi de commande",
     "trackOrderDesc": "Impossible de charger cette commande via le lien de suivi sécurisé. Veuillez vérifier le lien ou réessayer.",
     "partnerHoursError": "Erreur de chargement",
-    "captchaFailed": "Vérification anti-bot échouée. Veuillez compléter le contrôle de sécurité et réessayer."
+    "captchaFailed": "Vérification anti-bot échouée. Veuillez compléter le contrôle de sécurité et réessayer.",
+    "orderNotDelivered": "Seules les commandes livrées peuvent faire l'objet d'un avis.",
+    "duplicateReview": "Vous avez déjà soumis un avis pour cette commande.",
+    "duplicateReviewReply": "Une réponse a déjà été enregistrée pour cet avis.",
+    "moderationReasonRequired": "Un motif de modération est obligatoire."
   },
   "auth": {
     "errorTitle": "Un problème est survenu",
