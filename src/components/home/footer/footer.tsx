@@ -1,8 +1,11 @@
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { BrandLogoMark } from "@/components/common/brand-logo";
 import { FooterSocial } from "./footer-social";
 
 export function Footer() {
+  const t = useTranslations("footer");
+
   return (
     <footer className="bg-black text-white pt-16 pb-12 border-t border-slate-900">
       <div className="container-page flex flex-col justify-between min-h-90">
@@ -23,14 +26,14 @@ export function Footer() {
 
           {/* Column 1: Services */}
           <div className="stack gap-3 text-sm">
-            <h4 className="font-bold text-slate-200">Prestations</h4>
+            <h4 className="font-bold text-slate-200">{t("servicesTitle")}</h4>
             <ul className="stack gap-2.5 text-slate-400 font-medium">
               <li>
                 <Link
                   href="/#services"
                   className="hover:text-white transition-colors"
                 >
-                  Vêtements Quotidien
+                  {t("dailyClothing")}
                 </Link>
               </li>
               <li>
@@ -38,7 +41,7 @@ export function Footer() {
                   href="/#services"
                   className="hover:text-white transition-colors"
                 >
-                  Costumes & Cérémonie
+                  {t("suitsCeremony")}
                 </Link>
               </li>
               <li>
@@ -46,7 +49,7 @@ export function Footer() {
                   href="/#services"
                   className="hover:text-white transition-colors"
                 >
-                  Linge de lit & Maison
+                  {t("beddingHome")}
                 </Link>
               </li>
               <li>
@@ -54,7 +57,7 @@ export function Footer() {
                   href="/#services"
                   className="hover:text-white transition-colors"
                 >
-                  Baskets & Sneakers
+                  {t("sneakers")}
                 </Link>
               </li>
             </ul>
@@ -62,14 +65,14 @@ export function Footer() {
 
           {/* Column 2: Bukavu Zones */}
           <div className="stack gap-3 text-sm">
-            <h4 className="font-bold text-slate-200">Bukavu</h4>
+            <h4 className="font-bold text-slate-200">{t("bukavuTitle")}</h4>
             <ul className="stack gap-2.5 text-slate-400 font-medium">
               <li>
                 <Link
                   href="/#zones"
                   className="hover:text-white transition-colors"
                 >
-                  Commune d&apos;Ibanda
+                  {t("communeIbanda")}
                 </Link>
               </li>
               <li>
@@ -77,7 +80,7 @@ export function Footer() {
                   href="/#zones"
                   className="hover:text-white transition-colors"
                 >
-                  Commune de Kadutu
+                  {t("communeKadutu")}
                 </Link>
               </li>
               <li>
@@ -85,7 +88,7 @@ export function Footer() {
                   href="/#zones"
                   className="hover:text-white transition-colors"
                 >
-                  Commune de Bagira
+                  {t("communeBagira")}
                 </Link>
               </li>
               <li>
@@ -93,7 +96,7 @@ export function Footer() {
                   href="/partners/apply"
                   className="hover:text-white transition-colors"
                 >
-                  Pressings Partenaires
+                  {t("partnerHouses")}
                 </Link>
               </li>
             </ul>
@@ -101,14 +104,14 @@ export function Footer() {
 
           {/* Column 3: Portails */}
           <div className="stack gap-3 text-sm">
-            <h4 className="font-bold text-slate-200">Portails</h4>
+            <h4 className="font-bold text-slate-200">{t("portalsTitle")}</h4>
             <ul className="stack gap-2.5 text-slate-400 font-medium">
               <li>
                 <Link
                   href="/login"
                   className="hover:text-white transition-colors"
                 >
-                  Espace Client
+                  {t("customerPortal")}
                 </Link>
               </li>
               <li>
@@ -116,7 +119,7 @@ export function Footer() {
                   href="/partner"
                   className="hover:text-white transition-colors"
                 >
-                  Espace Pressing
+                  {t("housePortal")}
                 </Link>
               </li>
               <li>
@@ -124,7 +127,7 @@ export function Footer() {
                   href="/courier"
                   className="hover:text-white transition-colors"
                 >
-                  Espace Coursier
+                  {t("courierPortal")}
                 </Link>
               </li>
               <li>
@@ -132,7 +135,7 @@ export function Footer() {
                   href="/partners/apply"
                   className="hover:text-primary transition-colors font-medium text-primary/90"
                 >
-                  Devenir Partenaire
+                  {t("becomePartner")}
                 </Link>
               </li>
               <li>
@@ -140,7 +143,7 @@ export function Footer() {
                   href="/faq"
                   className="hover:text-white transition-colors"
                 >
-                  FAQ & Aide
+                  {t("faqHelp")}
                 </Link>
               </li>
             </ul>
@@ -149,26 +152,26 @@ export function Footer() {
 
         {/* Bottom copyright row matching reference footer.png */}
         <div className="mt-14 pt-8 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <p>© SafiHub, 2026. Tous droits réservés.</p>
+          <p>{t("copyright")}</p>
 
           <div className="flex items-center gap-6">
             <Link
               href="/security"
               className="hover:text-slate-300 transition-colors"
             >
-              Sécurité
+              {t("securityLink")}
             </Link>
             <Link
               href="/terms"
               className="hover:text-slate-300 transition-colors"
             >
-              Conditions Générales
+              {t("termsLink")}
             </Link>
             <Link
               href="/privacy"
               className="hover:text-slate-300 transition-colors"
             >
-              Confidentialité
+              {t("privacyLink")}
             </Link>
           </div>
         </div>

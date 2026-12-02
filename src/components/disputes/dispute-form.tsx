@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertTriangle, Camera, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -11,38 +13,55 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
 import { openDisputeAction } from "@/actions/customer-order.actions";
+import {
+  getDisputeFormSchema,
+  type DisputeFormValues,
+  type DisputeType,
+} from "@/lib/validations/dispute.schema";
 
 interface DisputeFormProps {
   orderId: string;
   orderCode: string;
 }
 
-type DisputeType = "loss" | "damage" | "payment" | "other";
-
 export function DisputeForm({ orderId, orderCode }: DisputeFormProps) {
   const t = useTranslations("disputes");
   const tErrors = useTranslations("errors");
   const router = useRouter();
-  const [disputeType, setDisputeType] = useState<DisputeType>("loss");
-  const [description, setDescription] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const schema = getDisputeFormSchema((key) =>
+    t(key as Parameters<typeof t>[0])
+  );
+
+  const {
+    control,
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<DisputeFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      type: "loss",
+      description: "",
+    },
+  });
+
+  const onValidSubmit = async (values: DisputeFormValues) => {
     if (loading) return;
     setLoading(true);
-    setError(null);
+    setServerError(null);
 
     const formData = new FormData();
-    formData.set("type", disputeType);
-    formData.set("description", description.trim());
+    formData.set("type", values.type);
+    formData.set("description", values.description.trim());
 
     try {
       const res = await openDisputeAction(orderId, formData);
       if (!res.success) {
-        setError(res.error || t("submitError"));
+        setServerError(res.error || t("submitError"));
         setLoading(false);
         return;
       }
@@ -50,7 +69,7 @@ export function DisputeForm({ orderId, orderCode }: DisputeFormProps) {
       setSuccess(true);
       router.push(`/orders/${orderId}`);
     } catch {
-      setError(tErrors("networkError"));
+      setServerError(tErrors("networkError"));
       setLoading(false);
     }
   };
@@ -80,7 +99,8 @@ export function DisputeForm({ orderId, orderCode }: DisputeFormProps) {
 
   return (
     <form
-      onSubmit={handleSubmit}
+      onSubmit={handleSubmit(onValidSubmit)}
+      noValidate
       className="bg-card rounded-3xl border border-border p-6 sm:p-8 shadow-xs space-y-6"
     >
       <div className="border-b border-border pb-4">
@@ -93,9 +113,9 @@ export function DisputeForm({ orderId, orderCode }: DisputeFormProps) {
         </p>
       </div>
 
-      {error && (
+      {serverError && (
         <Alert variant="destructive">
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{serverError}</AlertDescription>
         </Alert>
       )}
 
@@ -103,34 +123,40 @@ export function DisputeForm({ orderId, orderCode }: DisputeFormProps) {
         <Label className="text-xs font-bold text-foreground block uppercase tracking-wider">
           {t("reasonLabel")}
         </Label>
-        <RadioGroup
-          value={disputeType}
-          onValueChange={(val) => setDisputeType(val as DisputeType)}
-          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
-        >
-          {reasons.map((item) => {
-            const active = disputeType === item.id;
-            return (
-              <Label
-                key={item.id}
-                htmlFor={`dispute-reason-${item.id}`}
-                className={`min-h-11 flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer card-interactive ${
-                  active
-                    ? "border-primary bg-primary/10 text-heading"
-                    : "border-border bg-muted/30 text-foreground hover:border-border-strong"
-                }`}
-              >
-                <RadioGroupItem
-                  id={`dispute-reason-${item.id}`}
-                  value={item.id}
-                />
-                <span className="text-xs sm:text-sm font-semibold">
-                  {item.label}
-                </span>
-              </Label>
-            );
-          })}
-        </RadioGroup>
+        <Controller
+          control={control}
+          name="type"
+          render={({ field }) => (
+            <RadioGroup
+              value={field.value}
+              onValueChange={(val) => field.onChange(val as DisputeType)}
+              className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+            >
+              {reasons.map((item) => {
+                const active = field.value === item.id;
+                return (
+                  <Label
+                    key={item.id}
+                    htmlFor={`dispute-reason-${item.id}`}
+                    className={`min-h-11 flex items-center gap-3 p-3.5 rounded-2xl border cursor-pointer card-interactive ${
+                      active
+                        ? "border-primary bg-primary/10 text-heading"
+                        : "border-border bg-muted/30 text-foreground hover:border-border-strong"
+                    }`}
+                  >
+                    <RadioGroupItem
+                      id={`dispute-reason-${item.id}`}
+                      value={item.id}
+                    />
+                    <span className="text-xs sm:text-sm font-semibold">
+                      {item.label}
+                    </span>
+                  </Label>
+                );
+              })}
+            </RadioGroup>
+          )}
+        />
       </div>
 
       <div className="space-y-2">
@@ -142,16 +168,23 @@ export function DisputeForm({ orderId, orderCode }: DisputeFormProps) {
         </Label>
         <Textarea
           id="dispute-description"
-          name="description"
-          required
-          minLength={5}
-          maxLength={2000}
           rows={4}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
+          aria-invalid={Boolean(errors.description)}
+          aria-describedby={
+            errors.description ? "dispute-description-error" : undefined
+          }
           placeholder={t("descriptionPlaceholder")}
           className="rounded-2xl text-base sm:text-sm"
+          {...register("description")}
         />
+        {errors.description && (
+          <p
+            id="dispute-description-error"
+            className="text-xs text-destructive font-medium"
+          >
+            {errors.description.message}
+          </p>
+        )}
       </div>
 
       <div className="p-4 rounded-2xl bg-muted/50 border border-border flex items-start gap-3 text-muted-foreground text-xs">

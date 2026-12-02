@@ -5,7 +5,12 @@ import { cookies, headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/services/auth";
-import { rateLimitCheckout, rateLimitTrackingMutation } from "@/services/abuse";
+import {
+  rateLimitCheckout,
+  rateLimitTrackingMutation,
+  rateLimitTrackingMutationByIp,
+} from "@/services/abuse";
+import { disputeFormSchema } from "@/lib/validations/dispute.schema";
 import { extractClientIp } from "@/lib/http/client-ip";
 import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
 import type { TimeSlot } from "@/services/availability";
@@ -268,10 +273,8 @@ const declineAdjustmentSchema = trackingMutationSchema.extend({
   reason: z.string().trim().max(500).optional(),
 });
 
-const openDisputeSchema = z.object({
+const openDisputeSchema = disputeFormSchema.extend({
   orderId: orderIdSchema,
-  type: z.enum(["loss", "damage", "payment", "other"]).default("other"),
-  description: z.string().trim().min(5).max(2000),
 });
 
 async function enforceTrackingLinkRateLimit(
@@ -281,6 +284,8 @@ async function enforceTrackingLinkRateLimit(
   if (method !== "tracking_link") return true;
   const reqHeaders = await headers();
   const clientIp = extractClientIp(reqHeaders) ?? "unknown";
+  const ipLimit = await rateLimitTrackingMutationByIp(clientIp);
+  if (!ipLimit.allowed) return false;
   const limit = await rateLimitTrackingMutation(
     clientIp,
     trackingToken || "missing"
@@ -295,7 +300,13 @@ export async function cancelOrderAction(
   const tErrors = await getTranslations("errors");
   const parsed = cancelOrderSchema.safeParse({ orderId, reason });
   if (!parsed.success) {
-    return { success: false, error: tErrors("invalidOrderId") };
+    const isOrderIdError = parsed.error.issues.some(
+      (issue) => issue.path[0] === "orderId"
+    );
+    return {
+      success: false,
+      error: tErrors(isOrderIdError ? "invalidOrderId" : "invalidInput"),
+    };
   }
 
   const user = await getCurrentUser({ fresh: true });

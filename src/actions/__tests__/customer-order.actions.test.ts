@@ -6,6 +6,7 @@ const {
   mockRevalidatePath,
   mockHeaders,
   mockGetCurrentUser,
+  mockRateLimitTrackingMutationByIp,
   mockRateLimitTrackingMutation,
   mockCancelCustomerOrder,
   mockApproveCustomerPriceAdjustment,
@@ -15,6 +16,7 @@ const {
   mockRevalidatePath: vi.fn(),
   mockHeaders: vi.fn(),
   mockGetCurrentUser: vi.fn(),
+  mockRateLimitTrackingMutationByIp: vi.fn(),
   mockRateLimitTrackingMutation: vi.fn(),
   mockCancelCustomerOrder: vi.fn(),
   mockApproveCustomerPriceAdjustment: vi.fn(),
@@ -42,6 +44,7 @@ vi.mock("@/services/auth", () => ({
 
 vi.mock("@/services/abuse", () => ({
   rateLimitCheckout: vi.fn().mockResolvedValue({ allowed: true }),
+  rateLimitTrackingMutationByIp: mockRateLimitTrackingMutationByIp,
   rateLimitTrackingMutation: mockRateLimitTrackingMutation,
 }));
 
@@ -63,20 +66,30 @@ import {
   confirmDeliverySlotAction,
   openDisputeAction,
 } from "../customer-order.actions";
+import { getDisputeFormSchema } from "@/lib/validations/dispute.schema";
 
 const VALID_UUID = "11111111-1111-4111-8111-111111111111";
 
 describe("Phase 5 — customer-order.actions boundary hardening", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockHeaders.mockResolvedValue(new Headers({ "cf-connecting-ip": "198.51.100.10" }));
+    mockHeaders.mockResolvedValue(
+      new Headers({ "cf-connecting-ip": "198.51.100.10" })
+    );
+    mockRateLimitTrackingMutationByIp.mockResolvedValue({ allowed: true });
     mockRateLimitTrackingMutation.mockResolvedValue({ allowed: true });
     mockGetCurrentUser.mockResolvedValue({ id: "usr_cust_1", role: "customer" });
   });
 
-  it("cancelOrderAction rejects non-UUID orderId without hitting service", async () => {
+  it("cancelOrderAction rejects non-UUID orderId with invalidOrderId", async () => {
     const res = await cancelOrderAction("not-a-uuid");
     expect(res).toEqual({ success: false, error: "t:invalidOrderId" });
+    expect(mockCancelCustomerOrder).not.toHaveBeenCalled();
+  });
+
+  it("cancelOrderAction rejects oversized reason (> 500 chars) with invalidInput when UUID is valid", async () => {
+    const res = await cancelOrderAction(VALID_UUID, "r".repeat(501));
+    expect(res).toEqual({ success: false, error: "t:invalidInput" });
     expect(mockCancelCustomerOrder).not.toHaveBeenCalled();
   });
 
@@ -97,7 +110,25 @@ describe("Phase 5 — customer-order.actions boundary hardening", () => {
     expect(mockOpenCustomerOrderDispute).not.toHaveBeenCalled();
   });
 
-  it("approvePriceAdjustmentAction enforces rateLimitTrackingMutation on tracking_link mutations", async () => {
+  it("enforces per-IP tracking mutation rate limit before token limit, auth, and order lookup", async () => {
+    mockRateLimitTrackingMutationByIp.mockResolvedValueOnce({ allowed: false });
+
+    const res = await approvePriceAdjustmentAction(
+      VALID_UUID,
+      "tracking_link",
+      "trk_guest_token_123"
+    );
+
+    expect(mockRateLimitTrackingMutationByIp).toHaveBeenCalledWith(
+      "198.51.100.10"
+    );
+    expect(mockRateLimitTrackingMutation).not.toHaveBeenCalled();
+    expect(mockGetCurrentUser).not.toHaveBeenCalled();
+    expect(mockApproveCustomerPriceAdjustment).not.toHaveBeenCalled();
+    expect(res).toEqual({ success: false, error: "t:rateLimited" });
+  });
+
+  it("approvePriceAdjustmentAction enforces token-specific rateLimitTrackingMutation after IP limit passes", async () => {
     mockRateLimitTrackingMutation.mockResolvedValueOnce({ allowed: false });
 
     const res = await approvePriceAdjustmentAction(
@@ -106,6 +137,9 @@ describe("Phase 5 — customer-order.actions boundary hardening", () => {
       "trk_guest_token_123"
     );
 
+    expect(mockRateLimitTrackingMutationByIp).toHaveBeenCalledWith(
+      "198.51.100.10"
+    );
     expect(mockRateLimitTrackingMutation).toHaveBeenCalledWith(
       "198.51.100.10",
       "trk_guest_token_123"
@@ -114,8 +148,11 @@ describe("Phase 5 — customer-order.actions boundary hardening", () => {
     expect(mockApproveCustomerPriceAdjustment).not.toHaveBeenCalled();
   });
 
-  it("confirmDeliverySlotAction enforces tracking rate limit and delegates server-clock slot confirmation", async () => {
-    mockConfirmCustomerDeliverySlot.mockResolvedValueOnce({ ok: true, value: undefined });
+  it("confirmDeliverySlotAction enforces IP + token rate limits and delegates server-clock slot confirmation", async () => {
+    mockConfirmCustomerDeliverySlot.mockResolvedValueOnce({
+      ok: true,
+      value: undefined,
+    });
 
     const res = await confirmDeliverySlotAction(
       VALID_UUID,
@@ -123,6 +160,9 @@ describe("Phase 5 — customer-order.actions boundary hardening", () => {
       "trk_guest_token_123"
     );
 
+    expect(mockRateLimitTrackingMutationByIp).toHaveBeenCalledWith(
+      "198.51.100.10"
+    );
     expect(mockRateLimitTrackingMutation).toHaveBeenCalledWith(
       "198.51.100.10",
       "trk_guest_token_123"
@@ -136,5 +176,36 @@ describe("Phase 5 — customer-order.actions boundary hardening", () => {
     );
     expect(res).toEqual({ success: true });
     expect(mockRevalidatePath).toHaveBeenCalledWith("/track/trk_guest_token_123");
+  });
+
+  it("centralized dispute form schema trims description and produces localized errors", () => {
+    const schema = getDisputeFormSchema((k) => `t:${k}`);
+
+    const spacesOnly = schema.safeParse({
+      type: "loss",
+      description: "   ab   ",
+    });
+    expect(spacesOnly.success).toBe(false);
+    if (!spacesOnly.success) {
+      expect(spacesOnly.error.issues[0]?.message).toBe("t:descriptionTooShort");
+    }
+
+    const tooLong = schema.safeParse({
+      type: "damage",
+      description: "x".repeat(2001),
+    });
+    expect(tooLong.success).toBe(false);
+    if (!tooLong.success) {
+      expect(tooLong.error.issues[0]?.message).toBe("t:descriptionTooLong");
+    }
+
+    const valid = schema.safeParse({
+      type: "payment",
+      description: "  Montant incorrect sur le reçu  ",
+    });
+    expect(valid.success).toBe(true);
+    if (valid.success) {
+      expect(valid.data.description).toBe("Montant incorrect sur le reçu");
+    }
   });
 });

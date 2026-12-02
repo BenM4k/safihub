@@ -1,9 +1,12 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Skeleton placeholder matching the customer orders list page (/orders).
  */
 export function OrdersListSkeleton() {
+  const t = useTranslations("orders");
+
   return (
     <div
       role="status"
@@ -11,6 +14,7 @@ export function OrdersListSkeleton() {
       aria-busy="true"
       className="max-w-5xl mx-auto w-full flex-1 flex flex-col space-y-6"
     >
+      <span className="sr-only">{t("loadingOrders")}</span>
       {/* Header Skeleton */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">

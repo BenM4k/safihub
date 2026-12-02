@@ -1,9 +1,12 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Skeleton placeholder matching the dispute reporting form (/orders/[orderId]/dispute).
  */
 export function DisputeSkeleton() {
+  const t = useTranslations("disputes");
+
   return (
     <div
       role="status"
@@ -11,6 +14,7 @@ export function DisputeSkeleton() {
       aria-busy="true"
       className="max-w-2xl mx-auto px-4 sm:px-6 space-y-6"
     >
+      <span className="sr-only">{t("loadingDisputeForm")}</span>
       {/* Back link */}
       <Skeleton className="h-4 w-48 rounded animate-shimmer" />
 

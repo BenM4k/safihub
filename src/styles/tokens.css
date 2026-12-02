@@ -181,6 +181,7 @@
   --highlight: #FEF0C7;
   --highlight-foreground: #B54708;
   --success: var(--color-success-base);
+  --success-foreground: #FFFFFF;
   --success-soft: var(--color-success-light);
   --warning: var(--color-warning-base);
   --warning-soft: var(--color-warning-light);
@@ -227,6 +228,7 @@
   --accent-foreground: #C7CBFD;
 
   --success: #32D583;
+  --success-foreground: #052E16;
   --success-soft: rgba(50, 213, 131, 0.15);
   --warning: #FDB022;
   --warning-soft: rgba(253, 176, 34, 0.15);
@@ -277,6 +279,7 @@
   --color-highlight: var(--highlight);
   --color-highlight-foreground: var(--highlight-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);

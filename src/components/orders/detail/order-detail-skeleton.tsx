@@ -1,9 +1,12 @@
+import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Skeleton placeholder matching the order detail page (/orders/[orderId]) and public tracking page (/track/[token]).
  */
 export function OrderDetailSkeleton() {
+  const t = useTranslations("orders");
+
   return (
     <div
       role="status"
@@ -11,6 +14,7 @@ export function OrderDetailSkeleton() {
       aria-busy="true"
       className="max-w-5xl mx-auto w-full flex-1 flex flex-col space-y-6"
     >
+      <span className="sr-only">{t("loadingOrderDetail")}</span>
       {/* Top navigation row */}
       <div className="flex items-center justify-between">
         <Skeleton className="h-4 w-36 rounded animate-shimmer" />

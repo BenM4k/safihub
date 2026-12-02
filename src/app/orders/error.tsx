@@ -18,8 +18,8 @@ export default function OrdersError({ error, reset }: OrdersErrorProps) {
         <CustomerErrorView
           error={error}
           reset={reset}
-          title={t("orderDetailTitle")}
-          description={t("orderDetailDesc")}
+          title={t("ordersListTitle")}
+          description={t("ordersListDesc")}
           showHousesLink={true}
         />
       </main>

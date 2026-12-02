@@ -333,7 +333,28 @@
     "legal": "Kisheria na Faragha",
     "terms": "Vigezo na Masharti",
     "privacy": "Sera ya Faragha",
-    "rights": "Haki zote zimehifadhiwa."
+    "rights": "Haki zote zimehifadhiwa.",
+    "followUs": "Tufuate kwenye",
+    "servicesTitle": "Huduma",
+    "dailyClothing": "Nguo za Kila Siku",
+    "suitsCeremony": "Suti na Mavazi ya Sherehe",
+    "beddingHome": "Mashuka na Vitambaa vya Nyumbani",
+    "sneakers": "Viatu na Sneakers",
+    "bukavuTitle": "Bukavu",
+    "communeIbanda": "Komuni ya Ibanda",
+    "communeKadutu": "Komuni ya Kadutu",
+    "communeBagira": "Komuni ya Bagira",
+    "partnerHouses": "Dobi Washirika",
+    "portalsTitle": "Milango",
+    "customerPortal": "Ukurasa wa Mteja",
+    "housePortal": "Ukurasa wa Dobi",
+    "courierPortal": "Ukurasa wa Msafirishaji",
+    "becomePartner": "Kuwa Mshirika",
+    "faqHelp": "Maswali na Msaada",
+    "copyright": "© SafiHub, 2026. Haki zote zimehifadhiwa.",
+    "securityLink": "Usalama",
+    "termsLink": "Masharti ya Jumla",
+    "privacyLink": "Faragha"
   },
   "notFound": {
     "badge": "Kosa 404 • Ukurasa Haupatikani",
@@ -394,7 +415,9 @@
     "orderNotDelivered": "Maagizo yaliyowasilishwa pekee ndiyo yanayoweza kupewa tathmini.",
     "duplicateReview": "Tayari umetuma tathmini kwa agizo hili.",
     "duplicateReviewReply": "Jibu tayari limesajiliwa kwa tathmini hii.",
-    "moderationReasonRequired": "Sababu ya usimamizi inahitajika."
+    "moderationReasonRequired": "Sababu ya usimamizi inahitajika.",
+    "ordersListTitle": "Imeshindwa kupakia maagizo yako",
+    "ordersListDesc": "Hitilafu imetokea wakati wa kupakia historia ya maagizo yako. Tafadhali jaribu tena."
   },
   "auth": {
     "errorTitle": "Kuna tatizo limetokea",
@@ -3744,7 +3767,9 @@
       "tracking_link": "kiungo cha ufuatiliaji",
       "on_the_spot": "papo hapo",
       "phone": "simu"
-    }
+    },
+    "loadingOrders": "Inapakia maagizo yako",
+    "loadingOrderDetail": "Inapakia maelezo ya agizo"
   },
   "track": {
     "title": "Ufuatiliaji wa Agizo Moja kwa Moja",
@@ -3791,7 +3816,10 @@
     "ineligibleDesc": "Haiwezekani kufungua malalamiko kwa agizo lililoghairiwa, lililopitwa na muda, lililokataliwa, au ambalo tayari lina malalamiko.",
     "submitError": "Imeshindwa kutuma malalamiko haya.",
     "disputeOpenedTitle": "Malalamiko yamepokelewa",
-    "orderReference": "Agizo {code}"
+    "orderReference": "Agizo {code}",
+    "loadingDisputeForm": "Inapakia fomu ya malalamiko",
+    "descriptionTooShort": "Tafadhali eleza tatizo kwa angalau herufi 5.",
+    "descriptionTooLong": "Maelezo hayawezi kuzidi herufi 2,000."
   },
   "courier": {
     "nav": {

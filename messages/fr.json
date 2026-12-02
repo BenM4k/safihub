@@ -333,7 +333,28 @@
     "legal": "Légal & Confidentialité",
     "terms": "Conditions d'utilisation",
     "privacy": "Politique de confidentialité",
-    "rights": "Tous droits réservés."
+    "rights": "Tous droits réservés.",
+    "followUs": "Suivez-nous sur",
+    "servicesTitle": "Prestations",
+    "dailyClothing": "Vêtements Quotidien",
+    "suitsCeremony": "Costumes & Cérémonie",
+    "beddingHome": "Linge de lit & Maison",
+    "sneakers": "Baskets & Sneakers",
+    "bukavuTitle": "Bukavu",
+    "communeIbanda": "Commune d'Ibanda",
+    "communeKadutu": "Commune de Kadutu",
+    "communeBagira": "Commune de Bagira",
+    "partnerHouses": "Pressings Partenaires",
+    "portalsTitle": "Portails",
+    "customerPortal": "Espace Client",
+    "housePortal": "Espace Pressing",
+    "courierPortal": "Espace Coursier",
+    "becomePartner": "Devenir Partenaire",
+    "faqHelp": "FAQ & Aide",
+    "copyright": "© SafiHub, 2026. Tous droits réservés.",
+    "securityLink": "Sécurité",
+    "termsLink": "Conditions Générales",
+    "privacyLink": "Confidentialité"
   },
   "notFound": {
     "badge": "Erreur 404 • Destination introuvable",
@@ -394,7 +415,9 @@
     "orderNotDelivered": "Seules les commandes livrées peuvent faire l'objet d'un avis.",
     "duplicateReview": "Vous avez déjà soumis un avis pour cette commande.",
     "duplicateReviewReply": "Une réponse a déjà été enregistrée pour cet avis.",
-    "moderationReasonRequired": "Un motif de modération est obligatoire."
+    "moderationReasonRequired": "Un motif de modération est obligatoire.",
+    "ordersListTitle": "Impossible de charger vos commandes",
+    "ordersListDesc": "Une erreur est survenue lors du chargement de votre historique de commandes. Veuillez réessayer."
   },
   "auth": {
     "errorTitle": "Un problème est survenu",
@@ -3744,7 +3767,9 @@
       "tracking_link": "le lien de suivi",
       "on_the_spot": "sur place",
       "phone": "téléphone"
-    }
+    },
+    "loadingOrders": "Chargement de vos commandes",
+    "loadingOrderDetail": "Chargement des détails de la commande"
   },
   "track": {
     "title": "Suivi en direct de votre commande",
@@ -3791,7 +3816,10 @@
     "ineligibleDesc": "Il n’est pas possible d’ouvrir un litige pour une commande annulée, expirée, refusée ou déjà en litige.",
     "submitError": "Impossible d’enregistrer ce litige.",
     "disputeOpenedTitle": "Litige enregistré",
-    "orderReference": "Commande {code}"
+    "orderReference": "Commande {code}",
+    "loadingDisputeForm": "Chargement du formulaire de litige",
+    "descriptionTooShort": "Veuillez décrire le problème en au moins 5 caractères.",
+    "descriptionTooLong": "La description ne peut pas dépasser 2 000 caractères."
   },
   "courier": {
     "nav": {

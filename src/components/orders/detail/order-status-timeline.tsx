@@ -138,6 +138,12 @@ export async function OrderStatusTimeline({
                   </span>
                 </div>
 
+                {ev.type === "note" && ev.note && (
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {ev.note}
+                  </p>
+                )}
+
                 {approvalLabel && (
                   <p className="text-[11px] text-success font-medium">
                     {t("approvalMethodLabel", { method: approvalLabel })}

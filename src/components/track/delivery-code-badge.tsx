@@ -20,7 +20,7 @@ export function DeliveryCodeBadge({ code }: DeliveryCodeBadgeProps) {
           </span>
         </div>
 
-        <div className="text-4xl sm:text-5xl font-black tracking-widest tabular-nums py-1">
+        <div className="text-4xl sm:text-5xl font-black tracking-widest tabular-nums text-success-foreground py-1">
           {code}
         </div>
 

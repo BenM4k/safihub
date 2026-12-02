@@ -111,7 +111,7 @@ export function TrackLookupCard({ recentOrders = [] }: TrackLookupCardProps) {
               </span>
               <Link
                 href="/orders"
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 min-h-9 px-1"
+                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1 min-h-11 px-1"
               >
                 <span>{t("viewOrder")}</span>
                 <ArrowUpRight className="size-3" />

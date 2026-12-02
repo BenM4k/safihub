@@ -333,7 +333,28 @@
     "legal": "Legal & Privacy",
     "terms": "Terms of Service",
     "privacy": "Privacy Policy",
-    "rights": "All rights reserved."
+    "rights": "All rights reserved.",
+    "followUs": "Follow us on",
+    "servicesTitle": "Services",
+    "dailyClothing": "Everyday Clothing",
+    "suitsCeremony": "Suits & Formalwear",
+    "beddingHome": "Bedding & Home Linen",
+    "sneakers": "Sneakers & Footwear",
+    "bukavuTitle": "Bukavu",
+    "communeIbanda": "Ibanda Commune",
+    "communeKadutu": "Kadutu Commune",
+    "communeBagira": "Bagira Commune",
+    "partnerHouses": "Partner Laundry Houses",
+    "portalsTitle": "Portals",
+    "customerPortal": "Customer Portal",
+    "housePortal": "Laundry House Portal",
+    "courierPortal": "Courier Portal",
+    "becomePartner": "Become a Partner",
+    "faqHelp": "FAQ & Help",
+    "copyright": "© SafiHub, 2026. All rights reserved.",
+    "securityLink": "Security",
+    "termsLink": "Terms & Conditions",
+    "privacyLink": "Privacy"
   },
   "notFound": {
     "badge": "Error 404 • Destination Not Found",
@@ -394,7 +415,9 @@
     "orderNotDelivered": "Only delivered orders can be reviewed.",
     "duplicateReview": "You have already submitted a review for this order.",
     "duplicateReviewReply": "A reply has already been submitted for this review.",
-    "moderationReasonRequired": "A moderation reason is required."
+    "moderationReasonRequired": "A moderation reason is required.",
+    "ordersListTitle": "Unable to load your orders",
+    "ordersListDesc": "An error occurred while loading your order history. Please try again."
   },
   "auth": {
     "errorTitle": "Something went wrong",
@@ -3744,7 +3767,9 @@
       "tracking_link": "the tracking link",
       "on_the_spot": "in person",
       "phone": "phone"
-    }
+    },
+    "loadingOrders": "Loading your orders",
+    "loadingOrderDetail": "Loading order details"
   },
   "track": {
     "title": "Live Order Tracking",
@@ -3791,7 +3816,10 @@
     "ineligibleDesc": "A dispute cannot be opened for a cancelled, expired, rejected, or already disputed order.",
     "submitError": "Unable to submit this dispute.",
     "disputeOpenedTitle": "Dispute submitted",
-    "orderReference": "Order {code}"
+    "orderReference": "Order {code}",
+    "loadingDisputeForm": "Loading dispute form",
+    "descriptionTooShort": "Please describe the issue in at least 5 characters.",
+    "descriptionTooLong": "The description cannot exceed 2,000 characters."
   },
   "courier": {
     "nav": {
