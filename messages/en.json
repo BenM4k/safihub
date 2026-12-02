@@ -474,7 +474,86 @@
       "rateLimited": "Too many attempts. Please try again later.",
       "emailNotVerified": "Your email address has not been verified yet. A new verification link has been sent to your email.",
       "invalidVerificationToken": "The verification link is invalid or has expired. Please try signing in to receive a new link.",
-      "phoneBlocked": "This phone number is blocked and cannot re-register."
+      "phoneBlocked": "This phone number is blocked and cannot re-register.",
+      "registrationFailed": "Unable to complete registration with these details. Please check your information or sign in.",
+      "resetRequestFailed": "Unable to send the reset link right now. Please try again.",
+      "passwordTooLong": "Password is too long.",
+      "passkeyFailed": "Passkey sign-in failed. Please try again or use your password.",
+      "networkError": "Connection interrupted. Please check your network and try again.",
+      "captchaFailed": "Bot verification failed. Please complete the security check and try again."
+    },
+    "footerCopyright": "© SafiHub 2026 · Bukavu, DRC. All rights reserved.",
+    "sidebarAria": "SafiHub Showcase",
+    "sidebarImageAlt": "Happy customer holding clean freshly pressed SafiHub laundry",
+    "sidebarCaption": "Join thousands of customers in Bukavu using SafiHub to schedule laundry and dry cleaning seamlessly.",
+    "meta": {
+      "loginTitle": "Sign In to Your Account",
+      "loginDesc": "Sign in to your SafiHub account to manage your laundry and dry-cleaning orders in Bukavu.",
+      "registerTitle": "Create an Account",
+      "registerDesc": "Create your SafiHub account to order doorstep laundry pickup and delivery in Bukavu.",
+      "forgotTitle": "Forgot Password",
+      "forgotDesc": "Enter the email address associated with your account to receive a secure reset link.",
+      "resetTitle": "Set New Password",
+      "resetDesc": "Choose a new secure password for your SafiHub account.",
+      "verifyEmailTitle": "Verify Your Email Address",
+      "verifyEmailDesc": "Secure email verification for your SafiHub account.",
+      "changePasswordTitle": "Change Your Password",
+      "changePasswordDesc": "First sign-in: set your personal password to secure your account."
+    },
+    "passwordCriteria": {
+      "hasLower": "One lowercase character",
+      "hasUpper": "One uppercase character",
+      "hasNumber": "One number",
+      "hasSpecial": "One special character",
+      "hasLength": "8 character minimum"
+    },
+    "passkey": {
+      "orDivider": "or",
+      "signInButton": "Sign in with a passkey",
+      "signingIn": "Verifying passkey...",
+      "cancelled": "Passkey verification was cancelled.",
+      "managerTitle": "Passkeys",
+      "managerDesc": "Sign in faster without a password using your device fingerprint, Face ID, or PIN.",
+      "unsupportedDevice": "Your browser or device does not support passkeys (WebAuthn).",
+      "namePlaceholder": "Device name (e.g. My phone)",
+      "addButton": "Add passkey",
+      "adding": "Registering...",
+      "addedSuccess": "Passkey added successfully.",
+      "addError": "Could not register the passkey. Please try again.",
+      "loadError": "Could not load your passkeys.",
+      "deleteError": "Could not delete this passkey.",
+      "deletedSuccess": "Passkey removed.",
+      "empty": "No passkeys registered yet.",
+      "defaultName": "Passkey",
+      "createdOn": "Added on {date}",
+      "deleteAria": "Delete passkey {name}",
+      "deleteDialogTitle": "Delete this passkey?",
+      "deleteDialogDesc": "You will no longer be able to use \"{name}\" to sign in to SafiHub.",
+      "cancel": "Cancel",
+      "confirmDelete": "Delete"
+    },
+    "changePassword": {
+      "securityBadge": "Security required",
+      "heading": "New password",
+      "subtitle": "Welcome to SafiHub. Your account was initialized with a temporary password. Please set your own password to continue.",
+      "currentLabel": "Temporary password",
+      "currentPlaceholder": "Received by email or administrator",
+      "newLabel": "New password",
+      "newPlaceholder": "At least 8 characters",
+      "confirmLabel": "Confirm new password",
+      "confirmPlaceholder": "Repeat your password",
+      "submit": "Save and continue",
+      "submitting": "Updating...",
+      "validation": {
+        "tempRequired": "Temporary password is required",
+        "mustDiffer": "The new password must differ from the temporary password"
+      },
+      "errors": {
+        "sessionExpired": "Session expired. Please sign in again.",
+        "notRequired": "No forced password change is required for this account.",
+        "invalidTempPassword": "The temporary password is incorrect or your session has expired.",
+        "finalizationFailed": "Your password was updated but finalization failed. Please try again."
+      }
     }
   },
   "portal": {

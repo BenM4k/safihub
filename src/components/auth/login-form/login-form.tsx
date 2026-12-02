@@ -9,10 +9,14 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, AlertCircle } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { LoginHeader } from "./login-header";
+import { LoginBanner } from "./login-banner";
 import { LoginSubmitButton } from "./login-submit-button";
 import { LoginSwitch } from "./login-switch";
+import { PasswordInput } from "../password-input";
+import { PasskeyLoginButton } from "../passkey-login-button";
+import { TurnstileWidget } from "../turnstile-widget";
 import { loginAction } from "@/actions/auth.actions";
 import {
   getLoginSchema,
@@ -20,74 +24,16 @@ import {
   type LoginFormValues,
 } from "@/lib/validations/auth.schema";
 
-function LoginSuccessBanner() {
+function LoginFormInner() {
+  const t = useTranslations("auth");
   const searchParams = useSearchParams();
-  const t = useTranslations("auth");
-
-  const isRegistered = searchParams.get("registered") === "true";
-  const isUnverified =
-    searchParams.get("unverified") === "true" || searchParams.get("error") === "unverified";
-  const isVerified = searchParams.get("verified") === "true";
-  const isReset = searchParams.get("reset") === "true";
-  const isInvalidToken =
-    searchParams.get("error") === "invalid_token" ||
-    searchParams.get("error") === "TOKEN_EXPIRED" ||
-    searchParams.get("error") === "INVALID_TOKEN";
-
-  if (isInvalidToken) {
-    return (
-      <Alert variant="destructive" className="mb-4">
-        <AlertCircle className="size-4" />
-        <AlertDescription>{t("validation.invalidVerificationToken")}</AlertDescription>
-      </Alert>
-    );
-  }
-
-  if (isUnverified) {
-    return (
-      <Alert variant="default" className="mb-4 border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-600">
-        <AlertCircle className="size-4" />
-        <AlertDescription>
-          {isRegistered ? t("registeredVerifyNotice") : t("emailNotVerifiedAlert")}
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  if (isVerified) {
-    return (
-      <Alert variant="success" className="mb-4">
-        <CheckCircle2 className="size-4" />
-        <AlertDescription>{t("emailVerifiedSuccess")}</AlertDescription>
-      </Alert>
-    );
-  }
-
-  if (isReset) {
-    return (
-      <Alert variant="success" className="mb-4">
-        <CheckCircle2 className="size-4" />
-        <AlertDescription>{t("resetSuccess")}</AlertDescription>
-      </Alert>
-    );
-  }
-
-  if (isRegistered) {
-    return (
-      <Alert variant="success" className="mb-4">
-        <CheckCircle2 className="size-4" />
-        <AlertDescription>{t("registeredSuccess")}</AlertDescription>
-      </Alert>
-    );
-  }
-
-  return null;
-}
-
-export function LoginForm() {
-  const t = useTranslations("auth");
   const [serverError, setServerError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isPending, startTransition] = useTransition();
+
+  const callbackUrl =
+    searchParams.get("callbackUrl") || searchParams.get("next") || "";
 
   const schema = getLoginSchema((k) => t(k as Parameters<typeof t>[0]));
 
@@ -108,66 +54,92 @@ export function LoginForm() {
   const onSubmit = (data: LoginFormValues) => {
     setServerError(null);
     startTransition(async () => {
-      const formData = new FormData();
-      formData.append("email", data.email);
-      formData.append("password", data.password);
+      try {
+        const formData = new FormData();
+        formData.append("email", data.email);
+        formData.append("password", data.password);
+        if (callbackUrl) {
+          formData.append("callbackUrl", callbackUrl);
+        }
+        if (captchaToken) {
+          formData.append("captchaToken", captchaToken);
+        }
 
-      const res = await loginAction(initialAuthState, formData);
-      if (!res.success && res.errors) {
-        if (res.errors.form) {
-          setServerError(res.errors.form);
+        const res = await loginAction(initialAuthState, formData);
+        if (!res.success && res.errors) {
+          setCaptchaResetKey((k) => k + 1);
+          if (res.errors.form) {
+            setServerError(res.errors.form);
+          }
+          if (res.errors.email) {
+            setError("email", { message: res.errors.email });
+          }
+          if (res.errors.password) {
+            setError("password", { message: res.errors.password });
+          }
         }
-        if (res.errors.email) {
-          setError("email", { message: res.errors.email });
+      } catch (err) {
+        // Re-throw Next.js redirect errors cleanly
+        if (
+          err &&
+          typeof err === "object" &&
+          "digest" in err &&
+          typeof (err as { digest?: unknown }).digest === "string" &&
+          (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+        ) {
+          throw err;
         }
-        if (res.errors.password) {
-          setError("password", { message: res.errors.password });
-        }
+        setServerError(t("validation.networkError"));
       }
     });
   };
 
   return (
-    <div className="w-full max-w-sm sm:max-w-md mx-auto">
+    <div className="w-full max-w-sm sm:max-w-md mx-auto animate-enter">
       <LoginHeader />
 
-      <Suspense fallback={null}>
-        <LoginSuccessBanner />
-      </Suspense>
+      <LoginBanner />
 
       {serverError && (
         <Alert variant="destructive" className="mb-4">
-          <AlertCircle className="size-4" />
+          <AlertCircle className="size-4" aria-hidden="true" />
           <AlertDescription>{serverError}</AlertDescription>
         </Alert>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
-        {/* Email field */}
+      <form
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
+        className="flex flex-col gap-4"
+      >
         <Field data-invalid={Boolean(errors.email)}>
-          <FieldLabel htmlFor="login-email" className="text-xs sm:text-sm font-semibold">
+          <FieldLabel
+            htmlFor="login-email"
+            className="text-xs sm:text-sm font-semibold"
+          >
             {t("emailLabel")} <span className="text-destructive">*</span>
           </FieldLabel>
           <Input
             id="login-email"
             type="email"
-            autoComplete="email"
+            autoComplete="username webauthn"
             placeholder={t("emailPlaceholder")}
+            className="text-base sm:text-sm"
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? "email-error" : undefined}
             {...register("email")}
           />
           {errors.email?.message && (
-            <FieldError id="email-error">
-              {errors.email.message}
-            </FieldError>
+            <FieldError id="email-error">{errors.email.message}</FieldError>
           )}
         </Field>
 
-        {/* Password field */}
         <Field data-invalid={Boolean(errors.password)}>
           <div className="flex items-center justify-between">
-            <FieldLabel htmlFor="login-password" className="text-xs sm:text-sm font-semibold">
+            <FieldLabel
+              htmlFor="login-password"
+              className="text-xs sm:text-sm font-semibold"
+            >
               {t("passwordLabel")} <span className="text-destructive">*</span>
             </FieldLabel>
             <Link
@@ -177,10 +149,9 @@ export function LoginForm() {
               {t("forgotPasswordLink")}
             </Link>
           </div>
-          <Input
+          <PasswordInput
             id="login-password"
-            type="password"
-            autoComplete="current-password"
+            autoComplete="current-password webauthn"
             placeholder={t("passwordPlaceholder")}
             aria-invalid={Boolean(errors.password)}
             aria-describedby={errors.password ? "password-error" : undefined}
@@ -193,13 +164,27 @@ export function LoginForm() {
           )}
         </Field>
 
-        {/* Primary CTA */}
+        <TurnstileWidget
+          onToken={setCaptchaToken}
+          resetKey={captchaResetKey}
+        />
+
         <div className="pt-2">
           <LoginSubmitButton isPending={isPending} />
         </div>
       </form>
 
+      <PasskeyLoginButton onError={setServerError} disabled={isPending} />
+
       <LoginSwitch />
     </div>
+  );
+}
+
+export function LoginForm() {
+  return (
+    <Suspense fallback={<div className="w-full max-w-sm sm:max-w-md mx-auto h-96 rounded-2xl bg-muted animate-shimmer" />}>
+      <LoginFormInner />
+    </Suspense>
   );
 }

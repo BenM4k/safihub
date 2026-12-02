@@ -271,15 +271,37 @@ export function clearRateLimitStore(): void {
 /**
  * Rate limit registration: max 5 requests per 15 minutes.
  */
-export function rateLimitRegistration(identifier: string): Promise<RateLimitResult> {
-  return recordRateLimitHit(`reg:${identifier}`, 5, 15 * 60);
+export function rateLimitRegistration(
+  identifier: string,
+  ip?: string
+): Promise<RateLimitResult> {
+  const safeId = identifier.trim().toLowerCase() || "unknown";
+  const key = ip?.trim() ? `reg:${ip.trim()}:${safeId}` : `reg:${safeId}`;
+  return recordRateLimitHit(key, 5, 15 * 60);
 }
 
 /**
  * Rate limit login: max 5 attempts per 15 minutes.
  */
-export function rateLimitLogin(identifier: string): Promise<RateLimitResult> {
-  return recordRateLimitHit(`login:${identifier}`, 5, 15 * 60);
+export function rateLimitLogin(
+  identifier: string,
+  ip?: string
+): Promise<RateLimitResult> {
+  const safeId = identifier.trim().toLowerCase() || "unknown";
+  const key = ip?.trim() ? `login:${ip.trim()}:${safeId}` : `login:${safeId}`;
+  return recordRateLimitHit(key, 5, 15 * 60);
+}
+
+/**
+ * Clears login rate limit counter after a successful authentication.
+ */
+export function clearLoginRateLimit(
+  identifier: string,
+  ip?: string
+): Promise<void> {
+  const safeId = identifier.trim().toLowerCase() || "unknown";
+  const key = ip?.trim() ? `login:${ip.trim()}:${safeId}` : `login:${safeId}`;
+  return resetRateLimitKey(key, 5, 15 * 60);
 }
 
 /**

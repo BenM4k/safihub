@@ -4,16 +4,21 @@ import { useState, useTransition, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { AlertCircle } from "lucide-react";
 import { ResetPasswordHeader } from "./reset-password-header";
+import { InvalidTokenCard } from "./invalid-token-card";
+import { PasswordInput } from "../password-input";
+import {
+  PasswordCriteria,
+  evaluateFiveRulePassword,
+} from "../register-form/password-criteria";
 import { resetPasswordAction } from "@/actions/auth.actions";
 import {
   getResetPasswordSchema,
@@ -36,6 +41,7 @@ function ResetPasswordFormContent() {
   const {
     register,
     handleSubmit,
+    control,
     setError,
     formState: { errors },
   } = useForm<ResetPasswordFormValues>({
@@ -48,66 +54,73 @@ function ResetPasswordFormContent() {
     mode: "onSubmit",
   });
 
+  const passwordValue = useWatch({ control, name: "password" }) || "";
+  const checks = evaluateFiveRulePassword(passwordValue);
+
   if (!token) {
-    return (
-      <div className="space-y-4">
-        <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm font-medium">
-          {t("invalidToken")}
-        </div>
-        <div className="text-center pt-2">
-          <Link
-            href="/forgot-password"
-            className="text-sm font-medium text-primary hover:underline underline-offset-4"
-          >
-            {t("forgotPasswordLink")}
-          </Link>
-        </div>
-      </div>
-    );
+    return <InvalidTokenCard />;
   }
 
   const onSubmit = (data: ResetPasswordFormValues) => {
     setServerError(null);
     startTransition(async () => {
-      const formData = new FormData();
-      formData.append("token", data.token);
-      formData.append("password", data.password);
-      formData.append("confirmPassword", data.confirmPassword);
+      try {
+        const formData = new FormData();
+        formData.append("token", data.token);
+        formData.append("password", data.password);
+        formData.append("confirmPassword", data.confirmPassword);
 
-      const res = await resetPasswordAction(initialAuthState, formData);
-      if (!res.success && res.errors) {
-        if (res.errors.form) {
-          setServerError(res.errors.form);
+        const res = await resetPasswordAction(initialAuthState, formData);
+        if (!res.success && res.errors) {
+          if (res.errors.form) {
+            setServerError(res.errors.form);
+          }
+          if (res.errors.password) {
+            setError("password", { message: res.errors.password });
+          }
+          if (res.errors.confirmPassword) {
+            setError("confirmPassword", { message: res.errors.confirmPassword });
+          }
         }
-        if (res.errors.password) {
-          setError("password", { message: res.errors.password });
+      } catch (err) {
+        if (
+          err &&
+          typeof err === "object" &&
+          "digest" in err &&
+          typeof (err as { digest?: unknown }).digest === "string" &&
+          (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+        ) {
+          throw err;
         }
-        if (res.errors.confirmPassword) {
-          setError("confirmPassword", { message: res.errors.confirmPassword });
-        }
+        setServerError(t("validation.networkError"));
       }
     });
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-4">
+    <form
+      onSubmit={handleSubmit(onSubmit)}
+      noValidate
+      className="flex flex-col gap-4 animate-enter"
+    >
       <input type="hidden" {...register("token")} value={token} />
 
       {serverError && (
         <Alert variant="destructive">
-          <AlertCircle className="size-4" />
+          <AlertCircle className="size-4" aria-hidden="true" />
           <AlertDescription>{serverError}</AlertDescription>
         </Alert>
       )}
 
-      {/* New Password */}
       <Field data-invalid={Boolean(errors.password)}>
-        <FieldLabel htmlFor="new-password" className="text-xs sm:text-sm font-semibold">
+        <FieldLabel
+          htmlFor="new-password"
+          className="text-xs sm:text-sm font-semibold"
+        >
           {t("newPasswordLabel")} <span className="text-destructive">*</span>
         </FieldLabel>
-        <Input
+        <PasswordInput
           id="new-password"
-          type="password"
           autoComplete="new-password"
           placeholder={t("passwordPlaceholder")}
           aria-invalid={Boolean(errors.password)}
@@ -115,20 +128,20 @@ function ResetPasswordFormContent() {
           {...register("password")}
         />
         {errors.password?.message && (
-          <FieldError id="pass-error">
-            {errors.password.message}
-          </FieldError>
+          <FieldError id="pass-error">{errors.password.message}</FieldError>
         )}
+        <PasswordCriteria checks={checks} />
       </Field>
 
-      {/* Confirm Password */}
       <Field data-invalid={Boolean(errors.confirmPassword)}>
-        <FieldLabel htmlFor="confirm-new-password" className="text-xs sm:text-sm font-semibold">
+        <FieldLabel
+          htmlFor="confirm-new-password"
+          className="text-xs sm:text-sm font-semibold"
+        >
           {t("confirmPasswordLabel")} <span className="text-destructive">*</span>
         </FieldLabel>
-        <Input
+        <PasswordInput
           id="confirm-new-password"
-          type="password"
           autoComplete="new-password"
           placeholder={t("confirmPasswordPlaceholder")}
           aria-invalid={Boolean(errors.confirmPassword)}
@@ -148,7 +161,7 @@ function ResetPasswordFormContent() {
           variant="primary"
           size="pill"
           disabled={isPending}
-          className="w-full text-base font-semibold shadow-xs transition-transform"
+          className="w-full min-h-11 text-base font-semibold shadow-xs press"
         >
           {isPending ? (
             <>

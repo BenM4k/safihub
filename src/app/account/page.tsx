@@ -9,6 +9,7 @@ import { getNeighborhoods } from "@/dal";
 import { ProfileForm } from "@/components/account/profile-form";
 import { AddressesList } from "@/components/account/addresses-list";
 import { ConsentsHistory } from "@/components/account/consents-history";
+import { PasskeyManagerCard } from "@/components/auth/passkey-manager-card";
 import { constructMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = constructMetadata({
@@ -59,6 +60,8 @@ export default async function AccountPage() {
             defaultPhone={profile.contactPhone || ""}
           />
         </div>
+
+        <PasskeyManagerCard />
 
         <ConsentsHistory consents={consents} />
       </main>

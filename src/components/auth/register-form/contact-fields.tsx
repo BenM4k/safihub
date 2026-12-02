@@ -26,6 +26,7 @@ export function ContactFields({ register, errors }: ContactFieldsProps) {
           type="email"
           placeholder={t("emailPlaceholder")}
           autoComplete="email"
+          className="text-base sm:text-sm"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "email-error" : undefined}
           {...register("email")}
@@ -47,6 +48,7 @@ export function ContactFields({ register, errors }: ContactFieldsProps) {
           type="tel"
           placeholder={t("phonePlaceholder")}
           autoComplete="tel"
+          className="text-base sm:text-sm"
           aria-invalid={Boolean(errors.phone)}
           aria-describedby={errors.phone ? "phone-error" : undefined}
           {...register("phone")}

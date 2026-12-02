@@ -12,6 +12,7 @@ import {
 } from "@/dal";
 import type { HouseMemberRole } from "@/services/db/schema";
 import { err, ok, type Result } from "@/lib/result";
+import { toSafeRelativePath } from "@/lib/safe-redirect";
 import type { UserRole } from "./permissions";
 
 export interface AuthenticatedUser {
@@ -476,12 +477,26 @@ export async function getCurrentUser(
   }
 }
 
+export function getRoleDefaultRedirect(role: UserRole | string | null | undefined): string {
+  switch (role) {
+    case "admin":
+      return "/admin/dispatch";
+    case "courier":
+      return "/courier";
+    case "house":
+      return "/partner";
+    case "customer":
+    default:
+      return "/houses";
+  }
+}
+
 /**
  * Route guard only for login and registration pages (/login, /register).
  * Excluded from password reset pages so authenticated users can access
  * valid reset-password links.
  * If the user is already authenticated (and not a guest), redirects them
- * to their respective role dashboard or the home page.
+ * to /change-password (when required), a safe redirectTo path, or their role dashboard.
  */
 export async function redirectIfAuthenticated(options?: {
   headers?: Headers;
@@ -492,20 +507,15 @@ export async function redirectIfAuthenticated(options?: {
     return;
   }
 
-  if (options?.redirectTo) {
-    redirect(options.redirectTo);
+  if (user.mustChangePassword) {
+    redirect("/change-password");
   }
 
-  switch (user.role) {
-    case "admin":
-      redirect("/admin/dispatch");
-    case "courier":
-      redirect("/courier");
-    case "house":
-      redirect("/partner");
-    case "customer":
-    default:
-      redirect("/houses");
+  const defaultPath = getRoleDefaultRedirect(user.role);
+  if (options?.redirectTo) {
+    redirect(toSafeRelativePath(options.redirectTo, defaultPath));
   }
+
+  redirect(defaultPath);
 }
 

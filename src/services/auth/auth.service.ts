@@ -3,9 +3,11 @@ import { revalidateTag } from "next/cache";
 import { auth } from "./auth";
 import {
   blockUserAccount,
+  clearUserMustChangePassword,
   createGuestUser,
   getUserByEmail,
   getUserById,
+  getUserHouseMemberships,
   isPhoneOrEmailBlocked,
   mergeGuestUser,
   recordConsent,
@@ -15,10 +17,39 @@ import {
   type GuestMergeResult,
 } from "@/dal";
 import { CACHE_TAGS } from "@/lib/cache-tags";
-import { rateLimitLogin, rateLimitRegistration } from "@/services/abuse";
+import { extractBetterAuthErrorCode } from "@/lib/errors/auth-errors";
+import {
+  clearLoginRateLimit,
+  rateLimitLogin,
+  rateLimitPasswordReset,
+  rateLimitRegistration,
+} from "@/services/abuse";
 import { err, ok, type Result } from "@/lib/result";
-import { clearSessionMemoryCache } from "./guards";
+import { clearSessionMemoryCache, getRoleDefaultRedirect } from "./guards";
 import type { UserRole } from "./permissions";
+
+function extractClientIp(headers?: Headers): string | undefined {
+  if (!headers) return undefined;
+  const forwarded = headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  const cfIp = headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  return undefined;
+}
+
+function withCaptchaHeader(
+  headers: Headers | undefined,
+  captchaToken: string | undefined
+): Headers | undefined {
+  const token = captchaToken?.trim();
+  if (!token) return headers;
+  const cloned = new Headers(headers);
+  cloned.set("x-captcha-response", token);
+  return cloned;
+}
 
 function safeRevalidateAuthCache(userId?: string): void {
   clearSessionMemoryCache();
@@ -40,18 +71,22 @@ export interface RegisterUserInput {
   phone: string;
   consent: boolean;
   photoConsent?: boolean;
+  headers?: Headers;
+  captchaToken?: string;
 }
 
 export interface LoginUserInput {
   email: string;
   password: string;
   headers?: Headers;
+  captchaToken?: string;
 }
 
 export interface RequestPasswordResetInput {
   email: string;
   redirectTo?: string;
   headers?: Headers;
+  captchaToken?: string;
 }
 
 export interface ResetPasswordInput {
@@ -93,10 +128,11 @@ export async function registerCustomer(
   const normalizedPhone = input.phone.trim();
   const normalizedName = input.name.trim();
 
-  // Task 10.1: Rate limiting on registration
-  const rateLimit = await rateLimitRegistration(normalizedEmail);
+  // Task 10.1: Rate limiting on registration (email + optional client IP)
+  const clientIp = extractClientIp(input.headers);
+  const rateLimit = await rateLimitRegistration(normalizedEmail, clientIp);
   if (!rateLimit.allowed) {
-    return err("Trop de tentatives d'inscription. Veuillez réessayer plus tard.");
+    return err("RATE_LIMITED");
   }
 
   // Task 10.1: Check if this phone number or email is blocked (blocked phone/email cannot re-register)
@@ -105,7 +141,9 @@ export async function registerCustomer(
     email: normalizedEmail,
   });
   if (isBlocked) {
-    return err("Ce numéro de téléphone ou cette adresse email est bloqué. Impossible de créer un compte.");
+    return err(
+      "Ce numéro de téléphone ou cette adresse email est bloqué. Impossible de créer un compte."
+    );
   }
 
   // Check if a registered user with this email already exists
@@ -122,6 +160,7 @@ export async function registerCustomer(
         name: normalizedName,
         contactPhone: normalizedPhone,
       },
+      headers: withCaptchaHeader(input.headers, input.captchaToken),
     });
 
     if (!authResult || !authResult.user) {
@@ -168,8 +207,10 @@ export async function registerCustomer(
       token: authResult.token,
     });
   } catch (error) {
+    const code = extractBetterAuthErrorCode(error);
+    if (code) return err(code);
     return err(
-      error instanceof Error ? error.message : "Error during registration."
+      error instanceof Error ? error.message : "REGISTRATION_UNAVAILABLE"
     );
   }
 }
@@ -179,13 +220,21 @@ export async function registerCustomer(
  */
 export async function loginCustomer(
   input: LoginUserInput
-): Promise<Result<{ user: Record<string, unknown>; token?: string | null }>> {
+): Promise<
+  Result<{
+    user: Record<string, unknown>;
+    token?: string | null;
+    mustChangePassword: boolean;
+    role: UserRole;
+  }>
+> {
   const normalizedEmail = input.email.toLowerCase().trim();
+  const clientIp = extractClientIp(input.headers);
 
-  // Task 10.1: Rate limiting on login
-  const rateLimit = await rateLimitLogin(normalizedEmail);
+  // Task 10.1: Rate limiting on login (email + optional client IP)
+  const rateLimit = await rateLimitLogin(normalizedEmail, clientIp);
   if (!rateLimit.allowed) {
-    return err("Trop de tentatives de connexion. Veuillez réessayer plus tard.");
+    return err("RATE_LIMITED");
   }
 
   try {
@@ -194,11 +243,11 @@ export async function loginCustomer(
         email: normalizedEmail,
         password: input.password,
       },
-      headers: input.headers,
+      headers: withCaptchaHeader(input.headers, input.captchaToken),
     });
 
     if (!authResult || !authResult.user) {
-      return err("Invalid email or password.");
+      return err("INVALID_EMAIL_OR_PASSWORD");
     }
 
     const userRecord = await getUserById(authResult.user.id);
@@ -209,11 +258,21 @@ export async function loginCustomer(
       return err("EMAIL_NOT_VERIFIED");
     }
 
+    await clearLoginRateLimit(normalizedEmail, clientIp);
+
+    const role = ((userRecord?.role as UserRole | null) ?? "customer") as UserRole;
     return ok({
       user: authResult.user as unknown as Record<string, unknown>,
       token: authResult.token,
+      mustChangePassword: Boolean(userRecord?.mustChangePassword),
+      role,
     });
   } catch (error) {
+    const code = extractBetterAuthErrorCode(error);
+    if (code === "BANNED_USER" || code === "ACCOUNT_BLOCKED") {
+      return err("Account is blocked. Please contact support.");
+    }
+    if (code) return err(code);
     const msg = error instanceof Error ? error.message : "";
     if (
       msg.includes("EMAIL_NOT_VERIFIED") ||
@@ -228,11 +287,9 @@ export async function loginCustomer(
       msg.includes("BANNED_USER") ||
       msg.includes("FORBIDDEN")
     ) {
-      return err("Account is blocked. Please contact support.");
+      return err("ACCOUNT_BLOCKED");
     }
-    return err(
-      error instanceof Error ? error.message : "Invalid email or password."
-    );
+    return err("INVALID_EMAIL_OR_PASSWORD");
   }
 }
 
@@ -261,6 +318,11 @@ export async function requestPasswordReset(
   input: RequestPasswordResetInput
 ): Promise<Result<{ sent: boolean }>> {
   const normalizedEmail = input.email.toLowerCase().trim();
+  const clientIp = extractClientIp(input.headers) ?? "unknown";
+  const limit = await rateLimitPasswordReset(clientIp, normalizedEmail);
+  if (!limit.allowed) {
+    return err("RATE_LIMITED");
+  }
 
   try {
     await auth.api.requestPasswordReset({
@@ -268,11 +330,13 @@ export async function requestPasswordReset(
         email: normalizedEmail,
         redirectTo: input.redirectTo,
       },
-      headers: input.headers,
+      headers: withCaptchaHeader(input.headers, input.captchaToken),
     });
 
     return ok({ sent: true });
   } catch (error) {
+    const code = extractBetterAuthErrorCode(error);
+    if (code) return err(code);
     return err(
       error instanceof Error
         ? error.message
@@ -287,6 +351,15 @@ export async function requestPasswordReset(
 export async function resetPasswordWithToken(
   input: ResetPasswordInput
 ): Promise<Result<{ success: boolean }>> {
+  const clientIp = extractClientIp(input.headers) ?? "unknown";
+  const limit = await rateLimitPasswordReset(
+    clientIp,
+    input.token.slice(0, 16) || "token"
+  );
+  if (!limit.allowed) {
+    return err("RATE_LIMITED");
+  }
+
   try {
     await auth.api.resetPassword({
       body: {
@@ -298,12 +371,71 @@ export async function resetPasswordWithToken(
 
     return ok({ success: true });
   } catch (error) {
-    return err(
-      error instanceof Error
-        ? error.message
-        : "Invalid or expired password reset token."
-    );
+    const code = extractBetterAuthErrorCode(error);
+    if (code) return err(code);
+    return err("INVALID_TOKEN");
   }
+}
+
+/**
+ * Resolves the default post-authentication destination for a user, including
+ * the first house slug for laundry-house staff.
+ */
+export async function resolvePostAuthRedirectForUser(
+  userId: string,
+  role: UserRole | string
+): Promise<string> {
+  if (role === "house") {
+    const memberships = await getUserHouseMemberships(userId);
+    if (memberships.length > 0) {
+      return `/partner/${memberships[0].houseSlug}`;
+    }
+    return "/partner";
+  }
+  return getRoleDefaultRedirect(role);
+}
+
+/**
+ * Completes a forced first-login password change, clears the mustChangePassword
+ * flag, invalidates session caches, and returns the role-appropriate destination.
+ */
+export async function completeForcedPasswordChange(input: {
+  userId: string;
+  role: UserRole;
+  currentPassword: string;
+  newPassword: string;
+  headers: Headers;
+}): Promise<Result<{ redirectUrl: string }>> {
+  const userRecord = await getUserById(input.userId);
+  if (!userRecord || !userRecord.mustChangePassword) {
+    return err("FORCED_CHANGE_NOT_REQUIRED");
+  }
+
+  try {
+    await auth.api.changePassword({
+      body: {
+        currentPassword: input.currentPassword,
+        newPassword: input.newPassword,
+        revokeOtherSessions: true,
+      },
+      headers: input.headers,
+    });
+  } catch {
+    return err("INVALID_TEMPORARY_PASSWORD");
+  }
+
+  try {
+    await clearUserMustChangePassword(input.userId);
+    safeRevalidateAuthCache(input.userId);
+  } catch {
+    return err("FINALIZATION_FAILED");
+  }
+
+  const redirectUrl = await resolvePostAuthRedirectForUser(
+    input.userId,
+    input.role
+  );
+  return ok({ redirectUrl });
 }
 
 function isActiveAdmin(

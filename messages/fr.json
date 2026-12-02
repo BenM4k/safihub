@@ -474,7 +474,86 @@
       "rateLimited": "Trop de tentatives. Veuillez réessayer plus tard.",
       "emailNotVerified": "Votre adresse email n'a pas encore été vérifiée. Un nouveau lien d'activation vous a été envoyé par email.",
       "invalidVerificationToken": "Le lien de confirmation est invalide ou a expiré. Veuillez tenter de vous connecter pour recevoir un nouveau lien.",
-      "phoneBlocked": "Ce numéro de téléphone est bloqué et ne peut pas être réenregistré."
+      "phoneBlocked": "Ce numéro de téléphone est bloqué et ne peut pas être réenregistré.",
+      "registrationFailed": "Impossible de finaliser l’inscription avec ces informations. Vérifiez vos coordonnées ou connectez-vous.",
+      "resetRequestFailed": "Impossible d’envoyer le lien de réinitialisation pour le moment. Veuillez réessayer.",
+      "passwordTooLong": "Le mot de passe est trop long.",
+      "passkeyFailed": "Échec de la connexion par clé d’accès. Veuillez réessayer ou utiliser votre mot de passe.",
+      "networkError": "Connexion interrompue. Vérifiez votre réseau et réessayez.",
+      "captchaFailed": "Vérification anti-bot échouée. Veuillez compléter le contrôle de sécurité et réessayer."
+    },
+    "footerCopyright": "© SafiHub 2026 · Bukavu, RDC. Tous droits réservés.",
+    "sidebarAria": "Présentation de SafiHub",
+    "sidebarImageAlt": "Client satisfait tenant du linge propre et fraîchement repassé SafiHub",
+    "sidebarCaption": "Rejoignez des milliers de clients à Bukavu qui utilisent SafiHub pour planifier leur pressing et blanchisserie en toute simplicité.",
+    "meta": {
+      "loginTitle": "Connexion à votre Compte",
+      "loginDesc": "Connectez-vous à votre compte SafiHub pour gérer vos commandes de pressing et blanchisserie à Bukavu.",
+      "registerTitle": "Créer un Compte",
+      "registerDesc": "Créez votre compte SafiHub pour commander votre pressing à domicile à Bukavu.",
+      "forgotTitle": "Mot de Passe Oublié",
+      "forgotDesc": "Saisissez l’adresse e-mail associée à votre compte pour recevoir un lien de réinitialisation sécurisé.",
+      "resetTitle": "Nouveau Mot de Passe",
+      "resetDesc": "Choisissez un nouveau mot de passe sécurisé pour votre compte SafiHub.",
+      "verifyEmailTitle": "Vérification de l’Adresse E-mail",
+      "verifyEmailDesc": "Vérification sécurisée de votre compte SafiHub.",
+      "changePasswordTitle": "Changer votre Mot de Passe",
+      "changePasswordDesc": "Première connexion : définissez votre mot de passe personnel pour sécuriser votre compte."
+    },
+    "passwordCriteria": {
+      "hasLower": "Une lettre minuscule",
+      "hasUpper": "Une lettre majuscule",
+      "hasNumber": "Un chiffre",
+      "hasSpecial": "Un caractère spécial",
+      "hasLength": "8 caractères minimum"
+    },
+    "passkey": {
+      "orDivider": "ou",
+      "signInButton": "Se connecter avec une clé d’accès (Passkey)",
+      "signingIn": "Vérification de la clé d’accès...",
+      "cancelled": "Vérification de la clé d’accès annulée.",
+      "managerTitle": "Clés d’accès (Passkeys)",
+      "managerDesc": "Connectez-vous plus rapidement et sans mot de passe grâce à l’empreinte digitale, Face ID ou au code PIN de votre appareil.",
+      "unsupportedDevice": "Votre navigateur ou appareil ne prend pas en charge les clés d’accès (WebAuthn).",
+      "namePlaceholder": "Nom de l’appareil (ex: Mon téléphone)",
+      "addButton": "Ajouter une clé",
+      "adding": "Enregistrement...",
+      "addedSuccess": "Clé d’accès ajoutée avec succès.",
+      "addError": "Impossible d’enregistrer la clé d’accès. Veuillez réessayer.",
+      "loadError": "Impossible de charger vos clés d’accès.",
+      "deleteError": "Impossible de supprimer cette clé d’accès.",
+      "deletedSuccess": "Clé d’accès supprimée.",
+      "empty": "Aucune clé d’accès enregistrée pour le moment.",
+      "defaultName": "Clé d’accès",
+      "createdOn": "Ajoutée le {date}",
+      "deleteAria": "Supprimer la clé {name}",
+      "deleteDialogTitle": "Supprimer cette clé d’accès ?",
+      "deleteDialogDesc": "Vous ne pourrez plus utiliser « {name} » pour vous connecter à SafiHub.",
+      "cancel": "Annuler",
+      "confirmDelete": "Supprimer"
+    },
+    "changePassword": {
+      "securityBadge": "Sécurité requise",
+      "heading": "Nouveau mot de passe",
+      "subtitle": "Bienvenue sur SafiHub. Votre compte a été initialisé avec un mot de passe temporaire. Veuillez définir votre propre mot de passe pour continuer.",
+      "currentLabel": "Mot de passe temporaire",
+      "currentPlaceholder": "Reçu par email ou administrateur",
+      "newLabel": "Nouveau mot de passe",
+      "newPlaceholder": "Au moins 8 caractères",
+      "confirmLabel": "Confirmer le nouveau mot de passe",
+      "confirmPlaceholder": "Répétez le mot de passe",
+      "submit": "Enregistrer et continuer",
+      "submitting": "Mise à jour en cours...",
+      "validation": {
+        "tempRequired": "Mot de passe temporaire requis",
+        "mustDiffer": "Le nouveau mot de passe doit être différent du mot de passe temporaire"
+      },
+      "errors": {
+        "sessionExpired": "Session expirée. Veuillez vous reconnecter.",
+        "notRequired": "Aucun changement de mot de passe forcé n’est requis pour ce compte.",
+        "invalidTempPassword": "Le mot de passe temporaire est incorrect ou votre session a expiré.",
+        "finalizationFailed": "Votre mot de passe a été modifié mais la finalisation a échoué. Veuillez réessayer."
+      }
     }
   },
   "portal": {

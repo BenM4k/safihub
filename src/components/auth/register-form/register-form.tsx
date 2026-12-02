@@ -14,6 +14,7 @@ import { ConfirmPasswordField } from "./confirm-password-field";
 import { ConsentField } from "./consent-field";
 import { RegisterSubmitButton } from "./register-submit-button";
 import { RegisterSwitch } from "./register-switch";
+import { TurnstileWidget } from "../turnstile-widget";
 import { registerAction } from "@/actions/auth.actions";
 import {
   getRegisterSchema,
@@ -24,6 +25,8 @@ import {
 export function RegisterForm() {
   const t = useTranslations("auth");
   const [serverError, setServerError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isPending, startTransition] = useTransition();
 
   const schema = getRegisterSchema((k) => t(k as Parameters<typeof t>[0]));
@@ -52,48 +55,65 @@ export function RegisterForm() {
   const onSubmit = (data: RegisterFormValues) => {
     setServerError(null);
     startTransition(async () => {
-      const formData = new FormData();
-      formData.append("firstName", data.firstName);
-      formData.append("lastName", data.lastName);
-      formData.append("email", data.email);
-      formData.append("phone", data.phone);
-      formData.append("password", data.password);
-      formData.append("confirmPassword", data.confirmPassword);
-      formData.append("consent", data.consent ? "true" : "false");
-      formData.append("photoConsent", data.photoConsent ? "true" : "false");
+      try {
+        const formData = new FormData();
+        formData.append("firstName", data.firstName);
+        formData.append("lastName", data.lastName);
+        formData.append("email", data.email);
+        formData.append("phone", data.phone);
+        formData.append("password", data.password);
+        formData.append("confirmPassword", data.confirmPassword);
+        formData.append("consent", data.consent ? "true" : "false");
+        formData.append("photoConsent", data.photoConsent ? "true" : "false");
+        if (captchaToken) {
+          formData.append("captchaToken", captchaToken);
+        }
 
-      const res = await registerAction(initialAuthState, formData);
-      if (!res.success && res.errors) {
-        if (res.errors.form) {
-          setServerError(res.errors.form);
+        const res = await registerAction(initialAuthState, formData);
+        if (!res.success && res.errors) {
+          setCaptchaResetKey((k) => k + 1);
+          if (res.errors.form) {
+            setServerError(res.errors.form);
+          }
+          if (res.errors.firstName) {
+            setError("firstName", { message: res.errors.firstName });
+          }
+          if (res.errors.lastName) {
+            setError("lastName", { message: res.errors.lastName });
+          }
+          if (res.errors.email) {
+            setError("email", { message: res.errors.email });
+          }
+          if (res.errors.phone) {
+            setError("phone", { message: res.errors.phone });
+          }
+          if (res.errors.password) {
+            setError("password", { message: res.errors.password });
+          }
+          if (res.errors.confirmPassword) {
+            setError("confirmPassword", { message: res.errors.confirmPassword });
+          }
+          if (res.errors.consent) {
+            setError("consent", { message: res.errors.consent });
+          }
         }
-        if (res.errors.firstName) {
-          setError("firstName", { message: res.errors.firstName });
+      } catch (err) {
+        if (
+          err &&
+          typeof err === "object" &&
+          "digest" in err &&
+          typeof (err as { digest?: unknown }).digest === "string" &&
+          (err as { digest: string }).digest.startsWith("NEXT_REDIRECT")
+        ) {
+          throw err;
         }
-        if (res.errors.lastName) {
-          setError("lastName", { message: res.errors.lastName });
-        }
-        if (res.errors.email) {
-          setError("email", { message: res.errors.email });
-        }
-        if (res.errors.phone) {
-          setError("phone", { message: res.errors.phone });
-        }
-        if (res.errors.password) {
-          setError("password", { message: res.errors.password });
-        }
-        if (res.errors.confirmPassword) {
-          setError("confirmPassword", { message: res.errors.confirmPassword });
-        }
-        if (res.errors.consent) {
-          setError("consent", { message: res.errors.consent });
-        }
+        setServerError(t("validation.networkError"));
       }
     });
   };
 
   return (
-    <div className="w-full max-w-sm sm:max-w-md mx-auto">
+    <div className="w-full max-w-sm sm:max-w-md mx-auto animate-enter">
       <RegisterHeader />
 
       {serverError && (
@@ -127,6 +147,11 @@ export function RegisterForm() {
         <ConsentField
           control={control}
           error={errors.consent?.message}
+        />
+
+        <TurnstileWidget
+          onToken={setCaptchaToken}
+          resetKey={captchaResetKey}
         />
 
         {/* Submit Continue button */}

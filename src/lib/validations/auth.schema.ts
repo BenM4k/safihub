@@ -109,6 +109,33 @@ export function getAdminMergeGuestSchema(t: AuthTranslator) {
   });
 }
 
+export function getChangePasswordSchema(t: AuthTranslator) {
+  return z
+    .object({
+      currentPassword: z
+        .string()
+        .min(1, t("changePassword.validation.tempRequired")),
+      newPassword: z
+        .string()
+        .min(8, t("validation.passwordMinLength"))
+        .regex(/[A-Z]/, t("validation.passwordUppercase"))
+        .regex(/[a-z]/, t("validation.passwordLowercase"))
+        .regex(/[0-9]/, t("validation.passwordNumber"))
+        .regex(/[^A-Za-z0-9]/, t("validation.passwordSpecial")),
+      confirmPassword: z
+        .string()
+        .min(1, t("validation.confirmPasswordRequired")),
+    })
+    .refine((data) => data.newPassword === data.confirmPassword, {
+      message: t("validation.passwordsMismatch"),
+      path: ["confirmPassword"],
+    })
+    .refine((data) => data.currentPassword !== data.newPassword, {
+      message: t("changePassword.validation.mustDiffer"),
+      path: ["newPassword"],
+    });
+}
+
 export function getAdminResetPasswordSchema(t: AuthTranslator) {
   return z.object({
     targetUserId: z.string().min(1, t("validation.targetUserIdRequired")),

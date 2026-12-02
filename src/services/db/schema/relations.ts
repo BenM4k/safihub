@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { account, customerAddresses, session, user } from "./auth";
+import { account, customerAddresses, passkey, session, user } from "./auth";
 import { fabrics, items, services } from "./catalog";
 import { courierZones, neighborhoods, zones } from "./coverage";
 import {
@@ -27,6 +27,7 @@ import {
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
+  passkeys: many(passkey),
   addresses: many(customerAddresses),
 }));
 
@@ -41,7 +42,7 @@ export const customerAddressesRelations = relations(
       fields: [customerAddresses.neighborhoodId],
       references: [neighborhoods.id],
     }),
-  })
+  }),
 );
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -54,6 +55,13 @@ export const sessionRelations = relations(session, ({ one }) => ({
 export const accountRelations = relations(account, ({ one }) => ({
   user: one(user, {
     fields: [account.userId],
+    references: [user.id],
+  }),
+}));
+
+export const passkeyRelations = relations(passkey, ({ one }) => ({
+  user: one(user, {
+    fields: [passkey.userId],
     references: [user.id],
   }),
 }));
@@ -72,7 +80,7 @@ export const neighborhoodsRelations = relations(
     houses: many(houses),
     coverage: many(houseCoverage),
     addresses: many(customerAddresses),
-  })
+  }),
 );
 
 export const housesRelations = relations(houses, ({ one, many }) => ({
@@ -102,7 +110,7 @@ export const houseReviewEventsRelations = relations(
       fields: [houseReviewEvents.performedBy],
       references: [user.id],
     }),
-  })
+  }),
 );
 
 export const partnerOnboardingRelations = relations(
@@ -112,7 +120,7 @@ export const partnerOnboardingRelations = relations(
       fields: [partnerOnboarding.userId],
       references: [user.id],
     }),
-  })
+  }),
 );
 
 export const houseApplicationsRelations = relations(
@@ -130,7 +138,7 @@ export const houseApplicationsRelations = relations(
       fields: [houseApplications.reviewedBy],
       references: [user.id],
     }),
-  })
+  }),
 );
 
 export const houseMembersRelations = relations(houseMembers, ({ one }) => ({
@@ -191,7 +199,7 @@ export const houseExclusionsRelations = relations(
       fields: [houseExclusions.fabricId],
       references: [fabrics.id],
     }),
-  })
+  }),
 );
 
 export const courierProfilesRelations = relations(
@@ -203,7 +211,7 @@ export const courierProfilesRelations = relations(
     }),
     shifts: many(courierShifts),
     zones: many(courierZones),
-  })
+  }),
 );
 
 export const courierShiftsRelations = relations(courierShifts, ({ one }) => ({
@@ -345,5 +353,5 @@ export const houseRatingStatsRelations = relations(
       fields: [houseRatingStats.houseId],
       references: [houses.id],
     }),
-  })
+  }),
 );
