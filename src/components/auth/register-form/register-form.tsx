@@ -107,6 +107,8 @@ export function RegisterForm() {
         ) {
           throw err;
         }
+        setCaptchaToken("");
+        setCaptchaResetKey((k) => k + 1);
         setServerError(t("validation.networkError"));
       }
     });

@@ -28,6 +28,7 @@ export const AUTH_ERROR_CODE_TO_KEY = {
   VERIFICATION_FAILED: "captchaFailed",
   CAPTCHA_VERIFICATION_FAILED: "captchaFailed",
   UNEXPECTED_ERROR: "captchaFailed",
+  RESET_REQUEST_FAILED: "resetRequestFailed",
 } as const;
 
 export type AuthErrorCode = keyof typeof AUTH_ERROR_CODE_TO_KEY;

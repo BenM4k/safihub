@@ -138,7 +138,10 @@ export function ChangePasswordForm() {
         className="w-full min-h-11 text-sm font-bold gap-2 mt-2 press"
       >
         {isPending ? (
-          <Spinner className="size-4" />
+          <Spinner
+            className="size-4"
+            aria-label={t("changePassword.submitting")}
+          />
         ) : (
           <KeyRound className="size-4" aria-hidden="true" />
         )}

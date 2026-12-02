@@ -68,6 +68,8 @@ export function ForgotPasswordForm() {
           }
         }
       } catch {
+        setCaptchaToken("");
+        setCaptchaResetKey((k) => k + 1);
         setServerError(t("validation.networkError"));
       }
     });

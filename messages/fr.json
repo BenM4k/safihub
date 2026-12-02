@@ -552,7 +552,7 @@
         "sessionExpired": "Session expirée. Veuillez vous reconnecter.",
         "notRequired": "Aucun changement de mot de passe forcé n’est requis pour ce compte.",
         "invalidTempPassword": "Le mot de passe temporaire est incorrect ou votre session a expiré.",
-        "finalizationFailed": "Votre mot de passe a été modifié mais la finalisation a échoué. Veuillez réessayer."
+        "finalizationFailed": "Votre mot de passe a bien été modifié mais la finalisation a échoué. Veuillez réessayer en saisissant votre nouveau mot de passe comme mot de passe actuel et en choisissant un autre nouveau mot de passe."
       }
     }
   },

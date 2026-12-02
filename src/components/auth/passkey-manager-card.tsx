@@ -8,25 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { PasskeyDeleteDialog, type PasskeyItem } from "./passkey-delete-dialog";
 import { authClient } from "@/services/auth/auth-client";
 import { formatBukavuDate } from "@/lib/format/locale-format";
-
-interface PasskeyItem {
-  id: string;
-  name?: string | null;
-  deviceType?: string | null;
-  createdAt?: Date | string | null;
-}
 
 const emptySubscribe = () => () => {};
 const getWebAuthnSupported = () =>
@@ -48,7 +32,8 @@ export function PasskeyManagerCard() {
   );
   const [passkeys, setPasskeys] = useState<PasskeyItem[]>([]);
   const [label, setLabel] = useState("");
-  const [isLoading, setIsLoading] = useState(isSupported);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PasskeyItem | null>(null);
@@ -57,12 +42,17 @@ export function PasskeyManagerCard() {
 
   async function loadPasskeys() {
     setIsLoading(true);
+    setLoadFailed(false);
     try {
       const res = await authClient.passkey.listUserPasskeys();
-      if (res?.data) {
-        setPasskeys(res.data as PasskeyItem[]);
+      if (res?.error) {
+        setLoadFailed(true);
+        setError(t("loadError"));
+        return;
       }
+      setPasskeys((res?.data as PasskeyItem[] | undefined) ?? []);
     } catch {
+      setLoadFailed(true);
       setError(t("loadError"));
     } finally {
       setIsLoading(false);
@@ -70,17 +60,24 @@ export function PasskeyManagerCard() {
   }
 
   useEffect(() => {
-    if (!isSupported) return;
     let cancelled = false;
     void authClient.passkey
       .listUserPasskeys()
       .then((res) => {
-        if (!cancelled && res?.data) {
-          setPasskeys(res.data as PasskeyItem[]);
+        if (cancelled) return;
+        if (res?.error) {
+          setLoadFailed(true);
+          setError(t("loadError"));
+          return;
         }
+        setLoadFailed(false);
+        setPasskeys((res?.data as PasskeyItem[] | undefined) ?? []);
       })
       .catch(() => {
-        if (!cancelled) setError(t("loadError"));
+        if (!cancelled) {
+          setLoadFailed(true);
+          setError(t("loadError"));
+        }
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -89,11 +86,11 @@ export function PasskeyManagerCard() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSupported]);
+  }, []);
 
   async function handleAddPasskey(e: React.FormEvent) {
     e.preventDefault();
-    if (isAdding) return;
+    if (isAdding || !isSupported) return;
     setError(null);
     setSuccess(null);
     setIsAdding(true);
@@ -200,7 +197,7 @@ export function PasskeyManagerCard() {
               className="min-h-11 gap-2 shrink-0 press"
             >
               {isAdding ? (
-                <Spinner className="size-4" />
+                <Spinner className="size-4" aria-label={t("adding")} />
               ) : (
                 <Plus className="size-4" aria-hidden="true" />
               )}
@@ -211,7 +208,7 @@ export function PasskeyManagerCard() {
 
         {isLoading ? (
           <div className="h-16 rounded-xl bg-muted animate-shimmer" />
-        ) : passkeys.length === 0 ? (
+        ) : loadFailed ? null : passkeys.length === 0 ? (
           <p className="text-xs text-muted-foreground py-2">{t("empty")}</p>
         ) : (
           <ul className="divide-y divide-border rounded-xl border border-border overflow-hidden">
@@ -249,34 +246,14 @@ export function PasskeyManagerCard() {
         )}
       </CardContent>
 
-      {pendingDelete && (
-        <AlertDialog
-          open={Boolean(pendingDelete)}
-          onOpenChange={(open) => {
-            if (!open) setPendingDelete(null);
-          }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{t("deleteDialogTitle")}</AlertDialogTitle>
-              <AlertDialogDescription>
-                {t("deleteDialogDesc", {
-                  name: pendingDelete.name || t("defaultName"),
-                })}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
-              <AlertDialogAction
-                onClick={handleConfirmDelete}
-                disabled={Boolean(deletingId)}
-              >
-                {t("confirmDelete")}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      )}
+      <PasskeyDeleteDialog
+        passkey={pendingDelete}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        onConfirm={handleConfirmDelete}
+        isDeleting={Boolean(deletingId)}
+      />
     </Card>
   );
 }

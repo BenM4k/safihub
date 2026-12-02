@@ -552,7 +552,7 @@
         "sessionExpired": "Kipindi kimeisha muda. Tafadhali ingia tena.",
         "notRequired": "Hakuna mabadiliko ya lazima ya nenosiri yanayohitajika kwa akaunti hii.",
         "invalidTempPassword": "Nenosiri la muda si sahihi au kipindi chako kimeisha muda.",
-        "finalizationFailed": "Nenosiri lako limebadilishwa lakini ukamilishaji umeshindikana. Tafadhali jaribu tena."
+        "finalizationFailed": "Nenosiri lako limehifadhiwa lakini ukamilishaji umeshindikana. Tafadhali jaribu tena kwa kuweka nenosiri lako jipya kama nenosiri la sasa na kuchagua nenosiri lingine jipya."
       }
     }
   },

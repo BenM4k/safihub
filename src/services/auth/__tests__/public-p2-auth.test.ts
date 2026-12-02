@@ -9,6 +9,7 @@ import {
   isFiveRulePasswordValid,
 } from "@/components/auth/register-form/password-criteria";
 import { getRoleDefaultRedirect } from "@/services/auth/guards";
+import { extractClientIp } from "@/services/auth/auth.service";
 import { toSafeRelativePath } from "@/lib/safe-redirect";
 import {
   clearLoginRateLimit,
@@ -77,6 +78,30 @@ describe("Public Phase 2 Auth & Passkey Hardening", () => {
       expect(resolveAuthErrorKey("__proto__", "registrationFailed")).toBe(
         "registrationFailed"
       );
+      expect(
+        resolveAuthErrorKey("SOME_UNCLASSIFIED_ERROR", "resetRequestFailed")
+      ).toBe("resetRequestFailed");
+      expect(resolveAuthErrorKey("RATE_LIMITED", "resetRequestFailed")).toBe(
+        "rateLimited"
+      );
+    });
+  });
+
+  describe("extractClientIp edge-header hardening", () => {
+    it("ignores spoofable x-forwarded-for and reads trusted edge-overwritten headers", () => {
+      const spoofed = new Headers({ "x-forwarded-for": "1.2.3.4, 5.6.7.8" });
+      expect(extractClientIp(spoofed)).toBeUndefined();
+
+      const cf = new Headers({
+        "x-forwarded-for": "1.2.3.4",
+        "cf-connecting-ip": "198.51.100.10",
+      });
+      expect(extractClientIp(cf)).toBe("198.51.100.10");
+
+      const vercel = new Headers({
+        "x-vercel-forwarded-for": "203.0.113.42",
+      });
+      expect(extractClientIp(vercel)).toBe("203.0.113.42");
     });
   });
 

@@ -552,7 +552,7 @@
         "sessionExpired": "Session expired. Please sign in again.",
         "notRequired": "No forced password change is required for this account.",
         "invalidTempPassword": "The temporary password is incorrect or your session has expired.",
-        "finalizationFailed": "Your password was updated but finalization failed. Please try again."
+        "finalizationFailed": "Your password was saved, but finalization failed. Please retry by entering your newly saved password as the current password and choosing another new password."
       }
     }
   },

@@ -40,7 +40,15 @@ function loadTurnstileScript(): Promise<void> {
     );
     if (existing) {
       existing.addEventListener("load", () => resolve(), { once: true });
-      existing.addEventListener("error", () => reject(), { once: true });
+      existing.addEventListener(
+        "error",
+        () => {
+          existing.remove();
+          scriptPromise = null;
+          reject(new Error("Failed to load Cloudflare Turnstile script"));
+        },
+        { once: true }
+      );
       return;
     }
 
@@ -50,6 +58,7 @@ function loadTurnstileScript(): Promise<void> {
     script.defer = true;
     script.onload = () => resolve();
     script.onerror = () => {
+      script.remove();
       scriptPromise = null;
       reject(new Error("Failed to load Cloudflare Turnstile script"));
     };

@@ -28,15 +28,19 @@ import { err, ok, type Result } from "@/lib/result";
 import { clearSessionMemoryCache, getRoleDefaultRedirect } from "./guards";
 import type { UserRole } from "./permissions";
 
-function extractClientIp(headers?: Headers): string | undefined {
+/**
+ * Extracts the client IP only from headers overwritten by the trusted edge proxy
+ * (Cloudflare / Vercel / reverse proxy), never trusting client-spoofable leftmost
+ * `x-forwarded-for` values.
+ */
+export function extractClientIp(headers?: Headers): string | undefined {
   if (!headers) return undefined;
-  const forwarded = headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
   const cfIp = headers.get("cf-connecting-ip")?.trim();
   if (cfIp) return cfIp;
+  const vercelIp = headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim();
+  if (vercelIp) return vercelIp;
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   return undefined;
 }
 
@@ -128,11 +132,17 @@ export async function registerCustomer(
   const normalizedPhone = input.phone.trim();
   const normalizedName = input.name.trim();
 
-  // Task 10.1: Rate limiting on registration (email + optional client IP)
+  // Task 10.1: Rate limiting on registration (email-only + optional edge IP)
   const clientIp = extractClientIp(input.headers);
-  const rateLimit = await rateLimitRegistration(normalizedEmail, clientIp);
-  if (!rateLimit.allowed) {
+  const emailRateLimit = await rateLimitRegistration(normalizedEmail);
+  if (!emailRateLimit.allowed) {
     return err("RATE_LIMITED");
+  }
+  if (clientIp) {
+    const ipRateLimit = await rateLimitRegistration(normalizedEmail, clientIp);
+    if (!ipRateLimit.allowed) {
+      return err("RATE_LIMITED");
+    }
   }
 
   // Task 10.1: Check if this phone number or email is blocked (blocked phone/email cannot re-register)
@@ -231,10 +241,16 @@ export async function loginCustomer(
   const normalizedEmail = input.email.toLowerCase().trim();
   const clientIp = extractClientIp(input.headers);
 
-  // Task 10.1: Rate limiting on login (email + optional client IP)
-  const rateLimit = await rateLimitLogin(normalizedEmail, clientIp);
-  if (!rateLimit.allowed) {
+  // Task 10.1: Rate limiting on login (always enforce email-only bucket + edge IP bucket when available)
+  const emailRateLimit = await rateLimitLogin(normalizedEmail);
+  if (!emailRateLimit.allowed) {
     return err("RATE_LIMITED");
+  }
+  if (clientIp) {
+    const ipRateLimit = await rateLimitLogin(normalizedEmail, clientIp);
+    if (!ipRateLimit.allowed) {
+      return err("RATE_LIMITED");
+    }
   }
 
   try {
@@ -258,7 +274,10 @@ export async function loginCustomer(
       return err("EMAIL_NOT_VERIFIED");
     }
 
-    await clearLoginRateLimit(normalizedEmail, clientIp);
+    await clearLoginRateLimit(normalizedEmail);
+    if (clientIp) {
+      await clearLoginRateLimit(normalizedEmail, clientIp);
+    }
 
     const role = ((userRecord?.role as UserRole | null) ?? "customer") as UserRole;
     return ok({

@@ -212,7 +212,7 @@ export async function forgotPasswordAction(
   });
 
   if (!res.ok) {
-    const errorKey = resolveAuthErrorKey(res.error, "rateLimited");
+    const errorKey = resolveAuthErrorKey(res.error, "resetRequestFailed");
     return {
       success: false,
       errors: {
@@ -265,9 +265,13 @@ export async function resetPasswordAction(
       res.error,
       "invalidVerificationToken"
     );
+    const errorMessage =
+      errorKey === "invalidVerificationToken"
+        ? t("invalidToken")
+        : t(`validation.${errorKey}` as Parameters<typeof t>[0]);
     return {
       success: false,
-      errors: { form: t(`validation.${errorKey}` as Parameters<typeof t>[0]) },
+      errors: { form: errorMessage },
     };
   }
 
