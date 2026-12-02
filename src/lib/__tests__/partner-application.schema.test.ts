@@ -10,7 +10,7 @@ describe("Partner Application Schema", () => {
     contactName: "Espoir Bahati",
     phone: "+243999123456",
     email: "contact@pressinglelac.com",
-    neighborhoodId: "neigh-1",
+    neighborhoodId: "11111111-1111-4111-8111-111111111111",
   };
 
   it("validates a complete and valid payload", () => {

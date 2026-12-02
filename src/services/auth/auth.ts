@@ -38,7 +38,14 @@ function getTrustedOrigins(): string[] {
   const candidates = [
     process.env.BETTER_AUTH_URL,
     process.env.NEXT_PUBLIC_APP_URL,
-    process.env.NODE_ENV !== "production" ? "http://localhost:3000" : undefined,
+    ...(process.env.NODE_ENV !== "production"
+      ? [
+          "http://localhost:3000",
+          "http://localhost:3001",
+          "http://127.0.0.1:3000",
+          "http://127.0.0.1:3001",
+        ]
+      : []),
   ];
   const origins = new Set<string>();
   for (const candidate of candidates) {
@@ -78,6 +85,16 @@ export const auth = betterAuth({
   secret: getAuthSecret(),
   baseURL: baseOrigin,
   trustedOrigins,
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: [
+        "cf-connecting-ip",
+        "x-vercel-forwarded-for",
+        "x-real-ip",
+        "x-forwarded-for",
+      ],
+    },
+  },
   rateLimit: {
     enabled: process.env.NODE_ENV !== "test",
     window: 60,

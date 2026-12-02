@@ -1,36 +1,47 @@
+"use client";
+
 import { useMemo } from "react";
+import { useLocale } from "next-intl";
 import type { NeighborhoodOption } from "./pressing-delivery-selector";
 import type { CustomerHouseCatalogueItem, NeighborhoodRecord } from "@/dal";
 import type { useCartHydrated } from "@/lib/stores/use-cart-hydrated";
+import { pickLocalizedName } from "@/lib/catalog-name";
 
 export function useHouseCatalogue(
   houseId: string,
   houseName: string,
   neighborhoods: NeighborhoodRecord[],
   zoneFees: Record<string, number>,
-  cart: ReturnType<typeof useCartHydrated>,
+  coveredNeighborhoodIds: string[],
+  cart: ReturnType<typeof useCartHydrated>
 ) {
+  const locale = useLocale();
+
   const neighborhoodOptions: NeighborhoodOption[] = useMemo(() => {
+    const coveredSet = new Set(coveredNeighborhoodIds);
     return neighborhoods.map((n) => {
-      const isServed = n.status === "served";
-      const fee = isServed ? (zoneFees[n.zoneId] ?? 3000) : null;
+      const serverFee = zoneFees[n.zoneId];
+      const hasServerFee = typeof serverFee === "number";
+      const isHouseCovered =
+        coveredSet.size === 0 || coveredSet.has(n.id);
+      const isServed = n.status === "served" && isHouseCovered && hasServerFee;
       return {
         id: n.id,
         name: n.name,
         zoneId: n.zoneId,
         isServed,
-        deliveryFeeCdf: fee,
+        deliveryFeeCdf: isServed ? serverFee : null,
       };
     });
-  }, [neighborhoods, zoneFees]);
+  }, [neighborhoods, zoneFees, coveredNeighborhoodIds]);
 
   const selectedNeighborhood = neighborhoodOptions.find(
-    (n) => n.id === cart.customerNeighborhoodId,
+    (n) => n.id === cart.customerNeighborhoodId
   );
 
   const handleUpdateQuantity = (
     item: CustomerHouseCatalogueItem,
-    delta: number,
+    delta: number
   ) => {
     if (delta > 0) {
       cart.addItem(houseId, houseName, {
@@ -38,9 +49,18 @@ export function useHouseCatalogue(
         serviceId: item.serviceId,
         itemId: item.itemId,
         fabricId: item.fabricId,
-        itemName: item.itemNameFr,
-        fabricName: item.fabricNameFr,
-        serviceName: item.serviceNameFr,
+        itemName: pickLocalizedName(
+          { nameFr: item.itemNameFr, nameSw: item.itemNameSw },
+          locale
+        ),
+        fabricName: pickLocalizedName(
+          { nameFr: item.fabricNameFr, nameSw: item.fabricNameSw },
+          locale
+        ),
+        serviceName: pickLocalizedName(
+          { nameFr: item.serviceNameFr, nameSw: item.serviceNameSw },
+          locale
+        ),
         expectedUnitPrice: item.priceCdf,
         quantity: delta,
       });

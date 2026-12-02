@@ -111,7 +111,8 @@
     "myOrders": "Mes commandes",
     "myAccount": "Mon compte",
     "openMenu": "Ouvrir le menu",
-    "closeMenu": "Fermer le menu"
+    "closeMenu": "Fermer le menu",
+    "coverage": "Couverture"
   },
   "hero": {
     "badgeCompliant": "Conforme",
@@ -388,7 +389,12 @@
     "orderDetailDesc": "Impossible de charger les détails et l'avancement de cette commande. Veuillez réessayer.",
     "trackOrderTitle": "Erreur lors du suivi de commande",
     "trackOrderDesc": "Impossible de charger cette commande via le lien de suivi sécurisé. Veuillez vérifier le lien ou réessayer.",
-    "partnerHoursError": "Erreur de chargement"
+    "partnerHoursError": "Erreur de chargement",
+    "captchaFailed": "Vérification anti-bot échouée. Veuillez compléter le contrôle de sécurité et réessayer.",
+    "orderNotDelivered": "Seules les commandes livrées peuvent faire l'objet d'un avis.",
+    "duplicateReview": "Vous avez déjà soumis un avis pour cette commande.",
+    "duplicateReviewReply": "Une réponse a déjà été enregistrée pour cet avis.",
+    "moderationReasonRequired": "Un motif de modération est obligatoire."
   },
   "auth": {
     "errorTitle": "Un problème est survenu",
@@ -530,7 +536,13 @@
       "deleteDialogTitle": "Supprimer cette clé d’accès ?",
       "deleteDialogDesc": "Vous ne pourrez plus utiliser « {name} » pour vous connecter à SafiHub.",
       "cancel": "Annuler",
-      "confirmDelete": "Supprimer"
+      "confirmDelete": "Supprimer",
+      "insecureContext": "Les clés d’accès nécessitent une connexion sécurisée (HTTPS ou localhost).",
+      "useLocalhostHint": "Veuillez ouvrir l’application via http://localhost (et non 127.0.0.1) pour enregistrer une clé d’accès.",
+      "alreadyRegistered": "Cet appareil dispose déjà d’une clé d’accès enregistrée pour votre compte.",
+      "sessionRequired": "Votre session a expiré. Veuillez vous reconnecter puis réessayer.",
+      "rateLimited": "Trop de tentatives. Veuillez patienter quelques instants avant de réessayer.",
+      "invalidDomain": "Domaine non reconnu pour les clés d’accès. Vérifiez l’adresse du site."
     },
     "changePassword": {
       "securityBadge": "Sécurité requise",
@@ -553,6 +565,38 @@
         "notRequired": "Aucun changement de mot de passe forcé n’est requis pour ce compte.",
         "invalidTempPassword": "Le mot de passe temporaire est incorrect ou votre session a expiré.",
         "finalizationFailed": "Votre mot de passe a bien été modifié mais la finalisation a échoué. Veuillez réessayer en saisissant votre nouveau mot de passe comme mot de passe actuel et en choisissant un autre nouveau mot de passe."
+      }
+    },
+    "sidebar": {
+      "login": {
+        "badge": "SafiHub · Bukavu",
+        "headline": "Votre linge propre, sans effort.",
+        "caption": "Suivez vos collectes, validez vos devis et recevez vos vêtements impeccables directement chez vous.",
+        "imageAlt": "Chemises fraîchement repassées dans un pressing moderne partenaire SafiHub"
+      },
+      "register": {
+        "badge": "Nouveau compte",
+        "headline": "Le pressing à domicile, simplifié.",
+        "caption": "Créez votre compte en quelques secondes et profitez de nos pressings vérifiés partout à Bukavu.",
+        "imageAlt": "Cliente souriante recevant son linge propre et plié avec soin"
+      },
+      "forgotPassword": {
+        "badge": "Récupération sécurisée",
+        "headline": "Retrouvez l’accès en toute sérénité.",
+        "caption": "Nous vous envoyons un lien sécurisé à usage unique pour réinitialiser votre mot de passe.",
+        "imageAlt": "Serviettes et draps blancs soigneusement pliés dans un atelier lumineux"
+      },
+      "resetPassword": {
+        "badge": "Nouveau départ",
+        "headline": "Sécurisez votre espace SafiHub.",
+        "caption": "Choisissez un nouveau mot de passe robuste pour protéger vos commandes et adresses enregistrées.",
+        "imageAlt": "Vapeur délicate défroissant une chemise impeccable dans un pressing"
+      },
+      "verifyEmail": {
+        "badge": "Vérification",
+        "headline": "Un dernier geste avant de commencer.",
+        "caption": "La confirmation de votre adresse e-mail protège votre compte et vos notifications de commande.",
+        "imageAlt": "Vêtements propres prêts pour la livraison à domicile à Bukavu"
       }
     }
   },
@@ -3303,7 +3347,7 @@
     "verifiedClose": "Fermer",
     "shareHouse": "Partager",
     "shareSuccess": "Lien copié dans le presse-papier !",
-    "shareText": "Consultez les services et tarifs de {name} sur SafiHub Bukavu",
+    "shareText": "Pressing {name} à Bukavu",
     "viewPhotos": "Voir les photos ({count})",
     "closeGallery": "Fermer la galerie",
     "openUntil": "Ouvert jusqu'à {time}",
@@ -3379,7 +3423,27 @@
     "photoUploadOptional": "Photos du linge reçu (optionnel, max 3)",
     "submitReviewBtn": "Publier mon avis",
     "submitting": "Envoi en cours...",
-    "reviewSuccess": "Votre avis a été enregistré avec succès !"
+    "reviewSuccess": "Votre avis a été enregistré avec succès !",
+    "meta": {
+      "listTitle": "Trouver un Pressing à Bukavu — Comparateur & Tarifs",
+      "listDesc": "Recherchez et comparez les meilleures maisons de pressing à Bukavu par quartier, tarifs et délais de livraison à domicile.",
+      "notFoundTitle": "Pressing introuvable | SafiHub",
+      "detailTitle": "{name} — Tarifs & Services Pressing à Bukavu",
+      "detailDesc": "Consultez les tarifs de pressing, lavage et repassage de {name} à {neighborhood}, Bukavu. Délais garantis et paiement à la livraison."
+    },
+    "viewModeGroupLabel": "Mode d’affichage",
+    "houseLogoAlt": "Logo {name}",
+    "shareLinkCopied": "Lien copié dans le presse-papiers !",
+    "shareCopyFailed": "Impossible de copier le lien",
+    "clipboardUnavailable": "Presse-papiers indisponible",
+    "addedToFavorites": "{name} ajouté aux favoris",
+    "favoriteAria": "Ajouter aux favoris",
+    "shareAria": "Partager ce pressing",
+    "temporarilyClosed": "Temporairement fermé",
+    "previewPendingBanner": "Aperçu, non visible par les clients (en attente de validation par SafiHub)",
+    "reviewEligibilityNotice": "Vous pourrez laisser un avis dès que votre première commande auprès de ce pressing sera livrée.",
+    "reviewsSubtitle": "Retours d’expérience vérifiés des clients SafiHub à Bukavu.",
+    "dismissNoticeAria": "Fermer le message"
   },
   "catalogCategories": {
     "tops": "Hauts",
@@ -3422,7 +3486,11 @@
     "feature2Title": "Délais garantis",
     "feature2Desc": "Linge lavé, séché, repassé et livré en 24h à 48h.",
     "feature3Title": "Paiement à la livraison",
-    "feature3Desc": "Réglez en francs congolais (CDF) ou en dollars (USD) une fois le linge propre reçu."
+    "feature3Desc": "Réglez en francs congolais (CDF) ou en dollars (USD) une fois le linge propre reçu.",
+    "meta": {
+      "title": "Zones de Couverture & Quartiers Desservis à Bukavu",
+      "description": "Consultez les quartiers desservis par SafiHub à Bukavu (Ibanda, Kadutu, Bagira) ou votez pour l’ouverture de la collecte et livraison dans votre avenue."
+    }
   },
   "account": {
     "title": "Mon compte",
@@ -3877,7 +3945,7 @@
     "houseNamePlaceholder": "ex. Pressing Kivu Pro",
     "applicantNameLabel": "Nom du responsable / gérant",
     "applicantNamePlaceholder": "ex. Espoir Bahati",
-    "phoneLabel": "Numéro de téléphone (Airtel, Vodacom, Orange)",
+    "phoneLabel": "Numéro de téléphone",
     "phonePlaceholder": "+243 999 123 456",
     "emailLabel": "Adresse e-mail professionnelle",
     "emailPlaceholder": "contact@pressinglelac.com",
@@ -3914,7 +3982,22 @@
     "emailInvalid": "Veuillez fournir une adresse e-mail valide.",
     "applicationPending": "Une candidature est déjà en cours d'examen avec cette adresse email.",
     "neighborhoodRequired": "Le quartier ou la localisation de l'atelier est requis.",
-    "createFailed": "Une erreur est survenue lors de l'enregistrement de votre candidature."
+    "createFailed": "Une erreur est survenue lors de l'enregistrement de votre candidature.",
+    "meta": {
+      "title": "Devenir Pressing Partenaire à Bukavu",
+      "description": "Rejoignez le réseau des pressings et blanchisseries certifiés à Bukavu. Augmentez vos commandes quotidiennes avec notre flotte de coursiers dédiée."
+    },
+    "breadcrumb": "Devenir Partenaire",
+    "networkBadge": "Réseau Partenaires SafiHub",
+    "formCardTitle": "Dossier d’Adhésion Pressing",
+    "formCardSubtitle": "Formulaire officiel pour blanchisseries et pressings certifiés",
+    "locationBadge": "Bukavu, RDC",
+    "trustFootnote": "Dossier confidentiel • Examen sous 24-48h à Bukavu • Sans engagement",
+    "sectionEstablishment": "Établissement & Responsable",
+    "sectionDirectContact": "Contact Direct",
+    "sectionLocation": "Localisation à Bukavu",
+    "sectionContinuity": "Continuité Opérationnelle",
+    "phoneOperatorsHint": "Airtel, Vodacom, Orange"
   },
   "whatsapp": {
     "botTitle": "Assistant WhatsApp SafiHub",

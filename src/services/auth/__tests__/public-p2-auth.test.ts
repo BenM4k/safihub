@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   extractBetterAuthErrorCode,
@@ -8,6 +10,11 @@ import {
   evaluateFiveRulePassword,
   isFiveRulePasswordValid,
 } from "@/components/auth/register-form/password-criteria";
+import { resolvePasskeyAddErrorKey } from "@/components/auth/passkey-error";
+import {
+  resolveSidebarVariant,
+  VARIANT_MEDIA,
+} from "@/components/auth/auth-sidebar";
 import { getRoleDefaultRedirect } from "@/services/auth/guards";
 import { extractClientIp } from "@/services/auth/auth.service";
 import { toSafeRelativePath } from "@/lib/safe-redirect";
@@ -199,6 +206,56 @@ describe("Public Phase 2 Auth & Passkey Hardening", () => {
       expect(typeof authClient.passkey.addPasskey).toBe("function");
       expect(typeof authClient.passkey.listUserPasskeys).toBe("function");
       expect(typeof authClient.passkey.deletePasskey).toBe("function");
+    });
+
+    it("maps WebAuthn and Better Auth registration errors to specific localized keys", () => {
+      expect(
+        resolvePasskeyAddErrorKey({
+          code: "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED",
+        })
+      ).toBe("alreadyRegistered");
+      expect(
+        resolvePasskeyAddErrorKey({
+          code: "ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY",
+          message: "The operation either timed out or was not allowed.",
+        })
+      ).toBe("cancelled");
+      expect(
+        resolvePasskeyAddErrorKey({
+          code: "ERROR_INVALID_RP_ID",
+          message: 'The RP ID "localhost" is invalid for this domain',
+        })
+      ).toBe("invalidDomain");
+      expect(resolvePasskeyAddErrorKey({ status: 401 })).toBe(
+        "sessionRequired"
+      );
+      expect(resolvePasskeyAddErrorKey({ status: 429 })).toBe("rateLimited");
+      expect(resolvePasskeyAddErrorKey({ code: "UNKNOWN_ERROR" })).toBe(
+        "addError"
+      );
+    });
+  });
+
+  describe("AuthSidebar route-specific full-height photography", () => {
+    it("resolves distinct auth routes to existing public image assets", () => {
+      expect(resolveSidebarVariant("/login")).toBe("login");
+      expect(resolveSidebarVariant("/register")).toBe("register");
+      expect(resolveSidebarVariant("/forgot-password")).toBe("forgotPassword");
+      expect(resolveSidebarVariant("/reset-password")).toBe("resetPassword");
+      expect(resolveSidebarVariant("/verify-email")).toBe("verifyEmail");
+
+      const coreImages = new Set([
+        VARIANT_MEDIA.login.src,
+        VARIANT_MEDIA.register.src,
+        VARIANT_MEDIA.forgotPassword.src,
+        VARIANT_MEDIA.resetPassword.src,
+      ]);
+      expect(coreImages.size).toBe(4);
+
+      for (const { src } of Object.values(VARIANT_MEDIA)) {
+        const assetPath = path.join(process.cwd(), "public", src);
+        expect(existsSync(assetPath)).toBe(true);
+      }
     });
   });
 });

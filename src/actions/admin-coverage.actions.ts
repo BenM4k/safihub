@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireRole } from "@/services/auth";
 import { err, type Result } from "@/lib/result";
 import { CACHE_TAGS } from "@/lib/cache-tags";
+import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
 import {
   addAdminNeighborhood,
   addAdminZone,
@@ -249,13 +251,17 @@ export async function updateNeighborhoodCentroidAction(input: {
     coords: parsed.data.coords,
   });
 
-  if (res.ok) {
-    revalidateTag(CACHE_TAGS.coverageZones, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidatePath("/admin/neighborhoods");
-    revalidatePath("/admin/coverage");
-    revalidatePath("/houses");
+  if (!res.ok) {
+    const tErrors = await getTranslations("errors");
+    const key = resolvePublicErrorKey(res.error, "serviceUnavailable");
+    return err(tErrors(key));
   }
+
+  revalidateTag(CACHE_TAGS.coverageZones, "max");
+  revalidateTag(CACHE_TAGS.housesList, "max");
+  revalidatePath("/admin/neighborhoods");
+  revalidatePath("/admin/coverage");
+  revalidatePath("/houses");
 
   return res;
 }

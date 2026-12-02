@@ -1,8 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import frMessages from "../../../../messages/fr.json";
 import { submitReview, submitReviewReply, moderateReview } from "@/services/review";
 import { filterCatalogueOutliers } from "@/services/catalog/outliers";
 import { generateMetadata } from "@/app/houses/[houseSlug]/page";
 import type { CustomerHouseCatalogueItem } from "@/dal";
+
+vi.mock("next-intl/server", () => ({
+  getTranslations: vi.fn(async (namespace?: string) => {
+    const parts = namespace ? namespace.split(".") : [];
+    let current: Record<string, unknown> = frMessages as unknown as Record<string, unknown>;
+    for (const part of parts) {
+      current = (current?.[part] as Record<string, unknown>) ?? {};
+    }
+    return (key: string, values?: Record<string, string | number>) => {
+      let msg = String(current[key] ?? key);
+      if (values) {
+        for (const [k, v] of Object.entries(values)) {
+          msg = msg.replaceAll(`{${k}}`, String(v));
+        }
+      }
+      return msg;
+    };
+  }),
+}));
 
 const { reviewsDb, insertReviewReplyMock } = vi.hoisted(() => ({
   reviewsDb: new Map<string, Record<string, unknown>>(),
@@ -140,7 +160,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("Seules les commandes livrées");
+        expect(res.error).toBe("ORDER_NOT_DELIVERED");
       }
     });
 
@@ -152,7 +172,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("vos propres commandes");
+        expect(res.error).toBe("FORBIDDEN");
       }
     });
 
@@ -164,7 +184,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("déjà soumis un avis");
+        expect(res.error).toBe("DUPLICATE_REVIEW");
       }
     });
   });
@@ -209,7 +229,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("Action réservée aux administrateurs");
+        expect(res.error).toBe("FORBIDDEN");
       }
     });
 
@@ -222,7 +242,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("motif de modération est obligatoire");
+        expect(res.error).toBe("MODERATION_REASON_REQUIRED");
       }
     });
   });
@@ -249,7 +269,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("pas autorisé à répondre");
+        expect(res.error).toBe("FORBIDDEN");
       }
     });
 
@@ -267,7 +287,7 @@ describe("Pressing Profile Features & Domain Invariants", () => {
       });
       expect(res.ok).toBe(false);
       if (!res.ok) {
-        expect(res.error).toContain("n'appartenant pas à cet établissement");
+        expect(res.error).toBe("NOT_FOUND");
       }
       expect(insertReviewReplyMock).not.toHaveBeenCalled();
     });

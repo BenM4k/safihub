@@ -167,6 +167,7 @@ function LoginFormInner() {
         </Field>
 
         <TurnstileWidget
+          action="login"
           onToken={setCaptchaToken}
           resetKey={captchaResetKey}
         />

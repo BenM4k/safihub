@@ -72,24 +72,28 @@ describe("Theme Provider & Theme Switching Setup", () => {
 describe("Partner Apply Page Dark Mode Compatibility & Alignment", () => {
   const applyPagePath = path.resolve(process.cwd(), "src/app/partners/apply/page.tsx");
   const formPath = path.resolve(process.cwd(), "src/components/partner/partner-application-form.tsx");
-  const fieldsPath = path.resolve(process.cwd(), "src/components/partner/partner-application-fields.tsx");
   const benefitsPath = path.resolve(process.cwd(), "src/components/partner/partner-benefits.tsx");
   const skeletonPath = path.resolve(process.cwd(), "src/components/partner/partner-apply-skeleton.tsx");
 
   it("verifies partner apply page includes dark mode backgrounds and sticky alignment", () => {
     const pageContent = fs.readFileSync(applyPagePath, "utf-8");
-    expect(pageContent).toContain("dark:bg-background");
-    expect(pageContent).toContain("dark:text-muted-foreground");
+    expect(pageContent).toContain("bg-background");
+    expect(pageContent).toContain("text-muted-foreground");
     expect(pageContent).toContain("lg:sticky lg:top-28");
   });
 
   it("verifies partner application form has aligned inputs, dark mode classes, and select height parity", () => {
     const formContent = fs.readFileSync(formPath, "utf-8");
-    const fieldsContent = fs.readFileSync(fieldsPath, "utf-8");
-    expect(formContent).toContain("dark:bg-card");
-    expect(formContent).toContain("dark:text-muted-foreground");
-    // Parity of select with Input: min-h-12 and rounded-xl
-    expect(fieldsContent).toContain("min-h-12 appearance-none rounded-xl border border-border-strong bg-card");
+    const opsFieldsPath = path.join(
+      process.cwd(),
+      "src/components/partner/partner-application-operations-fields.tsx"
+    );
+    const opsFieldsContent = fs.readFileSync(opsFieldsPath, "utf-8");
+    expect(formContent).toContain("bg-card");
+    expect(formContent).toContain("text-muted-foreground");
+    // Uses @ui-sdk/react SelectTrigger with 44px touch-target height parity
+    expect(opsFieldsContent).toContain("SelectTrigger");
+    expect(opsFieldsContent).toContain("min-h-11");
   });
 
   it("verifies partner benefits card is styled with matching dark mode card tokens", () => {

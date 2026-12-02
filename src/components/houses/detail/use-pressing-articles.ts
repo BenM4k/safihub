@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { pickLocalizedName } from "@/lib/catalog-name";
 import type { CustomerHouseCatalogueItem } from "@/dal";
 
 export interface GroupedArticle {
@@ -14,7 +15,10 @@ export interface GroupedArticle {
   variants: CustomerHouseCatalogueItem[];
 }
 
-export function usePressingArticles(items: CustomerHouseCatalogueItem[]) {
+export function usePressingArticles(
+  items: CustomerHouseCatalogueItem[],
+  locale = "fr"
+) {
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [activeServiceSlug, setActiveServiceSlug] = useState<string | null>(null);
   const [activeFabricId, setActiveFabricId] = useState<string | null>(null);
@@ -74,12 +78,31 @@ export function usePressingArticles(items: CustomerHouseCatalogueItem[]) {
         return false;
       }
       if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        if (!art.itemNameFr.toLowerCase().includes(q)) return false;
+        const q = searchQuery.trim().toLowerCase();
+        const localizedName = pickLocalizedName(
+          {
+            nameFr: art.itemNameFr,
+            nameSw: art.variants[0]?.itemNameSw,
+          },
+          locale
+        ).toLowerCase();
+        if (
+          !localizedName.includes(q) &&
+          !art.itemNameFr.toLowerCase().includes(q)
+        ) {
+          return false;
+        }
       }
       return true;
     });
-  }, [groupedArticles, activeCategory, activeServiceSlug, activeFabricId, searchQuery]);
+  }, [
+    groupedArticles,
+    activeCategory,
+    activeServiceSlug,
+    activeFabricId,
+    searchQuery,
+    locale,
+  ]);
 
   return {
     activeCategory,

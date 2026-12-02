@@ -129,6 +129,7 @@ export function ForgotPasswordForm() {
           </Field>
 
           <TurnstileWidget
+            action="forgot-password"
             onToken={setCaptchaToken}
             resetKey={captchaResetKey}
           />

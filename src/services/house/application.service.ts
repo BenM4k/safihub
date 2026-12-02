@@ -21,13 +21,17 @@ export async function submitPartnerApplication(params: {
   hoursNote?: string | null;
   message?: string | null;
   clientIp?: string;
+  /** Set when the calling action already enforced the IP rate limit before Turnstile verification. */
+  skipIpRateLimit?: boolean;
 }): Promise<Result<HouseApplicationRecord>> {
   try {
-    // 1. Rate limiting by IP and email
-    const ipKey = params.clientIp?.trim() ? `ip:${params.clientIp.trim()}` : "ip:fallback";
-    const ipLimit = await rateLimitPartnerApplication(ipKey);
-    if (!ipLimit.allowed) {
-      return err("RATE_LIMITED");
+    // 1. Rate limiting by IP (unless already enforced pre-Turnstile) and email
+    if (!params.skipIpRateLimit) {
+      const ipKey = params.clientIp?.trim() ? `ip:${params.clientIp.trim()}` : "ip:fallback";
+      const ipLimit = await rateLimitPartnerApplication(ipKey);
+      if (!ipLimit.allowed) {
+        return err("RATE_LIMITED");
+      }
     }
     if (params.email?.trim()) {
       const emailLimit = await rateLimitPartnerApplication(

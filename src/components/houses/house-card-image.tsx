@@ -11,12 +11,14 @@ import {
   extractClosingTimeDisplay,
   formatHoursRangeDisplay,
 } from "@/lib/hours-utils";
+import type { TodayHoursStatus } from "@/dal";
 
 interface HouseCardImageProps {
   imageUrl: string;
   name: string;
   isOpenNow: boolean;
   todayHoursText: string;
+  todayHoursStatus?: TodayHoursStatus;
   targetSlug: string;
   priority?: boolean;
 }
@@ -30,6 +32,7 @@ export function HouseCardImage({
   name,
   isOpenNow,
   todayHoursText,
+  todayHoursStatus,
   targetSlug,
   priority = false,
 }: HouseCardImageProps) {
@@ -37,6 +40,11 @@ export function HouseCardImage({
   const [isFavorited, setIsFavorited] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const displayUrl = normalizeStorageUrl(imageUrl) || imageUrl;
+
+  const hasOpeningSegments =
+    todayHoursStatus !== undefined
+      ? todayHoursStatus === "open_segments"
+      : Boolean(todayHoursText && /\d{2}:\d{2}/.test(todayHoursText));
 
   const handleShare = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -46,7 +54,7 @@ export function HouseCardImage({
       try {
         await navigator.share({
           title: name,
-          text: `Pressing ${name} à Bukavu`,
+          text: t("shareText", { name }),
           url,
         });
       } catch {
@@ -55,12 +63,12 @@ export function HouseCardImage({
     } else if (navigator.clipboard) {
       try {
         await navigator.clipboard.writeText(url);
-        toast.success("Lien copié dans le presse-papier !");
+        toast.success(t("shareLinkCopied"));
       } catch {
-        toast.error("Impossible de copier le lien");
+        toast.error(t("shareCopyFailed"));
       }
     } else {
-      toast.error("Presse-papier indisponible");
+      toast.error(t("clipboardUnavailable"));
     }
   };
 
@@ -70,13 +78,12 @@ export function HouseCardImage({
     const next = !isFavorited;
     setIsFavorited(next);
     if (next) {
-      toast.success(`${name} ajouté aux favoris`);
+      toast.success(t("addedToFavorites", { name }));
     }
   };
 
   return (
     <>
-      {/* Full-bleed Background Image */}
       <Image
         src={displayUrl}
         alt={name}
@@ -94,16 +101,14 @@ export function HouseCardImage({
         }`}
       />
 
-      {/* Multi-stop Scrim for WCAG-AA+ Contrast Even on Pure White Images */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgba(2,6,23,0.96)_0%,rgba(2,6,23,0.88)_40%,rgba(2,6,23,0.5)_68%,rgba(2,6,23,0.34)_100%)] transition-opacity duration-300"
       />
 
-      {/* Top Overlay Bar: Status Badge & Quick Actions */}
       <div className="relative z-20 flex items-start justify-between gap-2 p-3.5">
         {isOpenNow ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-700/95 text-white shadow-md backdrop-blur-md border border-white/20">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-success text-white shadow-md backdrop-blur-md border border-white/20">
             <span className="size-1.5 rounded-full bg-white animate-pulse" />
             <span>
               {extractClosingTimeDisplay(todayHoursText)
@@ -115,14 +120,17 @@ export function HouseCardImage({
           </span>
         ) : (
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/80 text-white border border-white/20 shadow-md backdrop-blur-md">
-            <span className="size-1.5 rounded-full bg-rose-400" />
-            <span>{t("closed")}</span>
-            {todayHoursText &&
-              !todayHoursText.toLowerCase().includes("fermé") && (
-                <span className="text-white/80 font-normal">
-                  ({formatHoursRangeDisplay(todayHoursText)})
-                </span>
-              )}
+            <span className="size-1.5 rounded-full bg-destructive" />
+            <span>
+              {todayHoursStatus === "paused_or_closed"
+                ? t("temporarilyClosed")
+                : t("closed")}
+            </span>
+            {hasOpeningSegments && (
+              <span className="text-white/80 font-normal">
+                ({formatHoursRangeDisplay(todayHoursText)})
+              </span>
+            )}
           </span>
         )}
 
@@ -130,22 +138,24 @@ export function HouseCardImage({
           <button
             type="button"
             onClick={handleFavorite}
-            aria-label="Ajouter aux favoris"
-            className="size-8 rounded-full bg-slate-950/65 hover:bg-slate-950/85 backdrop-blur-md text-white border border-white/20 shadow-md flex items-center justify-center transition cursor-pointer"
+            aria-label={t("favoriteAria")}
+            aria-pressed={isFavorited}
+            className="min-h-11 min-w-11 rounded-full bg-slate-950/65 hover:bg-slate-950/85 backdrop-blur-md text-white border border-white/20 shadow-md flex items-center justify-center transition cursor-pointer press"
           >
             <Heart
               className={`size-4 transition ${
-                isFavorited ? "fill-rose-500 text-rose-500" : "text-white"
+                isFavorited ? "fill-destructive text-destructive" : "text-white"
               }`}
+              aria-hidden="true"
             />
           </button>
           <button
             type="button"
             onClick={handleShare}
-            aria-label="Partager ce pressing"
-            className="size-8 rounded-full bg-slate-950/65 hover:bg-slate-950/85 backdrop-blur-md text-white border border-white/20 shadow-md flex items-center justify-center transition cursor-pointer"
+            aria-label={t("shareAria")}
+            className="min-h-11 min-w-11 rounded-full bg-slate-950/65 hover:bg-slate-950/85 backdrop-blur-md text-white border border-white/20 shadow-md flex items-center justify-center transition cursor-pointer press"
           >
-            <Share2 className="size-3.5" />
+            <Share2 className="size-3.5" aria-hidden="true" />
           </button>
         </div>
       </div>

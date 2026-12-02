@@ -342,6 +342,17 @@ export function rateLimitPasswordReset(
 }
 
 /**
+ * Aggregate IP rate limit for public coverage demand submissions:
+ * max 20 per 15 minutes per IP (NAT/proxy-tolerant while blocking phone rotation spam).
+ */
+export function rateLimitCoverageRequestByIp(
+  ip: string
+): Promise<RateLimitResult> {
+  const safeIp = ip.trim() || "unknown";
+  return recordRateLimitHit(`coverage_req_ip:${safeIp}`, 20, 15 * 60);
+}
+
+/**
  * Rate limit public coverage demand submissions: max 5 per 15 minutes per IP + phone.
  */
 export function rateLimitCoverageRequest(
