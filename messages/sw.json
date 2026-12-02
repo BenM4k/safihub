@@ -3563,7 +3563,17 @@
     "addressSaveError": "Hitilafu wakati wa kuhifadhi anwani.",
     "addressDeleteError": "Hitilafu wakati wa kufuta anwani.",
     "addressDefaultError": "Hitilafu wakati wa kuweka anwani msingi.",
-    "profileUpdateError": "Hitilafu wakati wa kusasisha wasifu."
+    "profileUpdateError": "Hitilafu wakati wa kusasisha wasifu.",
+    "metaTitle": "Akaunti Yangu ya Mteja",
+    "metaDescription": "Dhibiti wasifu wako, anwani zako na mapendeleo yako ya SafiHub.",
+    "loadingAccount": "Inapakia maelezo ya akaunti yako",
+    "saving": "Inahifadhi...",
+    "addressFallback": "Anwani",
+    "neighborhoodNotServed": "Mtaa huu bado hauhudumiwi na SafiHub.",
+    "deleteDialogTitle": "Futa anwani hii?",
+    "deleteDialogConfirm": "Futa",
+    "deleting": "Inafuta...",
+    "noServedNeighborhoods": "Hakuna mitaa inayohudumiwa inayopatikana."
   },
   "cart": {
     "title": "Rukwama Yangu",
@@ -4026,7 +4036,11 @@
     "enablePush": "Wezesha arifa",
     "pushEnabled": "Arifa za programu zimewezeshwa",
     "pushUnsupported": "Arifa za programu haziauniwi kwenye kivinjari hiki",
-    "pushBlocked": "Arifa za programu zimezuiwa kwenye mipangilio ya kivinjari"
+    "pushBlocked": "Arifa za programu zimezuiwa kwenye mipangilio ya kivinjari",
+    "metaDescription": "Tazama taarifa na arifa zinazohusiana na maagizo yako ya SafiHub.",
+    "loadingNotifications": "Inapakia arifa zako",
+    "noUnreadTitle": "Hakuna arifa mpya",
+    "noUnreadDescription": "Huna arifa ambazo hazijasomwa kwa sasa."
   },
   "consentPage": {
     "metaTitle": "Idhini ya Picha & Ulinzi wa Nguo — SafiHub Bukavu",

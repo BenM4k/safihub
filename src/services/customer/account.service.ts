@@ -44,7 +44,7 @@ export async function getCustomerAccountData(userId: string): Promise<
 > {
   const user = await getUserById(userId);
   if (!user) {
-    return err("Utilisateur introuvable.");
+    return err("NOT_FOUND");
   }
 
   const [addresses, consents] = await Promise.all([
@@ -71,10 +71,10 @@ export async function updateCustomerProfileInfo(
   data: { name?: string; contactPhone?: string }
 ): Promise<Result<void>> {
   if (data.name !== undefined && data.name.trim().length === 0) {
-    return err("Le nom ne peut pas être vide.");
+    return err("INVALID_INPUT");
   }
   if (data.contactPhone !== undefined && data.contactPhone.trim().length === 0) {
-    return err("Le numéro de téléphone ne peut pas être vide.");
+    return err("INVALID_PHONE");
   }
 
   try {
@@ -83,10 +83,8 @@ export async function updateCustomerProfileInfo(
       contactPhone: data.contactPhone?.trim(),
     });
     return ok(undefined);
-  } catch (error) {
-    return err(
-      error instanceof Error ? error.message : "Erreur lors de la mise à jour du profil."
-    );
+  } catch {
+    return err("SERVICE_UNAVAILABLE");
   }
 }
 
@@ -101,13 +99,13 @@ export async function addCustomerAddress(
   }
 ): Promise<Result<CustomerAddressRecord>> {
   if (!data.landmark.trim()) {
-    return err("Le point de repère (avenue / numéro) est obligatoire.");
+    return err("INVALID_INPUT");
   }
   if (!data.phone.trim()) {
-    return err("Le numéro de contact pour l'adresse est obligatoire.");
+    return err("INVALID_PHONE");
   }
   if (!data.neighborhoodId) {
-    return err("Veuillez sélectionner un quartier.");
+    return err("INVALID_NEIGHBORHOOD");
   }
 
   try {
@@ -120,10 +118,8 @@ export async function addCustomerAddress(
       isDefault: data.isDefault,
     });
     return ok(created);
-  } catch (error) {
-    return err(
-      error instanceof Error ? error.message : "Erreur lors de l'ajout de l'adresse."
-    );
+  } catch {
+    return err("SERVICE_UNAVAILABLE");
   }
 }
 
@@ -141,13 +137,11 @@ export async function editCustomerAddress(
   try {
     const updated = await updateCustomerAddress(addressId, userId, data);
     if (!updated) {
-      return err("Adresse introuvable.");
+      return err("NOT_FOUND");
     }
     return ok(undefined);
-  } catch (error) {
-    return err(
-      error instanceof Error ? error.message : "Erreur lors de la modification de l'adresse."
-    );
+  } catch {
+    return err("SERVICE_UNAVAILABLE");
   }
 }
 
@@ -158,13 +152,11 @@ export async function removeCustomerAddress(
   try {
     const deleted = await deleteCustomerAddress(addressId, userId);
     if (!deleted) {
-      return err("Adresse introuvable.");
+      return err("NOT_FOUND");
     }
     return ok(undefined);
-  } catch (error) {
-    return err(
-      error instanceof Error ? error.message : "Erreur lors de la suppression de l'adresse."
-    );
+  } catch {
+    return err("SERVICE_UNAVAILABLE");
   }
 }
 
@@ -175,13 +167,11 @@ export async function makeDefaultCustomerAddress(
   try {
     const updated = await setDefaultCustomerAddress(addressId, userId);
     if (!updated) {
-      return err("Adresse introuvable.");
+      return err("NOT_FOUND");
     }
     return ok(undefined);
-  } catch (error) {
-    return err(
-      error instanceof Error ? error.message : "Erreur lors de la mise par défaut."
-    );
+  } catch {
+    return err("SERVICE_UNAVAILABLE");
   }
 }
 

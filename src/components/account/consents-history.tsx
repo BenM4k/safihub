@@ -1,7 +1,8 @@
 "use client";
 
 import { CheckCircle2, ShieldCheck } from "lucide-react";
-import { useTranslations, useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatBukavuDate } from "@/lib/format/locale-format";
 import type { ConsentDocumentType } from "@/dal";
 
 interface ConsentsHistoryProps {
@@ -31,13 +32,13 @@ export function ConsentsHistory({ consents }: ConsentsHistoryProps) {
   };
 
   return (
-    <div className="p-6 bg-white rounded-2xl border border-slate-200 shadow-2xs space-y-4">
-      <div className="border-b border-slate-100 pb-3">
-        <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-          <ShieldCheck className="size-5 text-emerald-600" />
+    <div className="p-6 bg-card rounded-2xl border border-border shadow-2xs space-y-4">
+      <div className="border-b border-border pb-3">
+        <h2 className="text-base font-bold text-heading flex items-center gap-2">
+          <ShieldCheck className="size-5 text-success" aria-hidden="true" />
           <span>{t("consentsTitle")}</span>
-        </h3>
-        <p className="text-xs text-slate-500 mt-0.5">
+        </h2>
+        <p className="text-xs text-muted-foreground mt-0.5">
           {t("consentsDesc")}
         </p>
       </div>
@@ -46,27 +47,26 @@ export function ConsentsHistory({ consents }: ConsentsHistoryProps) {
         {consents.map((c) => (
           <div
             key={c.id}
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3.5 rounded-xl bg-muted/40 border border-border"
           >
             <div className="flex items-center gap-2.5">
-              <CheckCircle2 className="size-4 text-emerald-600 shrink-0" />
+              <CheckCircle2
+                className="size-4 text-success shrink-0"
+                aria-hidden="true"
+              />
               <div>
-                <p className="text-sm font-bold text-slate-900">
+                <p className="text-sm font-bold text-heading">
                   {getDocName(c.document)}
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   {t("consentVersion", { version: c.version })}
                 </p>
               </div>
             </div>
 
-            <span className="text-[11px] font-medium text-slate-500 self-start sm:self-auto">
+            <span className="text-[11px] font-medium text-muted-foreground self-start sm:self-auto">
               {t("consentAcceptedAt", {
-                date: new Date(c.acceptedAt).toLocaleDateString(locale, {
-                  year: "numeric",
-                  month: "short",
-                  day: "numeric",
-                }),
+                date: formatBukavuDate(c.acceptedAt, locale),
               })}
             </span>
           </div>
