@@ -1,9 +1,15 @@
 "use client";
 
-import { Clock, Calendar, AlertCircle, Loader2 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { Clock, Calendar, AlertCircle } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { toBukavuDateTime } from "@/services/availability";
 import type { TimeSlot } from "@/services/availability";
+import {
+  formatBukavuDate,
+  formatBukavuDateTime,
+} from "@/lib/format/locale-format";
+import { Spinner } from "@/components/ui/spinner";
+import { Button } from "@/components/ui/button";
 
 interface SlotPickerProps {
   slots: TimeSlot[];
@@ -13,29 +19,33 @@ interface SlotPickerProps {
   onSelectSlot: (slot: TimeSlot) => void;
   nextProposedSlot?: TimeSlot | null;
   onAcceptProposedSlot?: (slot: TimeSlot) => void;
+  bukavuTodayDate?: string;
+  bukavuTomorrowDate?: string;
+  reason?: string | null;
 }
 
-function formatSlotLabel(slot: TimeSlot, t: (key: string) => string): string {
+function formatSlotLabel(
+  slot: TimeSlot,
+  locale: string,
+  t: (key: string) => string,
+  bukavuTodayDate?: string,
+  bukavuTomorrowDate?: string
+): string {
   const start = new Date(slot.start);
   const end = new Date(slot.end);
   const startLocal = toBukavuDateTime(start);
   const endLocal = toBukavuDateTime(end);
 
-  const nowLocal = toBukavuDateTime(new Date());
   let dayLabel: string;
-
-  if (startLocal.dateString === nowLocal.dateString) {
+  if (bukavuTodayDate && startLocal.dateString === bukavuTodayDate) {
     dayLabel = t("today");
+  } else if (bukavuTomorrowDate && startLocal.dateString === bukavuTomorrowDate) {
+    dayLabel = t("tomorrow");
   } else {
-    const tomorrowLocal = toBukavuDateTime(new Date(Date.now() + 24 * 60 * 60 * 1000));
-    if (startLocal.dateString === tomorrowLocal.dateString) {
-      dayLabel = t("tomorrow");
-    } else {
-      dayLabel = start.toLocaleDateString("fr-FR", {
-        weekday: "short",
-        day: "numeric",
-      });
-    }
+    dayLabel = formatBukavuDate(start, locale, {
+      weekday: "short",
+      day: "numeric",
+    });
   }
 
   const startFormatted = startLocal.timeString.replace(":", "h");
@@ -52,8 +62,12 @@ export function SlotPicker({
   onSelectSlot,
   nextProposedSlot,
   onAcceptProposedSlot,
+  bukavuTodayDate,
+  bukavuTomorrowDate,
+  reason,
 }: SlotPickerProps) {
   const t = useTranslations("checkout");
+  const locale = useLocale();
 
   const isSelected = (slot: TimeSlot) => {
     if (!selectedSlot) return false;
@@ -63,18 +77,20 @@ export function SlotPicker({
   return (
     <div className="p-5 bg-card rounded-2xl border border-border shadow-2xs space-y-3">
       <div className="flex items-center gap-2 text-sm font-bold text-heading border-b border-border pb-2">
-        <Calendar className="size-4 text-primary" />
+        <Calendar className="size-4 text-primary" aria-hidden="true" />
         <span>{t("stepPickup")}</span>
       </div>
 
       {nextProposedSlot && (
-        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-700 dark:text-amber-300 text-xs space-y-2 animate-in fade-in-50">
+        <div className="p-3.5 rounded-xl bg-warning/10 border border-warning/30 text-warning text-xs space-y-2.5 animate-enter">
           <div className="flex items-start gap-2">
-            <AlertCircle className="size-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+            <AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="font-semibold">{t("nextAvailableSlotNotice")}</p>
-              <p className="mt-0.5 text-amber-700/90 dark:text-amber-400/90">
-                {new Date(nextProposedSlot.start).toLocaleString("fr-FR", {
+              <p className="font-semibold text-foreground">
+                {t("nextAvailableSlotNotice")}
+              </p>
+              <p className="mt-0.5 text-muted-foreground">
+                {formatBukavuDateTime(nextProposedSlot.start, locale, {
                   weekday: "long",
                   day: "numeric",
                   month: "short",
@@ -85,13 +101,15 @@ export function SlotPicker({
             </div>
           </div>
           {onAcceptProposedSlot && (
-            <button
+            <Button
               type="button"
+              size="sm"
+              variant="primary"
               onClick={() => onAcceptProposedSlot(nextProposedSlot)}
-              className="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition cursor-pointer"
+              className="min-h-11 text-xs font-bold press"
             >
               {t("acceptNextSlot")}
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -102,33 +120,52 @@ export function SlotPicker({
         </div>
       ) : isLoading ? (
         <div className="p-8 flex items-center justify-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="size-4 animate-spin text-primary" />
+          <Spinner className="size-4" aria-label={t("slotsLoading")} />
           <span>{t("slotsLoading")}</span>
         </div>
       ) : slots.length === 0 ? (
         <div className="p-4 rounded-xl border border-dashed border-border text-center text-xs text-muted-foreground">
-          {t("noSlotsAvailable")}
+          {reason || t("noSlotsAvailable")}
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {slots.map((slot, idx) => {
             const active = isSelected(slot);
             return (
               <button
-                key={idx}
+                key={`${new Date(slot.start).toISOString()}-${idx}`}
                 type="button"
+                aria-pressed={active}
                 onClick={() => onSelectSlot(slot)}
-                className={`p-3 rounded-xl border text-left flex items-center justify-between text-xs transition cursor-pointer ${
+                className={`min-h-11 p-3 rounded-xl border text-left flex items-center justify-between text-xs cursor-pointer card-interactive press ${
                   active
                     ? "border-primary bg-primary/10 text-primary font-bold shadow-2xs"
                     : "border-border bg-muted/40 hover:border-border-strong text-muted-foreground hover:text-foreground font-medium"
                 }`}
               >
                 <div className="flex items-center gap-2">
-                  <Clock className={`size-3.5 ${active ? "text-primary" : "text-muted-foreground/70"}`} />
-                  <span>{formatSlotLabel(slot, t)}</span>
+                  <Clock
+                    className={`size-3.5 shrink-0 ${
+                      active ? "text-primary" : "text-muted-foreground/70"
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <span>
+                    {formatSlotLabel(
+                      slot,
+                      locale,
+                      t,
+                      bukavuTodayDate,
+                      bukavuTomorrowDate
+                    )}
+                  </span>
                 </div>
-                {active && <span className="size-2 rounded-full bg-primary" />}
+                {active && (
+                  <span
+                    className="size-2 rounded-full bg-primary shrink-0"
+                    aria-hidden="true"
+                  />
+                )}
               </button>
             );
           })}

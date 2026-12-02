@@ -1,31 +1,43 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SessionNavbar } from "@/components/home/header/session-navbar";
 import { Footer } from "@/components/home/footer/footer";
 import { getCurrentUser } from "@/services/auth";
-import { getCustomerAddresses } from "@/dal";
+import { getCustomerSavedAddresses } from "@/services/customer/account.service";
 import { getCachedNeighborhoods } from "@/lib/cached-data";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { CheckoutSkeleton } from "@/components/checkout/checkout-skeleton";
 import { constructMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = constructMetadata({
-  title: "Commander votre Pressing",
-  description:
-    "Finalisez votre commande de pressing à Bukavu avec collecte et livraison à domicile.",
-  noIndex: true,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("checkout");
+  return constructMetadata({
+    title: t("title"),
+    description: t("metaDescription"),
+    noIndex: true,
+  });
+}
 
 async function CheckoutContent() {
   const user = await getCurrentUser();
   const [savedAddresses, neighborhoods] = await Promise.all([
-    user ? getCustomerAddresses(user.id) : Promise.resolve([]),
+    user ? getCustomerSavedAddresses(user.id) : Promise.resolve([]),
     getCachedNeighborhoods(),
   ]);
 
+  const checkoutUser = user
+    ? {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        contactPhone: user.contactPhone ?? null,
+      }
+    : null;
+
   return (
     <CheckoutForm
-      user={user}
+      user={checkoutUser}
       savedAddresses={savedAddresses}
       neighborhoods={neighborhoods}
     />

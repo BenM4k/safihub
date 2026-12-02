@@ -1,7 +1,9 @@
 "use client";
 
-import { MapPin, Phone } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -10,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SavedAddressesGrid } from "./saved-addresses-grid";
 import type { CustomerAddressRecord, NeighborhoodRecord } from "@/dal";
 
 interface AddressPickerProps {
@@ -66,80 +69,40 @@ export function AddressPicker({
   return (
     <div className="p-5 bg-card rounded-2xl border border-border shadow-2xs space-y-4">
       <div className="flex items-center gap-2 text-sm font-bold text-heading border-b border-border pb-2">
-        <MapPin className="size-4 text-primary" />
+        <MapPin className="size-4 text-primary" aria-hidden="true" />
         <span>{t("stepAddress")}</span>
       </div>
 
-      {savedAddresses.length > 0 && (
-        <div className="space-y-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-            {t("savedAddresses")}
-          </label>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            {savedAddresses.map((addr) => {
-              const isSelected = selectedAddressId === addr.id;
-              const isServedAddr = neighborhoods.some(
-                (n) => n.id === addr.neighborhoodId && n.status === "served"
-              );
-              return (
-                <button
-                  key={addr.id}
-                  type="button"
-                  disabled={!isServedAddr}
-                  onClick={() => onSelectSavedAddress(addr)}
-                  className={`p-3 rounded-xl border text-left text-xs transition ${
-                    !isServedAddr
-                      ? "border-border bg-muted/30 text-muted-foreground opacity-60 cursor-not-allowed"
-                      : isSelected
-                        ? "border-primary bg-primary/10 text-primary font-bold shadow-2xs cursor-pointer"
-                        : "border-border bg-muted/40 hover:border-border-strong text-muted-foreground hover:text-foreground cursor-pointer"
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="font-bold text-heading truncate">
-                      {addr.label || addr.neighborhoodName}
-                    </p>
-                    {!isServedAddr && (
-                      <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground shrink-0">
-                        {tHouses("neighborhoodUnservedBadge")}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">
-                    {addr.landmark} ({addr.neighborhoodName})
-                  </p>
-                  <p className="text-[11px] text-muted-foreground flex items-center gap-1 mt-1">
-                    <Phone className="size-3 text-muted-foreground/70" />
-                    <span>{addr.phone}</span>
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <SavedAddressesGrid
+        savedAddresses={savedAddresses}
+        neighborhoods={neighborhoods}
+        selectedAddressId={selectedAddressId}
+        onSelectSavedAddress={onSelectSavedAddress}
+      />
 
-      <div className="space-y-3 pt-1">
+      <div className="space-y-3.5 pt-1">
         {isGuest && onChangeCustomerName && (
-          <div className="space-y-1">
-            <label className="text-xs font-semibold text-muted-foreground">
+          <div className="space-y-1.5">
+            <Label htmlFor="checkout-customer-name" className="text-xs font-semibold text-muted-foreground">
               {t("customerName")}
-            </label>
-            <input
+            </Label>
+            <Input
+              id="checkout-customer-name"
               type="text"
               required
+              maxLength={120}
               value={customerName || ""}
               onChange={(e) => onChangeCustomerName(e.target.value)}
-              placeholder="Ex. Jean-Luc Birindwa"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-card text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+              placeholder={t("customerNamePlaceholder")}
+              className="text-base sm:text-sm"
             />
           </div>
         )}
 
-        <div className="space-y-1">
-          <label className="text-xs font-semibold text-muted-foreground">
+        <div className="space-y-1.5">
+          <Label htmlFor="checkout-neighborhood-select" className="text-xs font-semibold text-muted-foreground">
             {t("neighborhood")}
-          </label>
+          </Label>
           <Select
             name="neighborhoodId"
             required
@@ -148,8 +111,9 @@ export function AddressPicker({
             onValueChange={handleNeighborhoodChange}
           >
             <SelectTrigger
+              id="checkout-neighborhood-select"
               aria-label={t("neighborhood")}
-              className="w-full h-auto px-3.5 py-2.5 rounded-xl border border-border bg-card text-base text-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary cursor-pointer"
+              className="w-full min-h-11 rounded-xl border border-border bg-card text-base sm:text-sm text-foreground cursor-pointer"
             >
               <SelectValue placeholder={tHouses("chooseNeighborhood")} />
             </SelectTrigger>
@@ -183,31 +147,35 @@ export function AddressPicker({
           </Select>
         </div>
 
-        <div className="space-y-1">
-          <label className="text-xs font-semibold text-muted-foreground">
+        <div className="space-y-1.5">
+          <Label htmlFor="checkout-landmark" className="text-xs font-semibold text-muted-foreground">
             {t("landmark")}
-          </label>
-          <input
+          </Label>
+          <Input
+            id="checkout-landmark"
             type="text"
             required
+            maxLength={300}
             value={landmark}
             onChange={(e) => onChangeLandmark(e.target.value)}
-            placeholder="Ex. Avenue Patrice Lumumba n° 23, en face de l'hôtel"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-card text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            placeholder={t("landmarkPlaceholder")}
+            className="text-base sm:text-sm"
           />
         </div>
 
-        <div className="space-y-1">
-          <label className="text-xs font-semibold text-muted-foreground">
+        <div className="space-y-1.5">
+          <Label htmlFor="checkout-phone" className="text-xs font-semibold text-muted-foreground">
             {t("contactPhone")}
-          </label>
-          <input
+          </Label>
+          <Input
+            id="checkout-phone"
             type="tel"
             required
+            maxLength={30}
             value={phone}
             onChange={(e) => onChangePhone(e.target.value)}
-            placeholder="0991234567"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-border bg-card text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+            placeholder={t("phonePlaceholder")}
+            className="text-base sm:text-sm"
           />
         </div>
       </div>

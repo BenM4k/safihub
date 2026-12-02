@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { getPickupSlotsAction } from "@/actions/customer-order.actions";
 import type { TimeSlot } from "@/services/availability";
 
@@ -9,6 +10,8 @@ interface SlotsState {
   neighborhoodId: string;
   slots: TimeSlot[];
   serverProposedSlot: TimeSlot | null;
+  bukavuTodayDate?: string;
+  bukavuTomorrowDate?: string;
   reason: string | null;
 }
 
@@ -16,6 +19,8 @@ export function usePickupSlots(
   houseId: string | null | undefined,
   neighborhoodId: string | null | undefined
 ) {
+  const tCheckout = useTranslations("checkout");
+  const tErrors = useTranslations("errors");
   const [data, setData] = useState<SlotsState | null>(null);
   const [override, setOverride] = useState<{
     key: string;
@@ -40,6 +45,8 @@ export function usePickupSlots(
             neighborhoodId,
             slots: res.slots,
             serverProposedSlot: res.nextAvailableSlot,
+            bukavuTodayDate: res.bukavuTodayDate,
+            bukavuTomorrowDate: res.bukavuTomorrowDate,
             reason: res.reason ?? null,
           });
         } else {
@@ -48,7 +55,9 @@ export function usePickupSlots(
             neighborhoodId,
             slots: [],
             serverProposedSlot: res.nextAvailableSlot,
-            reason: res.reason ?? "Impossible de charger les créneaux",
+            bukavuTodayDate: res.bukavuTodayDate,
+            bukavuTomorrowDate: res.bukavuTomorrowDate,
+            reason: res.reason ?? tCheckout("slotsLoadError"),
           });
         }
       })
@@ -59,14 +68,14 @@ export function usePickupSlots(
           neighborhoodId,
           slots: [],
           serverProposedSlot: null,
-          reason: "Erreur de connexion",
+          reason: tErrors("networkError"),
         });
       });
 
     return () => {
       isMounted = false;
     };
-  }, [houseId, neighborhoodId]);
+  }, [houseId, neighborhoodId, tCheckout, tErrors]);
 
   const hasParams = Boolean(houseId && neighborhoodId);
   const matchesCurrentParams =
@@ -81,12 +90,20 @@ export function usePickupSlots(
     activeOverride !== undefined
       ? activeOverride
       : hasParams && matchesCurrentParams && data !== null
-      ? data.serverProposedSlot
-      : null;
+        ? data.serverProposedSlot
+        : null;
 
   return {
     slots: hasParams && matchesCurrentParams && data !== null ? data.slots : [],
     nextProposedSlot,
+    bukavuTodayDate:
+      hasParams && matchesCurrentParams && data !== null
+        ? data.bukavuTodayDate
+        : undefined,
+    bukavuTomorrowDate:
+      hasParams && matchesCurrentParams && data !== null
+        ? data.bukavuTomorrowDate
+        : undefined,
     setNextProposedSlot: (slot: TimeSlot | null) =>
       setOverride({ key: currentKey, slot }),
     isLoading: hasParams && !matchesCurrentParams,

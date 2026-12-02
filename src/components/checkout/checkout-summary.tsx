@@ -1,14 +1,17 @@
 "use client";
 
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { formatCdf } from "@/lib/format/locale-format";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 
 interface CheckoutSummaryProps {
   totalItemsCount: number;
   subtotalCdf: number;
   deliveryFeeCdf: number;
   totalDue: number;
+  usdEquivalentFormatted?: string | null;
   isSubmitting: boolean;
 }
 
@@ -17,9 +20,11 @@ export function CheckoutSummary({
   subtotalCdf,
   deliveryFeeCdf,
   totalDue,
+  usdEquivalentFormatted,
   isSubmitting,
 }: CheckoutSummaryProps) {
   const t = useTranslations("checkout");
+  const locale = useLocale();
 
   return (
     <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-24 space-y-4">
@@ -31,26 +36,35 @@ export function CheckoutSummary({
         <div className="space-y-2 text-xs sm:text-sm">
           <div className="flex justify-between text-muted-foreground">
             <span>{t("subtotalWithCount", { count: totalItemsCount })}</span>
-            <span className="font-semibold text-heading">
-              {subtotalCdf.toLocaleString("fr-FR")} CDF
+            <span className="font-mono font-semibold text-heading">
+              {formatCdf(subtotalCdf, locale)} CDF
             </span>
           </div>
           <div className="flex justify-between text-muted-foreground">
             <span>{t("deliveryFeeLabel")}</span>
-            <span className="font-semibold text-heading">
-              {deliveryFeeCdf.toLocaleString("fr-FR")} CDF
+            <span className="font-mono font-semibold text-heading">
+              {formatCdf(deliveryFeeCdf, locale)} CDF
             </span>
           </div>
           <div className="pt-3 border-t border-border flex justify-between text-sm sm:text-base font-black text-heading">
             <span>{t("amountDueOnDelivery")}</span>
-            <span className="text-primary text-base sm:text-lg">
-              {totalDue.toLocaleString("fr-FR")} CDF
+            <span className="font-mono text-primary text-base sm:text-lg">
+              {formatCdf(totalDue, locale)} CDF
             </span>
           </div>
+          {usdEquivalentFormatted && (
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>{t("usdEquivalentLabel")}</span>
+              <span className="font-mono">{usdEquivalentFormatted}</span>
+            </div>
+          )}
         </div>
 
         <div className="p-3.5 rounded-xl bg-muted/50 border border-border flex items-center gap-2.5 text-xs text-muted-foreground">
-          <ShieldCheck className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <ShieldCheck
+            className="size-4 text-success shrink-0"
+            aria-hidden="true"
+          />
           <span>{t("cashOnDelivery")}</span>
         </div>
 
@@ -59,10 +73,19 @@ export function CheckoutSummary({
           variant="primary"
           size="lg"
           disabled={isSubmitting}
-          className="w-full font-bold py-4 text-base rounded-2xl shadow-sm gap-2 cursor-pointer"
+          className="w-full min-h-12 font-bold py-4 text-base rounded-2xl shadow-sm gap-2 cursor-pointer press"
         >
-          <span>{isSubmitting ? t("submitting") : t("submitOrder")}</span>
-          <ArrowRight className="size-5" />
+          {isSubmitting ? (
+            <>
+              <Spinner className="size-4" aria-label={t("submitting")} />
+              <span>{t("submitting")}</span>
+            </>
+          ) : (
+            <>
+              <span>{t("submitOrder")}</span>
+              <ArrowRight className="size-5" aria-hidden="true" />
+            </>
+          )}
         </Button>
       </div>
     </div>

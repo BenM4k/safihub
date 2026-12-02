@@ -3564,7 +3564,9 @@
     "decreaseQuantity": "Punguza idadi",
     "increaseQuantity": "Ongeza idadi",
     "itemFallback": "Nguo",
-    "usdEstimate": "~ USD (1$ = 2,800 CDF)"
+    "usdEstimate": "~ USD (1$ = 2,800 CDF)",
+    "currentHouseFallback": "dobi lako la sasa",
+    "usdEstimateWithRate": "~ USD ($1 = {rate} CDF)"
   },
   "checkout": {
     "title": "Kamilisha Agizo Lako",
@@ -3606,7 +3608,25 @@
     "generalError": "Hitilafu imetokea wakati wa kuagiza.",
     "selectedHouse": "Duka la dobi lililochaguliwa:",
     "today": "Leo",
-    "tomorrow": "Kesho"
+    "tomorrow": "Kesho",
+    "metaDescription": "Kamilisha agizo lako la dobi Bukavu na uchukuaji pamoja na uwasilishaji nyumbani.",
+    "cancelPriceChange": "Ghairi",
+    "confirmPriceChange": "Thibitisha bei mpya",
+    "slotsLoadError": "Imeshindikana kupakia muda unaopatikana wa uchukuaji.",
+    "customerNamePlaceholder": "Mf. Jean-Luc Birindwa",
+    "landmarkPlaceholder": "Mf. Avenue Patrice Lumumba n° 23, mkabala na hoteli",
+    "phonePlaceholder": "0991234567",
+    "usdEquivalentLabel": "Makadirio katika USD",
+    "sessionCheckError": "Hitilafu wakati wa kuthibitisha kipindi chako. Tafadhali jaribu tena.",
+    "sessionExpiredError": "Kipindi chako kimeisha muda au si halali. Tafadhali ingia tena.",
+    "accountBlocked": "Akaunti yako au nambari ya simu imezuiwa. Tafadhali wasiliana na msaada.",
+    "openOrderCapExceeded": "Kiwango cha juu cha maagizo yanayoendelea ({max}) kimefikiwa. Tafadhali subiri maagizo yako ya sasa yawasilishwe.",
+    "dailyPhoneCapExceeded": "Kiwango cha maagizo ya kila siku ({max}) kimefikiwa kwa nambari hii ya simu.",
+    "quantityLimitExceeded": "Idadi ya vitu imezidi kiwango kinachoruhusiwa kwa agizo moja.",
+    "houseNotAvailable": "Dobi hili halipatikani kupokea maagizo kwa sasa.",
+    "coverageRejected": "Mtaa huu hauhudumiwi na dobi hili kwa sasa.",
+    "slotInvalid": "Muda wa uchukuaji uliochaguliwa haupatikani tena.",
+    "itemUnavailable": "Kipengee kimoja au zaidi hakitolewi tena na dobi hili."
   },
   "orders": {
     "title": "Maagizo Yangu",

@@ -14,6 +14,15 @@ import {
 } from "@/dal";
 import { err, ok, type Result } from "@/lib/result";
 
+/**
+ * Returns saved delivery addresses for an authenticated customer.
+ */
+export async function getCustomerSavedAddresses(
+  userId: string
+): Promise<CustomerAddressRecord[]> {
+  return getCustomerAddresses(userId);
+}
+
 export async function getCustomerAccountData(userId: string): Promise<
   Result<{
     user: {

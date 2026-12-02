@@ -3564,7 +3564,9 @@
     "decreaseQuantity": "Decrease quantity",
     "increaseQuantity": "Increase quantity",
     "itemFallback": "Item",
-    "usdEstimate": "~ USD (1$ = 2,800 CDF)"
+    "usdEstimate": "~ USD (1$ = 2,800 CDF)",
+    "currentHouseFallback": "your current laundry house",
+    "usdEstimateWithRate": "~ USD ($1 = {rate} CDF)"
   },
   "checkout": {
     "title": "Complete Your Order",
@@ -3606,7 +3608,25 @@
     "generalError": "An error occurred while placing your order.",
     "selectedHouse": "Selected laundry house:",
     "today": "Today",
-    "tomorrow": "Tomorrow"
+    "tomorrow": "Tomorrow",
+    "metaDescription": "Complete your Bukavu laundry order with doorstep pickup and delivery.",
+    "cancelPriceChange": "Cancel",
+    "confirmPriceChange": "Confirm new price",
+    "slotsLoadError": "Unable to load available pickup slots.",
+    "customerNamePlaceholder": "e.g. Jean-Luc Birindwa",
+    "landmarkPlaceholder": "e.g. Avenue Patrice Lumumba #23, opposite the hotel",
+    "phonePlaceholder": "0991234567",
+    "usdEquivalentLabel": "Estimated USD equivalent",
+    "sessionCheckError": "Unable to verify your session. Please try again.",
+    "sessionExpiredError": "Your session has expired or is invalid. Please sign in again.",
+    "accountBlocked": "Your account or phone number is blocked. Please contact support.",
+    "openOrderCapExceeded": "Maximum active orders ({max}) reached. Please wait for your current orders to be delivered.",
+    "dailyPhoneCapExceeded": "Daily order limit ({max}) reached for this phone number.",
+    "quantityLimitExceeded": "Item quantity exceeds the maximum allowed per order.",
+    "houseNotAvailable": "This laundry house is not currently available to accept orders.",
+    "coverageRejected": "This neighborhood is not currently served by this laundry house.",
+    "slotInvalid": "The selected pickup slot is no longer available.",
+    "itemUnavailable": "One or more items are no longer offered by this laundry house."
   },
   "orders": {
     "title": "My Orders",

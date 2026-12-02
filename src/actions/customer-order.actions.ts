@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { getLocale, getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/services/auth";
-import { createGuestUser, isPhoneOrEmailBlocked } from "@/dal/auth.dal";
 import { rateLimitCheckout } from "@/services/abuse";
 import type { TimeSlot } from "@/services/availability";
 import {
@@ -21,6 +21,10 @@ import {
   type ReorderPastOrderResult,
 } from "@/services/order";
 import type { CartLineItemInput, CheckoutInput } from "@/services/order/validation";
+import {
+  formatCheckoutValidationError,
+  type CheckoutErrorMessageKey,
+} from "@/lib/errors/checkout-errors";
 
 export interface CheckoutActionResult {
   success: boolean;
@@ -33,6 +37,11 @@ export interface CheckoutActionResult {
   nextAvailableSlot?: TimeSlot | null;
 }
 
+const pickupSlotsParamsSchema = z.object({
+  houseId: z.string().uuid(),
+  neighborhoodId: z.string().uuid(),
+});
+
 export async function getPickupSlotsAction(
   houseId: string,
   neighborhoodId: string
@@ -40,17 +49,44 @@ export async function getPickupSlotsAction(
   success: boolean;
   slots: TimeSlot[];
   nextAvailableSlot: TimeSlot | null;
+  bukavuTodayDate?: string;
+  bukavuTomorrowDate?: string;
   reason?: string;
 }> {
-  if (!houseId || !neighborhoodId) {
-    return { success: false, slots: [], nextAvailableSlot: null, reason: "Paramètres manquants" };
+  const parsed = pickupSlotsParamsSchema.safeParse({ houseId, neighborhoodId });
+  if (!parsed.success) {
+    const tErrors = await getTranslations("errors");
+    return {
+      success: false,
+      slots: [],
+      nextAvailableSlot: null,
+      reason: tErrors("invalidInput"),
+    };
   }
-  const res = await getCheckoutPickupSlots({ houseId, neighborhoodId });
+  const res = await getCheckoutPickupSlots({
+    houseId: parsed.data.houseId,
+    neighborhoodId: parsed.data.neighborhoodId,
+  });
+
+  let localizedReason: string | undefined;
+  if (res.failureCode) {
+    const tCheckout = await getTranslations("checkout");
+    if (res.failureCode === "HOUSE_NOT_FOUND") {
+      localizedReason = tCheckout("houseNotAvailable");
+    } else if (res.failureCode === "INVALID_NEIGHBORHOOD") {
+      localizedReason = tCheckout("selectNeighborhoodError");
+    } else {
+      localizedReason = tCheckout("coverageRejected");
+    }
+  }
+
   return {
     success: true,
     slots: res.slots,
     nextAvailableSlot: res.nextAvailableSlot,
-    reason: res.reason,
+    bukavuTodayDate: res.bukavuTodayDate,
+    bukavuTomorrowDate: res.bukavuTomorrowDate,
+    reason: localizedReason,
   };
 }
 
@@ -61,17 +97,24 @@ export async function getCartEstimateAction(
 ): Promise<{ success: boolean; data?: CartEstimateResult; error?: string }> {
   const res = await estimateCustomerCart(houseId, items, customerNeighborhoodId);
   if (!res.ok) {
-    return { success: false, error: res.error };
+    const tCheckout = await getTranslations("checkout");
+    const error =
+      res.error === "HOUSE_NOT_FOUND"
+        ? tCheckout("houseNotAvailable")
+        : res.error === "ITEM_NOT_OFFERED_BY_HOUSE"
+          ? tCheckout("itemUnavailable")
+          : tCheckout("generalError");
+    return { success: false, error };
   }
   return { success: true, data: res.value };
 }
 
 const checkoutOrderActionSchema = z.object({
-  idempotencyKey: z.string().uuid("Clé d'idempotence invalide"),
-  houseId: z.string().uuid("Pressing invalide"),
-  customerNeighborhoodId: z.string().uuid("Quartier invalide"),
-  landmark: z.string().trim().min(2, "Repère d'adresse requis").max(300, "Repère trop long"),
-  contactPhone: z.string().trim().min(6, "Numéro de téléphone invalide").max(30),
+  idempotencyKey: z.string().uuid("INVALID_INPUT"),
+  houseId: z.string().uuid("HOUSE_NOT_FOUND"),
+  customerNeighborhoodId: z.string().uuid("INVALID_NEIGHBORHOOD"),
+  landmark: z.string().trim().min(2, "LANDMARK_REQUIRED").max(300, "LANDMARK_REQUIRED"),
+  contactPhone: z.string().trim().min(6, "PHONE_REQUIRED").max(30, "PHONE_REQUIRED"),
   customerName: z.string().trim().max(120).optional(),
   pickupSlot: z.object({
     start: z.coerce.date(),
@@ -81,14 +124,14 @@ const checkoutOrderActionSchema = z.object({
     .array(
       z.object({
         houseItemId: z.string().uuid().optional(),
-        serviceId: z.string().uuid("Service invalide"),
-        itemId: z.string().uuid("Article invalide"),
-        fabricId: z.string().uuid("Tissu invalide"),
+        serviceId: z.string().uuid("ITEM_UNAVAILABLE"),
+        itemId: z.string().uuid("ITEM_UNAVAILABLE"),
+        fabricId: z.string().uuid("ITEM_UNAVAILABLE"),
         quantity: z.number().int().min(1).max(50),
         expectedUnitPrice: z.number().int().nonnegative().optional(),
       })
     )
-    .min(1, "Votre panier est vide")
+    .min(1, "EMPTY_CART")
     .max(50),
   paymentCurrency: z.enum(["CDF", "USD"]).optional(),
 });
@@ -96,11 +139,28 @@ const checkoutOrderActionSchema = z.object({
 export async function checkoutOrderAction(
   input: Omit<CheckoutInput, "customerId"> & { customerName?: string }
 ): Promise<CheckoutActionResult> {
+  const [tCheckout, tErrors, locale] = await Promise.all([
+    getTranslations("checkout"),
+    getTranslations("errors"),
+    getLocale(),
+  ]);
+
   const parsed = checkoutOrderActionSchema.safeParse(input);
   if (!parsed.success) {
+    const code = parsed.error.issues[0]?.message;
+    const errorMessage =
+      code === "INVALID_NEIGHBORHOOD"
+        ? tCheckout("selectNeighborhoodError")
+        : code === "LANDMARK_REQUIRED"
+          ? tCheckout("landmarkError")
+          : code === "PHONE_REQUIRED"
+            ? tCheckout("phoneError")
+            : code === "EMPTY_CART"
+              ? tCheckout("emptyCartTitle")
+              : tErrors("invalidInput");
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Données de commande invalides",
+      error: errorMessage,
     };
   }
 
@@ -117,7 +177,7 @@ export async function checkoutOrderAction(
   } catch {
     return {
       success: false,
-      error: "Erreur lors de la vérification de votre session. Veuillez réessayer.",
+      error: tCheckout("sessionCheckError"),
       failureCode: "AUTH_REQUIRED",
     };
   }
@@ -125,56 +185,52 @@ export async function checkoutOrderAction(
   if (hasSessionCookie && !user) {
     return {
       success: false,
-      error: "Votre session a expiré ou est invalide. Veuillez vous reconnecter.",
+      error: tCheckout("sessionExpiredError"),
       failureCode: "AUTH_REQUIRED",
     };
   }
 
-  let customerId = user?.id;
+  const customerId = user?.id;
 
-  // Task 10.1: Rate limiting on checkout
+  // Rate limiting on checkout
   const rateLimitKey = customerId || validatedInput.contactPhone;
   const rateLimit = await rateLimitCheckout(rateLimitKey);
   if (!rateLimit.allowed) {
     return {
       success: false,
-      error: "Trop de tentatives de commande. Veuillez patienter un instant avant de réessayer.",
+      error: tErrors("rateLimited"),
       failureCode: "RATE_LIMITED",
     };
   }
 
-  if (!customerId) {
-    // Task 10.1: Blocked phone cannot order or create guest
-    const isBlocked = await isPhoneOrEmailBlocked({ phone: validatedInput.contactPhone });
-    if (isBlocked) {
-      return {
-        success: false,
-        error: "Ce numéro de téléphone est bloqué. Veuillez contacter le support.",
-        failureCode: "ACCOUNT_BLOCKED",
-      };
-    }
-
-    // Guest checkout
-    const guestRes = await createGuestUser({
-      name: validatedInput.customerName || "Client Invité",
-      phone: validatedInput.contactPhone,
-    });
-    if (!guestRes.ok) {
-      return { success: false, error: "Impossible de créer le compte invité." };
-    }
-    customerId = guestRes.value.id;
-  }
-
-  const res = await placeCustomerOrder({
-    ...validatedInput,
-    source: "app",
-    customerId,
-  });
+  // Guest user creation is deferred until validation passes inside placeCustomerOrder's
+  // transaction using a deterministic (phone, idempotencyKey) ID, eliminating duplicate orders
+  // and orphan guest users on 3G retries.
+  const res = customerId
+    ? await placeCustomerOrder({
+        ...validatedInput,
+        source: "app",
+        customerId,
+      })
+    : await placeCustomerOrder({
+        ...validatedInput,
+        source: "app",
+        guestProfile: {
+          name: validatedInput.customerName || "Client Invité",
+          phone: validatedInput.contactPhone,
+        },
+      });
 
   if (!res.ok) {
+    const localizedError = formatCheckoutValidationError(
+      res.error,
+      locale,
+      (key: CheckoutErrorMessageKey, values?: Record<string, string | number>) =>
+        tCheckout(key as Parameters<typeof tCheckout>[0], values)
+    );
     return {
       success: false,
-      error: res.error.message,
+      error: localizedError,
       failureCode: res.error.code,
       details: res.error.details,
       nextAvailableSlot: res.error.nextAvailableSlot,
