@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CheckCircle2,
@@ -47,14 +47,14 @@ export function PartnerApplicationForm({
   const [isPending, startTransition] = useTransition();
 
   const schema = getPartnerApplicationSchema((key) =>
-    t(key as Parameters<typeof t>[0]),
+    t(key as Parameters<typeof t>[0])
   );
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
-    watch,
     formState: { errors },
   } = useForm<PartnerApplicationInput>({
     resolver: zodResolver(schema),
@@ -72,33 +72,24 @@ export function PartnerApplicationForm({
     },
   });
 
-  const selectedNeighborhoodId = watch("neighborhoodId") ?? "";
+  const selectedNeighborhoodId =
+    useWatch({ control, name: "neighborhoodId" }) ?? "";
 
   const onValidSubmit = (values: PartnerApplicationInput) => {
     if (isPending) return;
     setError(null);
 
     const formData = new FormData();
-    formData.set("houseName", values.houseName);
-    formData.set("contactName", values.contactName);
-    formData.set("phone", values.phone);
-    formData.set("email", values.email);
-    formData.set("neighborhoodId", values.neighborhoodId ?? "");
-    formData.set("neighborhoodText", values.neighborhoodText ?? "");
-    formData.set("addressNote", values.addressNote ?? "");
-    formData.set("servicesNote", values.servicesNote ?? "");
-    formData.set("hoursNote", values.hoursNote ?? "");
-    formData.set("message", values.message ?? "");
+    for (const [key, value] of Object.entries(values)) {
+      formData.set(key, value ?? "");
+    }
     if (captchaToken) {
       formData.set("cf-turnstile-response", captchaToken);
     }
 
     startTransition(async () => {
       try {
-        const res = await submitPartnerApplicationAction(
-          initialState,
-          formData,
-        );
+        const res = await submitPartnerApplicationAction(initialState, formData);
         if (res.success) {
           setSuccessMessage(res.message || t("successMessage"));
           setIsSuccess(true);
@@ -128,12 +119,7 @@ export function PartnerApplicationForm({
           {successMessage || t("successMessage")}
         </p>
         <div className="pt-4">
-          <Button
-            variant="primary"
-            size="pill"
-            asChild
-            className="min-h-11 press"
-          >
+          <Button variant="primary" size="pill" asChild className="min-h-11 press">
             <Link href="/">{t("backHome")}</Link>
           </Button>
         </div>
