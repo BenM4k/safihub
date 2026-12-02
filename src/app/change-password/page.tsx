@@ -1,73 +1,76 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getCurrentUser } from "@/services/auth";
-import { getUserHouseMemberships } from "@/dal";
+import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
+import { ShieldCheck } from "lucide-react";
+import { getCurrentUser, resolvePostAuthRedirectForUser } from "@/services/auth";
 import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { AuthLogo } from "@/components/auth/auth-logo";
-import { ShieldCheck } from "lucide-react";
-import type { Metadata } from "next";
+import { Skeleton } from "@/components/ui/skeleton";
 import { constructMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = constructMetadata({
-  title: "Changer votre Mot de Passe",
-  description:
-    "Première connexion : définissez votre mot de passe personnel pour sécuriser votre compte.",
-  noIndex: true,
-});
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("auth.meta");
+  return constructMetadata({
+    title: t("changePasswordTitle"),
+    description: t("changePasswordDesc"),
+    noIndex: true,
+  });
+}
 
-// instant = false: kept on purpose — authenticated password change screen
-export const instant = false;
-
-export default async function ChangePasswordPage() {
+async function ChangePasswordGate() {
   const user = await getCurrentUser();
 
   if (!user) {
     redirect("/login");
   }
 
-  // If user does not need to change password, redirect to their home
   if (!user.mustChangePassword) {
-    if (user.role === "house") {
-      const memberships = await getUserHouseMemberships(user.id);
-      if (memberships.length > 0) {
-        redirect(`/partner/${memberships[0].houseSlug}`);
-      }
-      redirect("/partner");
-    }
-    if (user.role === "admin") {
-      redirect("/admin");
-    }
-    redirect("/");
+    const dest = await resolvePostAuthRedirectForUser(user.id, user.role);
+    redirect(dest);
   }
 
+  return <ChangePasswordForm />;
+}
+
+export default async function ChangePasswordPage() {
+  const t = await getTranslations("auth");
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-between p-4 sm:p-6 lg:p-10 font-sans">
-      {/* Brand Header */}
+    <div className="min-h-screen bg-background flex flex-col justify-between p-4 sm:p-6 lg:p-10 font-sans">
       <header className="w-full max-w-md mx-auto flex items-center justify-between">
         <AuthLogo />
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-          <ShieldCheck className="size-3.5" />
-          <span>Sécurité requise</span>
+          <ShieldCheck className="size-3.5" aria-hidden="true" />
+          <span>{t("changePassword.securityBadge")}</span>
         </span>
       </header>
 
-      {/* Main card */}
-      <main className="w-full max-w-md mx-auto my-auto bg-card border border-border shadow-xs rounded-3xl p-6 sm:p-8 space-y-6">
+      <main className="w-full max-w-md mx-auto my-auto bg-card border border-border shadow-xs rounded-3xl p-6 sm:p-8 space-y-6 animate-enter">
         <div className="space-y-1.5 text-left">
           <h1 className="text-xl sm:text-2xl font-black text-heading tracking-tight">
-            Nouveau mot de passe
+            {t("changePassword.heading")}
           </h1>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Bienvenue sur SafiHub. Votre compte a été initialisé avec un mot de passe temporaire.
-            Veuillez définir votre propre mot de passe pour continuer.
+            {t("changePassword.subtitle")}
           </p>
         </div>
 
-        <ChangePasswordForm />
+        <Suspense
+          fallback={
+            <div className="space-y-4">
+              <Skeleton className="h-11 w-full rounded-xl" />
+              <Skeleton className="h-11 w-full rounded-xl" />
+              <Skeleton className="h-11 w-full rounded-xl" />
+            </div>
+          }
+        >
+          <ChangePasswordGate />
+        </Suspense>
       </main>
 
-      {/* Footer */}
       <footer className="w-full max-w-md mx-auto text-center text-xs text-muted-foreground pt-4">
-        <p>© SafiHub 2026 · Bukavu, RDC</p>
+        <p>{t("footerCopyright")}</p>
       </footer>
     </div>
   );

@@ -474,7 +474,86 @@
       "rateLimited": "Majaribio mengi mno. Tafadhali jaribu tena baadaye.",
       "emailNotVerified": "Barua pepe yako bado haijathibitishwa. Kiungo kipya cha uthibitisho kimetumwa kwa barua pepe yako.",
       "invalidVerificationToken": "Kiungo cha uthibitisho si sahihi au kimeisha muda wake. Tafadhali jaribu kuingia ili kupokea kiungo kipya.",
-      "phoneBlocked": "Nambari hii ya simu imezuiwa na haiwezi kusajiliwa tena."
+      "phoneBlocked": "Nambari hii ya simu imezuiwa na haiwezi kusajiliwa tena.",
+      "registrationFailed": "Imeshindikana kukamilisha usajili kwa taarifa hizi. Tafadhali hakikisha maelezo yako au ingia.",
+      "resetRequestFailed": "Imeshindikana kutuma kiungo cha kuweka upya kwa sasa. Tafadhali jaribu tena.",
+      "passwordTooLong": "Nenosiri ni refu mno.",
+      "passkeyFailed": "Kuingia kwa ufunguo wa siri kumeshindikana. Tafadhali jaribu tena au tumia nenosiri lako.",
+      "networkError": "Muunganisho umekatika. Tafadhali kagua mtandao wako na ujaribu tena.",
+      "captchaFailed": "Uthibitishaji wa usalama umeshindikana. Tafadhali kamilisha ukaguzi wa usalama na ujaribu tena."
+    },
+    "footerCopyright": "© SafiHub 2026 · Bukavu, DRC. Haki zote zimehifadhiwa.",
+    "sidebarAria": "Utambulisho wa SafiHub",
+    "sidebarImageAlt": "Mteja mwenye furaha akishika nguo safi zilizopigwa pasi kutoka SafiHub",
+    "sidebarCaption": "Jiunge na maelfu ya wateja huko Bukavu wanaotumia SafiHub kupanga huduma ya kufulia nguo kwa urahisi.",
+    "meta": {
+      "loginTitle": "Ingia kwenye Akaunti Yako",
+      "loginDesc": "Ingia kwenye akaunti yako ya SafiHub ili kusimamia oda zako za kufulia nguo huko Bukavu.",
+      "registerTitle": "Fungua Akaunti",
+      "registerDesc": "Fungua akaunti yako ya SafiHub ili kuagiza huduma ya kufulia nguo nyumbani huko Bukavu.",
+      "forgotTitle": "Umesahau Nenosiri",
+      "forgotDesc": "Weka anwani ya barua pepe ya akaunti yako ili kupokea kiungo salama cha kuweka upya nenosiri.",
+      "resetTitle": "Nenosiri Jipya",
+      "resetDesc": "Chagua nenosiri jipya salama kwa akaunti yako ya SafiHub.",
+      "verifyEmailTitle": "Uthibitishaji wa Barua Pepe",
+      "verifyEmailDesc": "Uthibitishaji salama wa barua pepe kwa akaunti yako ya SafiHub.",
+      "changePasswordTitle": "Badilisha Nenosiri Lako",
+      "changePasswordDesc": "Kuingia kwa mara ya kwanza: weka nenosiri lako binafsi ili kulinda akaunti yako."
+    },
+    "passwordCriteria": {
+      "hasLower": "Herufi moja ndogo",
+      "hasUpper": "Herufi moja kubwa",
+      "hasNumber": "Nambari moja",
+      "hasSpecial": "Alama moja maalum",
+      "hasLength": "Angalau herufi 8"
+    },
+    "passkey": {
+      "orDivider": "au",
+      "signInButton": "Ingia kwa ufunguo wa siri (Passkey)",
+      "signingIn": "Inathibitisha ufunguo wa siri...",
+      "cancelled": "Uthibitishaji wa ufunguo wa siri umeghairiwa.",
+      "managerTitle": "Funguo za Siri (Passkeys)",
+      "managerDesc": "Ingia haraka bila nenosiri ukitumia alama ya kidole, Face ID, au PIN ya kifaa chako.",
+      "unsupportedDevice": "Kivinjari au kifaa chako hakiungi mkono funguo za siri (WebAuthn).",
+      "namePlaceholder": "Jina la kifaa (mfano: Simu yangu)",
+      "addButton": "Ongeza ufunguo",
+      "adding": "Inasajili...",
+      "addedSuccess": "Ufunguo wa siri umeongezwa kwa mafanikio.",
+      "addError": "Imeshindikana kusajili ufunguo wa siri. Tafadhali jaribu tena.",
+      "loadError": "Imeshindikana kupakia funguo zako za siri.",
+      "deleteError": "Imeshindikana kufuta ufunguo huu wa siri.",
+      "deletedSuccess": "Ufunguo wa siri umefutwa.",
+      "empty": "Hakuna funguo za siri zilizosajiliwa bado.",
+      "defaultName": "Ufunguo wa siri",
+      "createdOn": "Imeongezwa tarehe {date}",
+      "deleteAria": "Futa ufunguo {name}",
+      "deleteDialogTitle": "Futa ufunguo huu wa siri?",
+      "deleteDialogDesc": "Hutaweza tena kutumia \"{name}\" kuingia kwenye SafiHub.",
+      "cancel": "Ghairi",
+      "confirmDelete": "Futa"
+    },
+    "changePassword": {
+      "securityBadge": "Usalama unahitajika",
+      "heading": "Nenosiri jipya",
+      "subtitle": "Karibu SafiHub. Akaunti yako ilianzishwa na nenosiri la muda. Tafadhali weka nenosiri lako mwenyewe ili kuendelea.",
+      "currentLabel": "Nenosiri la muda",
+      "currentPlaceholder": "Lililotumwa kwa barua pepe au msimamizi",
+      "newLabel": "Nenosiri jipya",
+      "newPlaceholder": "Angalau herufi 8",
+      "confirmLabel": "Thibitisha nenosiri jipya",
+      "confirmPlaceholder": "Rudia nenosiri lako",
+      "submit": "Hifadhi na uendelee",
+      "submitting": "Inasasisha...",
+      "validation": {
+        "tempRequired": "Nenosiri la muda linahitajika",
+        "mustDiffer": "Nenosiri jipya lazima liwe tofauti na nenosiri la muda"
+      },
+      "errors": {
+        "sessionExpired": "Kipindi kimeisha muda. Tafadhali ingia tena.",
+        "notRequired": "Hakuna mabadiliko ya lazima ya nenosiri yanayohitajika kwa akaunti hii.",
+        "invalidTempPassword": "Nenosiri la muda si sahihi au kipindi chako kimeisha muda.",
+        "finalizationFailed": "Nenosiri lako limehifadhiwa lakini ukamilishaji umeshindikana. Tafadhali jaribu tena kwa kuweka nenosiri lako jipya kama nenosiri la sasa na kuchagua nenosiri lingine jipya."
+      }
     }
   },
   "portal": {

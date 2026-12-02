@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 import { ForgotPasswordHeader } from "./forgot-password-header";
+import { TurnstileWidget } from "../turnstile-widget";
 import { forgotPasswordAction } from "@/actions/auth.actions";
 import {
   getForgotPasswordSchema,
@@ -22,6 +23,8 @@ import {
 export function ForgotPasswordForm() {
   const t = useTranslations("auth");
   const [serverError, setServerError] = useState<string | null>(null);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isSuccess, setIsSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -45,25 +48,35 @@ export function ForgotPasswordForm() {
   const onSubmit = (data: ForgotPasswordFormValues) => {
     setServerError(null);
     startTransition(async () => {
-      const formData = new FormData();
-      formData.append("email", data.email);
+      try {
+        const formData = new FormData();
+        formData.append("email", data.email);
+        if (captchaToken) {
+          formData.append("captchaToken", captchaToken);
+        }
 
-      const res = await forgotPasswordAction(initialAuthState, formData);
-      if (res.success) {
-        setIsSuccess(true);
-      } else if (res.errors) {
-        if (res.errors.form) {
-          setServerError(res.errors.form);
+        const res = await forgotPasswordAction(initialAuthState, formData);
+        if (res.success) {
+          setIsSuccess(true);
+        } else if (res.errors) {
+          setCaptchaResetKey((k) => k + 1);
+          if (res.errors.form) {
+            setServerError(res.errors.form);
+          }
+          if (res.errors.email) {
+            setError("email", { message: res.errors.email });
+          }
         }
-        if (res.errors.email) {
-          setError("email", { message: res.errors.email });
-        }
+      } catch {
+        setCaptchaToken("");
+        setCaptchaResetKey((k) => k + 1);
+        setServerError(t("validation.networkError"));
       }
     });
   };
 
   return (
-    <div className="w-full max-w-sm sm:max-w-md mx-auto">
+    <div className="w-full max-w-sm sm:max-w-md mx-auto animate-enter">
       <ForgotPasswordHeader />
 
       {isSuccess ? (
@@ -103,6 +116,7 @@ export function ForgotPasswordForm() {
               type="email"
               autoComplete="email"
               placeholder={t("emailPlaceholder")}
+              className="text-base sm:text-sm"
               aria-invalid={Boolean(errors.email)}
               aria-describedby={errors.email ? "email-error" : undefined}
               {...register("email")}
@@ -114,13 +128,18 @@ export function ForgotPasswordForm() {
             )}
           </Field>
 
+          <TurnstileWidget
+            onToken={setCaptchaToken}
+            resetKey={captchaResetKey}
+          />
+
           <div className="pt-2">
             <Button
               type="submit"
               variant="primary"
               size="pill"
               disabled={isPending}
-              className="w-full text-base font-semibold shadow-xs transition-transform"
+              className="w-full min-h-11 text-base font-semibold shadow-xs press"
             >
               {isPending ? (
                 <>

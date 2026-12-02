@@ -3,7 +3,11 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { requireRole } from "@/services/auth/guards";
+import {
+  requireRole,
+  getRoleDefaultRedirect,
+  getCurrentUser,
+} from "@/services/auth/guards";
 import {
   adminCreateGuestUser,
   adminMergeGuestUser,
@@ -13,7 +17,10 @@ import {
   registerCustomer,
   requestPasswordReset,
   resetPasswordWithToken,
+  resolvePostAuthRedirectForUser,
 } from "@/services/auth/auth.service";
+import { resolveAuthErrorKey } from "@/lib/errors/auth-errors";
+import { toSafeRelativePath } from "@/lib/safe-redirect";
 
 import {
   getLoginSchema,
@@ -49,30 +56,38 @@ export async function loginAction(
   }
 
   const reqHeaders = await headers();
+  const captchaToken =
+    typeof formData.get("captchaToken") === "string"
+      ? (formData.get("captchaToken") as string)
+      : undefined;
   const res = await loginCustomer({
     email: parsed.data.email,
     password: parsed.data.password,
     headers: reqHeaders,
+    captchaToken,
   });
 
   if (!res.ok) {
-    let errorMsg = res.error;
-    if (res.error === "EMAIL_NOT_VERIFIED") {
-      errorMsg = t("validation.emailNotVerified");
-    } else if (res.error === "Account is blocked. Please contact support.") {
-      errorMsg = t("validation.accountBlocked");
-    } else if (res.error === "Invalid email or password.") {
-      errorMsg = t("validation.invalidCredentials");
-    } else if (res.error === "Trop de tentatives de connexion. Veuillez réessayer plus tard.") {
-      errorMsg = t("validation.rateLimited");
-    }
+    const errorKey = resolveAuthErrorKey(res.error, "invalidCredentials");
     return {
       success: false,
-      errors: { form: errorMsg },
+      errors: { form: t(`validation.${errorKey}` as Parameters<typeof t>[0]) },
     };
   }
 
-  redirect("/");
+  if (res.value.mustChangePassword) {
+    redirect("/change-password");
+  }
+
+  const rawCallback =
+    (formData.get("callbackUrl") as string | null) ||
+    (formData.get("next") as string | null);
+  const defaultDest = getRoleDefaultRedirect(res.value.role);
+  const safeDest = rawCallback
+    ? toSafeRelativePath(rawCallback, defaultDest)
+    : defaultDest;
+
+  redirect(safeDest);
 }
 
 export async function registerAction(
@@ -105,6 +120,11 @@ export async function registerAction(
     return { success: false, errors };
   }
 
+  const reqHeaders = await headers();
+  const captchaToken =
+    typeof formData.get("captchaToken") === "string"
+      ? (formData.get("captchaToken") as string)
+      : undefined;
   const fullName = `${parsed.data.firstName} ${parsed.data.lastName}`.trim();
   const res = await registerCustomer({
     name: fullName,
@@ -113,18 +133,21 @@ export async function registerAction(
     phone: parsed.data.phone,
     consent: parsed.data.consent,
     photoConsent: parsed.data.photoConsent ?? photoConsent,
+    headers: reqHeaders,
+    captchaToken,
   });
 
   if (!res.ok) {
-    let errorMsg = res.error;
-    if (res.error === "Trop de tentatives d'inscription. Veuillez réessayer plus tard.") {
-      errorMsg = t("validation.rateLimited");
-    } else if (res.error === "Ce numéro de téléphone ou cette adresse email est bloqué. Impossible de créer un compte.") {
-      errorMsg = t("validation.phoneBlocked");
-    }
+    const errorKey = resolveAuthErrorKey(res.error, "registrationFailed");
+    const safeKey =
+      errorKey === "rateLimited" ||
+      errorKey === "phoneBlocked" ||
+      errorKey === "captchaFailed"
+        ? errorKey
+        : "registrationFailed";
     return {
       success: false,
-      errors: { form: errorMsg },
+      errors: { form: t(`validation.${safeKey}` as Parameters<typeof t>[0]) },
     };
   }
 
@@ -135,6 +158,28 @@ export async function logoutAction(): Promise<void> {
   const reqHeaders = await headers();
   await logoutCustomer(reqHeaders);
   redirect("/login");
+}
+
+/**
+ * Resolves the safe post-authentication redirect URL after client-side passkey sign-in,
+ * honoring `mustChangePassword`, explicit safe `callbackUrl`, and role dashboards.
+ */
+export async function getPostPasskeyRedirectAction(
+  rawCallbackUrl?: string | null
+): Promise<string> {
+  const user = await getCurrentUser({ fresh: true });
+  if (!user || user.isGuest) {
+    return "/login";
+  }
+
+  if (user.mustChangePassword) {
+    return "/change-password";
+  }
+
+  const defaultDest = await resolvePostAuthRedirectForUser(user.id, user.role);
+  return rawCallbackUrl
+    ? toSafeRelativePath(rawCallbackUrl, defaultDest)
+    : defaultDest;
 }
 
 export async function forgotPasswordAction(
@@ -155,16 +200,29 @@ export async function forgotPasswordAction(
   }
 
   const reqHeaders = await headers();
+  const captchaToken =
+    typeof formData.get("captchaToken") === "string"
+      ? (formData.get("captchaToken") as string)
+      : undefined;
   const res = await requestPasswordReset({
     email: parsed.data.email,
     redirectTo: "/reset-password",
     headers: reqHeaders,
+    captchaToken,
   });
 
   if (!res.ok) {
+    const errorKey = resolveAuthErrorKey(res.error, "resetRequestFailed");
     return {
       success: false,
-      errors: { form: res.error },
+      errors: {
+        form:
+          errorKey === "rateLimited"
+            ? t("validation.rateLimited")
+            : errorKey === "captchaFailed"
+              ? t("validation.captchaFailed")
+              : t("validation.resetRequestFailed"),
+      },
     };
   }
 
@@ -203,9 +261,17 @@ export async function resetPasswordAction(
   });
 
   if (!res.ok) {
+    const errorKey = resolveAuthErrorKey(
+      res.error,
+      "invalidVerificationToken"
+    );
+    const errorMessage =
+      errorKey === "invalidVerificationToken"
+        ? t("invalidToken")
+        : t(`validation.${errorKey}` as Parameters<typeof t>[0]);
     return {
       success: false,
-      errors: { form: res.error },
+      errors: { form: errorMessage },
     };
   }
 

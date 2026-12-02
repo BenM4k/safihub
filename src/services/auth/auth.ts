@@ -2,7 +2,9 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins/admin";
+import { captcha } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
+import { passkey, getAuthenticatorName } from "@better-auth/passkey";
 import { db, schema } from "@/dal";
 import { sendPasswordResetEmail, sendVerificationEmail } from "@/services/email";
 
@@ -23,6 +25,45 @@ function getAuthSecret(): string {
   );
 }
 
+function getBaseOrigin(): string {
+  const raw = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return "http://localhost:3000";
+  }
+}
+
+function getTrustedOrigins(): string[] {
+  const candidates = [
+    process.env.BETTER_AUTH_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.NODE_ENV !== "production" ? "http://localhost:3000" : undefined,
+  ];
+  const origins = new Set<string>();
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      origins.add(new URL(candidate).origin);
+    } catch {
+      // Ignore malformed env origin
+    }
+  }
+  return [...origins];
+}
+
+function getPasskeyRpId(origin: string): string {
+  try {
+    return new URL(origin).hostname;
+  } catch {
+    return "localhost";
+  }
+}
+
+const baseOrigin = getBaseOrigin();
+const trustedOrigins = getTrustedOrigins();
+const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY?.trim();
+
 /**
  * SafiHub Better Auth server instance.
  * Configured with Drizzle PostgreSQL adapter, email+password sign-in,
@@ -35,7 +76,21 @@ function getAuthSecret(): string {
  */
 export const auth = betterAuth({
   secret: getAuthSecret(),
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:3000",
+  baseURL: baseOrigin,
+  trustedOrigins,
+  rateLimit: {
+    enabled: process.env.NODE_ENV !== "test",
+    window: 60,
+    max: 60,
+    customRules: {
+      "/sign-in/email": { window: 60, max: 10 },
+      "/sign-up/email": { window: 60, max: 5 },
+      "/request-password-reset": { window: 60, max: 5 },
+      "/reset-password": { window: 60, max: 5 },
+      "/passkey/generate-authenticate-options": { window: 60, max: 20 },
+      "/passkey/verify-authentication": { window: 60, max: 15 },
+    },
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {
@@ -43,6 +98,7 @@ export const auth = betterAuth({
       session: schema.session,
       account: schema.account,
       verification: schema.verification,
+      passkey: schema.passkey,
     },
   }),
   session: {
@@ -133,6 +189,29 @@ export const auth = betterAuth({
       roles,
       bannedUserMessage: "Account is blocked. Please contact support.",
     }),
+    passkey({
+      rpID: getPasskeyRpId(baseOrigin),
+      rpName: "SafiHub",
+      origin: trustedOrigins.length > 0 ? trustedOrigins : baseOrigin,
+      registration: {
+        afterVerification: async ({ verification }) => ({
+          name: getAuthenticatorName(verification.registrationInfo?.aaguid),
+        }),
+      },
+    }),
+    ...(turnstileSecretKey && process.env.NODE_ENV !== "test"
+      ? [
+          captcha({
+            provider: "cloudflare-turnstile",
+            secretKey: turnstileSecretKey,
+            endpoints: [
+              "/sign-up/email",
+              "/sign-in/email",
+              "/request-password-reset",
+            ],
+          }),
+        ]
+      : []),
     nextCookies(),
   ],
 });

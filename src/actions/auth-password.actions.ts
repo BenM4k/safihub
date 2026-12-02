@@ -1,22 +1,27 @@
 "use server";
 
 import { headers } from "next/headers";
-import { revalidateTag } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
-import { auth } from "@/services/auth/auth";
 import { getCurrentUser } from "@/services/auth/guards";
-import { clearUserMustChangePassword, getUserHouseMemberships } from "@/dal";
-import { CACHE_TAGS } from "@/lib/cache-tags";
+import { completeForcedPasswordChange } from "@/services/auth/auth.service";
 import { rateLimitPasswordChange } from "@/services/abuse";
 import { err, ok, type Result } from "@/lib/result";
-import { evaluatePasswordStrength } from "@/lib/user-guardrails";
+import { getChangePasswordSchema } from "@/lib/validations/auth.schema";
 
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, "Mot de passe temporaire requis"),
     newPassword: z
       .string()
-      .min(8, "Le mot de passe doit contenir au moins 8 caractères"),
+      .min(8, "Le mot de passe doit contenir au moins 8 caractères")
+      .regex(/[A-Z]/, "Le mot de passe doit contenir au moins une majuscule")
+      .regex(/[a-z]/, "Le mot de passe doit contenir au moins une minuscule")
+      .regex(/[0-9]/, "Le mot de passe doit contenir au moins un chiffre")
+      .regex(
+        /[^A-Za-z0-9]/,
+        "Le mot de passe doit contenir au moins un caractère spécial"
+      ),
     confirmPassword: z.string().min(1, "Veuillez confirmer votre mot de passe"),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
@@ -30,75 +35,52 @@ export const changePasswordSchema = z
   });
 
 export async function changeForcedPasswordAction(
-  formData: FormData,
+  formData: FormData
 ): Promise<Result<{ redirectUrl: string }>> {
+  const t = await getTranslations("auth");
   const user = await getCurrentUser({ fresh: true });
   if (!user) {
-    return err("Session expirée. Veuillez vous reconnecter.");
+    return err(t("changePassword.errors.sessionExpired"));
   }
 
-  // Rate-limiting based on user id
+  if (!user.mustChangePassword) {
+    return err(t("changePassword.errors.notRequired"));
+  }
+
   const limit = await rateLimitPasswordChange(user.id);
   if (!limit.allowed) {
-    return err(
-      "Trop de tentatives de modification de mot de passe. Veuillez patienter avant de réessayer.",
-    );
+    return err(t("validation.rateLimited"));
   }
 
-  const parsed = changePasswordSchema.safeParse({
+  const schema = getChangePasswordSchema((k) => t(k as Parameters<typeof t>[0]));
+  const parsed = schema.safeParse({
     currentPassword: formData.get("currentPassword"),
     newPassword: formData.get("newPassword"),
     confirmPassword: formData.get("confirmPassword"),
   });
 
   if (!parsed.success) {
-    return err(parsed.error.issues[0]?.message ?? "Données invalides.");
+    return err(parsed.error.issues[0]?.message ?? t("validation.invalidInput"));
   }
 
-  const { currentPassword, newPassword } = parsed.data;
+  const reqHeaders = await headers();
+  const result = await completeForcedPasswordChange({
+    userId: user.id,
+    role: user.role,
+    currentPassword: parsed.data.currentPassword,
+    newPassword: parsed.data.newPassword,
+    headers: reqHeaders,
+  });
 
-  // Verify strength rules
-  const strength = evaluatePasswordStrength(newPassword);
-  if (!strength.isValid) {
-    return err(
-      "Le mot de passe doit comporter au moins 8 caractères et inclure au moins un chiffre ou un caractère spécial.",
-    );
-  }
-
-  try {
-    const reqHeaders = await headers();
-    await auth.api.changePassword({
-      body: {
-        currentPassword,
-        newPassword,
-        revokeOtherSessions: true,
-      },
-      headers: reqHeaders,
-    });
-  } catch {
-    return err(
-      "Le mot de passe temporaire est incorrect ou votre session a expiré.",
-    );
-  }
-
-  // Clear mustChangePassword flag
-  try {
-    await clearUserMustChangePassword(user.id);
-    revalidateTag(CACHE_TAGS.userSession(user.id), "max");
-  } catch {
-    return err(
-      "Votre mot de passe a bien été modifié mais la finalisation a échoué. Veuillez réessayer avec votre nouveau mot de passe comme mot de passe actuel et choisir un autre mot de passe.",
-    );
-  }
-
-  // Determine redirect URL
-  let redirectUrl = "/partner";
-  if (user.role === "house") {
-    const memberships = await getUserHouseMemberships(user.id);
-    if (memberships.length > 0) {
-      redirectUrl = `/partner/${memberships[0].houseSlug}`;
+  if (!result.ok) {
+    if (result.error === "FORCED_CHANGE_NOT_REQUIRED") {
+      return err(t("changePassword.errors.notRequired"));
     }
+    if (result.error === "INVALID_TEMPORARY_PASSWORD") {
+      return err(t("changePassword.errors.invalidTempPassword"));
+    }
+    return err(t("changePassword.errors.finalizationFailed"));
   }
 
-  return ok({ redirectUrl });
+  return ok(result.value);
 }

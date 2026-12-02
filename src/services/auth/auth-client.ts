@@ -1,5 +1,6 @@
 import { createAuthClient } from "better-auth/react";
 import { adminClient } from "better-auth/client/plugins";
+import { passkeyClient } from "@better-auth/passkey/client";
 import { ac, roles } from "./permissions";
 
 /**
@@ -14,6 +15,7 @@ export const authClient = createAuthClient({
       ac,
       roles,
     }),
+    passkeyClient(),
     /*
      * To enable phoneNumber authentication client plugin:
      * phoneNumberClient(),
@@ -21,4 +23,4 @@ export const authClient = createAuthClient({
   ],
 });
 
-export const { useSession, signIn, signOut, signUp } = authClient;
+export const { useSession, signIn, signOut, signUp, passkey } = authClient;

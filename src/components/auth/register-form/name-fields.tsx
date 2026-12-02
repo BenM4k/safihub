@@ -26,6 +26,7 @@ export function NameFields({ register, errors }: NameFieldsProps) {
           type="text"
           placeholder={t("firstNamePlaceholder")}
           autoComplete="given-name"
+          className="text-base sm:text-sm"
           aria-invalid={Boolean(errors.firstName)}
           aria-describedby={errors.firstName ? "firstName-error" : undefined}
           {...register("firstName")}
@@ -47,6 +48,7 @@ export function NameFields({ register, errors }: NameFieldsProps) {
           type="text"
           placeholder={t("lastNamePlaceholder")}
           autoComplete="family-name"
+          className="text-base sm:text-sm"
           aria-invalid={Boolean(errors.lastName)}
           aria-describedby={errors.lastName ? "lastName-error" : undefined}
           {...register("lastName")}
