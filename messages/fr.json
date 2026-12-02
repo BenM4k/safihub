@@ -3564,7 +3564,9 @@
     "decreaseQuantity": "Diminuer la quantité",
     "increaseQuantity": "Augmenter la quantité",
     "itemFallback": "Article",
-    "usdEstimate": "~ USD (1$ = 2 800 CDF)"
+    "usdEstimate": "~ USD (1$ = 2 800 CDF)",
+    "currentHouseFallback": "votre pressing actuel",
+    "usdEstimateWithRate": "~ USD (1$ = {rate} CDF)"
   },
   "checkout": {
     "title": "Finaliser ma commande",
@@ -3606,7 +3608,25 @@
     "generalError": "Une erreur est survenue lors de la commande.",
     "selectedHouse": "Pressing sélectionné :",
     "today": "Aujourd'hui",
-    "tomorrow": "Demain"
+    "tomorrow": "Demain",
+    "metaDescription": "Finalisez votre commande de pressing à Bukavu avec collecte et livraison à domicile.",
+    "cancelPriceChange": "Annuler",
+    "confirmPriceChange": "Confirmer le nouveau tarif",
+    "slotsLoadError": "Impossible de charger les créneaux disponibles.",
+    "customerNamePlaceholder": "Ex. Jean-Luc Birindwa",
+    "landmarkPlaceholder": "Ex. Avenue Patrice Lumumba n° 23, en face de l’hôtel",
+    "phonePlaceholder": "0991234567",
+    "usdEquivalentLabel": "Équivalent estimé en USD",
+    "sessionCheckError": "Erreur lors de la vérification de votre session. Veuillez réessayer.",
+    "sessionExpiredError": "Votre session a expiré ou est invalide. Veuillez vous reconnecter.",
+    "accountBlocked": "Votre compte ou numéro de téléphone est bloqué. Veuillez contacter le support.",
+    "openOrderCapExceeded": "Limite maximale de commandes en cours ({max}) atteinte. Veuillez attendre la livraison de vos commandes actuelles.",
+    "dailyPhoneCapExceeded": "Limite quotidienne de commandes ({max}) atteinte pour ce numéro de téléphone.",
+    "quantityLimitExceeded": "La quantité d’articles dépasse la limite autorisée pour une commande.",
+    "houseNotAvailable": "Ce pressing n’est pas disponible pour recevoir des commandes actuellement.",
+    "coverageRejected": "Ce quartier n’est pas desservi par ce pressing actuellement.",
+    "slotInvalid": "Le créneau de collecte sélectionné n’est plus disponible.",
+    "itemUnavailable": "Un ou plusieurs articles ne sont plus proposés par cet établissement."
   },
   "orders": {
     "title": "Mes commandes",

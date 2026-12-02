@@ -40,6 +40,7 @@ export function useCheckoutSubmit({
 }: UseCheckoutSubmitParams) {
   const router = useRouter();
   const t = useTranslations("checkout");
+  const tErrors = useTranslations("errors");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -67,44 +68,48 @@ export function useCheckoutSubmit({
     setServerError(null);
     setIsSubmitting(true);
 
-    const res = await checkoutOrderAction({
-      idempotencyKey,
-      houseId: cart.houseId!,
-      customerNeighborhoodId: neighborhoodId,
-      landmark: landmark.trim(),
-      contactPhone: phone.trim(),
-      customerName: customerName.trim(),
-      pickupSlot: selectedSlot,
-      items: cart.items.map((i) => ({
-        houseItemId: i.houseItemId,
-        serviceId: i.serviceId,
-        itemId: i.itemId,
-        fabricId: i.fabricId,
-        quantity: i.quantity,
-        expectedUnitPrice: i.expectedUnitPrice,
-      })),
-      source: "app",
-      paymentCurrency: "CDF",
-    });
+    try {
+      const res = await checkoutOrderAction({
+        idempotencyKey,
+        houseId: cart.houseId!,
+        customerNeighborhoodId: neighborhoodId,
+        landmark: landmark.trim(),
+        contactPhone: phone.trim(),
+        customerName: customerName.trim(),
+        pickupSlot: selectedSlot,
+        items: cart.items.map((i) => ({
+          houseItemId: i.houseItemId,
+          serviceId: i.serviceId,
+          itemId: i.itemId,
+          fabricId: i.fabricId,
+          quantity: i.quantity,
+          expectedUnitPrice: i.expectedUnitPrice,
+        })),
+        source: "app",
+        paymentCurrency: "CDF",
+      });
 
-    setIsSubmitting(false);
-
-    if (!res.success) {
-      setServerError(res.error || t("generalError"));
-      if (res.nextAvailableSlot) {
-        setNextProposedSlot(res.nextAvailableSlot);
+      if (!res.success) {
+        setServerError(res.error || t("generalError"));
+        if (res.nextAvailableSlot) {
+          setNextProposedSlot(res.nextAvailableSlot);
+        }
+        if (res.failureCode === "PRICE_CHANGED" && res.details) {
+          setPriceChangeDetails(res.details);
+        }
+        return;
       }
-      if (res.failureCode === "PRICE_CHANGED" && res.details) {
-        setPriceChangeDetails(res.details);
-      }
-      return;
-    }
 
-    cart.clearCart();
-    if (user) {
-      router.push(`/orders/${res.orderId}`);
-    } else {
-      router.push(`/track/${res.trackingToken}`);
+      cart.clearCart();
+      if (user) {
+        router.push(`/orders/${res.orderId}`);
+      } else {
+        router.push(`/track/${res.trackingToken}`);
+      }
+    } catch {
+      setServerError(tErrors("networkError"));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 

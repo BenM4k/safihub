@@ -8,6 +8,9 @@ import type { CustomerAddressRecord, NeighborhoodRecord } from "@/dal";
 interface CheckoutPickupDetailsProps {
   serverSlots: TimeSlot[];
   isSlotsLoading: boolean;
+  bukavuTodayDate?: string;
+  bukavuTomorrowDate?: string;
+  slotsReason?: string | null;
   neighborhoodId: string | null;
   selectedSlot: TimeSlot | null;
   onSelectSlot: (slot: TimeSlot) => void;
@@ -30,6 +33,9 @@ interface CheckoutPickupDetailsProps {
 export function CheckoutPickupDetails({
   serverSlots,
   isSlotsLoading,
+  bukavuTodayDate,
+  bukavuTomorrowDate,
+  slotsReason,
   neighborhoodId,
   selectedSlot,
   onSelectSlot,
@@ -53,6 +59,9 @@ export function CheckoutPickupDetails({
       <SlotPicker
         slots={serverSlots}
         isLoading={isSlotsLoading}
+        bukavuTodayDate={bukavuTodayDate}
+        bukavuTomorrowDate={bukavuTomorrowDate}
+        reason={slotsReason}
         neighborhoodSelected={Boolean(neighborhoodId)}
         selectedSlot={selectedSlot}
         onSelectSlot={onSelectSlot}

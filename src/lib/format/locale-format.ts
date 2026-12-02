@@ -107,14 +107,27 @@ export function formatBukavuDateTime(
 }
 
 /**
- * Formats an integer CDF amount with locale-aware grouping.
+ * Formats an integer amount with locale-aware grouping and no currency suffix.
+ */
+export function formatInteger(
+  amount: number | null | undefined,
+  locale?: string | null
+): string {
+  const safe =
+    typeof amount === "number" && Number.isFinite(amount)
+      ? Math.round(amount)
+      : 0;
+  return new Intl.NumberFormat(resolveIntlLocale(locale), {
+    maximumFractionDigits: 0,
+  }).format(safe);
+}
+
+/**
+ * Formats an integer CDF amount with locale-aware grouping and a single CDF suffix.
  */
 export function formatCdf(
   amount: number | null | undefined,
   locale?: string | null
 ): string {
-  const safe = typeof amount === "number" && Number.isFinite(amount) ? Math.round(amount) : 0;
-  return `${new Intl.NumberFormat(resolveIntlLocale(locale), {
-    maximumFractionDigits: 0,
-  }).format(safe)} CDF`;
+  return `${formatInteger(amount, locale)} CDF`;
 }

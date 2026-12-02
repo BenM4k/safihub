@@ -4,6 +4,7 @@ import {
   filterShiftsForZonePair,
   findNextAvailableSlot,
   generatePickupSlotCandidates,
+  toBukavuDateTime,
   type TimeSlot,
 } from "@/services/availability";
 import { checkHouseCoverage } from "@/services/coverage";
@@ -18,11 +19,25 @@ export interface GetCheckoutPickupSlotsParams {
 export interface CheckoutPickupSlotsResult {
   slots: TimeSlot[];
   nextAvailableSlot: TimeSlot | null;
+  bukavuTodayDate: string;
+  bukavuTomorrowDate: string;
   reason?: string;
   failureCode?: string;
 }
 
 export const DEFAULT_CANDIDATE_HORIZON_DAYS = 7;
+
+function getBukavuRelativeDates(refTime: Date): {
+  bukavuTodayDate: string;
+  bukavuTomorrowDate: string;
+} {
+  return {
+    bukavuTodayDate: toBukavuDateTime(refTime).dateString,
+    bukavuTomorrowDate: toBukavuDateTime(
+      new Date(refTime.getTime() + 86_400_000)
+    ).dateString,
+  };
+}
 
 /**
  * Computes available pickup slots for checkout on the server.
@@ -36,21 +51,44 @@ export async function getCheckoutPickupSlots(
   params: GetCheckoutPickupSlotsParams
 ): Promise<CheckoutPickupSlotsResult> {
   const { houseId, neighborhoodId, referenceTime } = params;
+  const fallbackRef = referenceTime ?? new Date();
+  const fallbackDates = getBukavuRelativeDates(fallbackRef);
 
   if (!houseId || !neighborhoodId) {
-    return { slots: [], nextAvailableSlot: null, reason: "Paramètres manquants" };
+    return {
+      slots: [],
+      nextAvailableSlot: null,
+      ...fallbackDates,
+      reason: "INVALID_INPUT",
+      failureCode: "INVALID_INPUT",
+    };
   }
 
   const context = await buildSlotAvailabilityContext(houseId);
+  const refTime = referenceTime ?? context.currentTime ?? new Date();
+  const relativeDates = getBukavuRelativeDates(refTime);
+
   const house = context.houses.get(houseId);
   if (!house) {
-    return { slots: [], nextAvailableSlot: null, reason: "Pressing introuvable" };
+    return {
+      slots: [],
+      nextAvailableSlot: null,
+      ...relativeDates,
+      reason: "HOUSE_NOT_FOUND",
+      failureCode: "HOUSE_NOT_FOUND",
+    };
   }
 
   const customerNeighborhood = context.neighborhoods.get(neighborhoodId);
   const houseNeighborhood = context.neighborhoods.get(house.neighborhoodId);
   if (!customerNeighborhood || !houseNeighborhood) {
-    return { slots: [], nextAvailableSlot: null, reason: "Quartier invalide" };
+    return {
+      slots: [],
+      nextAvailableSlot: null,
+      ...relativeDates,
+      reason: "INVALID_NEIGHBORHOOD",
+      failureCode: "INVALID_NEIGHBORHOOD",
+    };
   }
 
   // 1. Check house coverage
@@ -67,6 +105,7 @@ export async function getCheckoutPickupSlots(
     return {
       slots: [],
       nextAvailableSlot: null,
+      ...relativeDates,
       reason: coverageCheck.error.reason,
       failureCode: coverageCheck.error.code,
     };
@@ -80,7 +119,6 @@ export async function getCheckoutPickupSlots(
     houseZoneId: houseNeighborhood.zoneId,
   });
 
-  const refTime = referenceTime ?? context.currentTime ?? new Date();
   const leadTimeMinutes = context.settings.leadTimeMinutes ?? 30;
 
 
@@ -131,5 +169,6 @@ export async function getCheckoutPickupSlots(
   return {
     slots: validSlots,
     nextAvailableSlot,
+    ...relativeDates,
   };
 }

@@ -1,8 +1,18 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
+import { useLocale, useTranslations } from "next-intl";
+import { formatInteger } from "@/lib/format/locale-format";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface PriceChangeModalProps {
   isOpen: boolean;
@@ -18,6 +28,7 @@ export function PriceChangeModal({
   onCancel,
 }: PriceChangeModalProps) {
   const t = useTranslations("checkout");
+  const locale = useLocale();
 
   if (!isOpen) return null;
 
@@ -25,46 +36,39 @@ export function PriceChangeModal({
   const newPrice = Number(details?.newPrice || 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in-50">
-      <div className="bg-card rounded-3xl p-6 sm:p-7 max-w-md w-full border border-border shadow-2xl relative animate-in zoom-in-95">
-        <div className="size-12 rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-4">
-          <AlertTriangle className="size-6" />
-        </div>
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <div className="size-11 rounded-xl bg-warning/10 text-warning flex items-center justify-center mb-2">
+            <AlertTriangle className="size-5" aria-hidden="true" />
+          </div>
+          <AlertDialogTitle>{t("priceConfirmationNeeded")}</AlertDialogTitle>
+          <AlertDialogDescription asChild>
+            <div className="p-4 rounded-xl bg-muted/50 border border-border text-xs space-y-1 mt-2">
+              <p className="text-muted-foreground">
+                {t("priceOld", { amount: formatInteger(oldPrice, locale) })}
+              </p>
+              <p className="text-heading font-bold text-sm">
+                {t("priceNew", { amount: formatInteger(newPrice, locale) })}
+              </p>
+            </div>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
 
-        <h4 className="text-lg font-black text-heading mb-2">
-          {t("priceConfirmationNeeded")}
-        </h4>
-
-        <div className="p-4 rounded-xl bg-muted/50 border border-border text-xs space-y-1 mb-6">
-          <p className="text-muted-foreground">
-            {t("priceOld", { amount: oldPrice.toLocaleString("fr-FR") })}
-          </p>
-          <p className="text-heading font-bold text-sm">
-            {t("priceNew", { amount: newPrice.toLocaleString("fr-FR") })}
-          </p>
-        </div>
-
-        <div className="flex flex-col sm:flex-row gap-2 justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onCancel}
-            className="w-full sm:w-auto"
-          >
-            Annuler
-          </Button>
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            onClick={onConfirm}
-            className="w-full sm:w-auto font-bold"
-          >
-            Confirmer le nouveau tarif
-          </Button>
-        </div>
-      </div>
-    </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={onCancel}>
+            {t("cancelPriceChange")}
+          </AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>
+            {t("confirmPriceChange")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

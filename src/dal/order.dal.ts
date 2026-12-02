@@ -771,18 +771,75 @@ export async function insertOrderWithDetails(params: {
   items: Array<Omit<typeof schema.orderItems.$inferInsert, "orderId">>;
   event: Omit<typeof schema.orderEvents.$inferInsert, "orderId">;
   missions?: Array<Omit<typeof schema.missions.$inferInsert, "orderId">>;
-}): Promise<{ orderId: string; code: string; trackingToken: string }> {
+  guestUser?: {
+    id: string;
+    name: string;
+    phone: string;
+  };
+}): Promise<{
+  orderId: string;
+  code: string;
+  trackingToken: string;
+  wasDuplicate?: boolean;
+}> {
   return await db.transaction(async (tx) => {
+    if (params.guestUser) {
+      await tx
+        .insert(schema.user)
+        .values({
+          id: params.guestUser.id,
+          name: params.guestUser.name.trim() || "Client Invité",
+          email: `guest-${params.guestUser.id}@guest.invalid`,
+          emailVerified: false,
+          role: "customer",
+          isGuest: true,
+          status: "active",
+          contactPhone: params.guestUser.phone.trim(),
+        })
+        .onConflictDoNothing({ target: schema.user.id });
+    }
+
     const [createdOrder] = await tx
       .insert(schema.orders)
       .values(params.order)
+      .onConflictDoNothing({
+        target: [schema.orders.customerId, schema.orders.idempotencyKey],
+      })
       .returning({
         id: schema.orders.id,
         code: schema.orders.code,
         trackingToken: schema.orders.trackingToken,
       });
 
-    const orderId = createdOrder!.id;
+    if (!createdOrder) {
+      const [existingOrder] = await tx
+        .select({
+          id: schema.orders.id,
+          code: schema.orders.code,
+          trackingToken: schema.orders.trackingToken,
+        })
+        .from(schema.orders)
+        .where(
+          and(
+            eq(schema.orders.customerId, params.order.customerId),
+            eq(schema.orders.idempotencyKey, params.order.idempotencyKey)
+          )
+        )
+        .limit(1);
+
+      if (!existingOrder) {
+        throw new Error("Order idempotency conflict could not resolve existing order");
+      }
+
+      return {
+        orderId: existingOrder.id,
+        code: existingOrder.code,
+        trackingToken: existingOrder.trackingToken,
+        wasDuplicate: true,
+      };
+    }
+
+    const orderId = createdOrder.id;
 
     if (params.items.length > 0) {
       await tx.insert(schema.orderItems).values(
@@ -809,8 +866,9 @@ export async function insertOrderWithDetails(params: {
 
     return {
       orderId,
-      code: createdOrder!.code,
-      trackingToken: createdOrder!.trackingToken,
+      code: createdOrder.code,
+      trackingToken: createdOrder.trackingToken,
+      wasDuplicate: false,
     };
   });
 }

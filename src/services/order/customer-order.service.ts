@@ -1,5 +1,5 @@
 import "server-only";
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import {
   createDisputeTransaction,
   getCustomerHouseDetail,
@@ -19,6 +19,7 @@ import {
 } from "@/dal";
 import { err, ok, type Result } from "@/lib/result";
 import type { OrderStatus } from "@/services/db/schema";
+import { convertCdfToUsd } from "@/services/pricing";
 import { buildOrderValidationContext } from "./context";
 import {
   validateOrderCheckout,
@@ -30,6 +31,25 @@ import { computeAcceptanceDeadlines } from "./deadlines";
 import { transitionOrder } from "./transitions";
 import { trackOrderCancelled, trackOrderPlaced } from "@/services/analytics";
 import { getAppBaseUrl, queueEmailNotification } from "@/services/email";
+
+/**
+ * Derives a deterministic guest user ID from `(phone, idempotencyKey)` so
+ * guest checkout retries (sequential or concurrent) share one `customerId`,
+ * preserving `(customerId, idempotencyKey)` uniqueness without orphan users.
+ */
+export function deriveDeterministicGuestId(
+  phone: string,
+  idempotencyKey: string
+): string {
+  const normalizedPhone = phone.trim().replace(/\s+/g, "");
+  const normalizedKey = idempotencyKey.trim();
+  const digest = createHash("sha256")
+    .update(`${normalizedPhone}:${normalizedKey}`)
+    .digest("hex")
+    .slice(0, 32);
+  return `usr_guest_${digest}`;
+}
+
 export interface CartEstimateResult {
   items: Array<{
     houseItemId: string;
@@ -43,6 +63,15 @@ export interface CartEstimateResult {
   itemsTotal: number;
   deliveryFee: number;
   totalDue: number;
+  exchangeRateCdfPerUsd: number;
+  itemsSubtotalUsd: {
+    amountCents: number;
+    formatted: string;
+  };
+  usdEquivalent: {
+    amountCents: number;
+    formatted: string;
+  };
   minimumOrderMet: boolean;
   minimumOrderAmount: number;
   missingAmount: number;
@@ -61,7 +90,7 @@ export async function estimateCustomerCart(
   const context = await buildOrderValidationContext({ houseId });
   const house = context.houses.get(houseId);
   if (!house) {
-    return err("Maison de pressing introuvable.");
+    return err("HOUSE_NOT_FOUND");
   }
 
   let deliveryFee = 0;
@@ -93,7 +122,7 @@ export async function estimateCustomerCart(
     );
 
     if (!houseItem) {
-      return err("Un ou plusieurs articles ne sont plus proposés par cet établissement.");
+      return err("ITEM_NOT_OFFERED_BY_HOUSE");
     }
 
     if (line.expectedUnitPrice !== undefined && line.expectedUnitPrice !== houseItem.price) {
@@ -118,6 +147,22 @@ export async function estimateCustomerCart(
     });
   }
 
+  const totalDue = subtotal + deliveryFee;
+  const exchangeRateCdfPerUsd = context.activeExchangeRate?.rate ?? 2850;
+  const rateOptions = {
+    rateIsCdfPerUsd: context.activeExchangeRate?.isCdfPerUsd ?? true,
+  };
+  const itemsSubtotalUsd = convertCdfToUsd(
+    subtotal,
+    exchangeRateCdfPerUsd,
+    rateOptions
+  );
+  const usdEquivalent = convertCdfToUsd(
+    totalDue,
+    exchangeRateCdfPerUsd,
+    rateOptions
+  );
+
   const minimumOrderMet = subtotal >= house.minimumOrderAmount;
   const missingAmount = Math.max(0, house.minimumOrderAmount - subtotal);
 
@@ -125,7 +170,10 @@ export async function estimateCustomerCart(
     items: calculatedItems,
     itemsTotal: subtotal,
     deliveryFee,
-    totalDue: subtotal + deliveryFee,
+    totalDue,
+    exchangeRateCdfPerUsd,
+    itemsSubtotalUsd,
+    usdEquivalent,
     minimumOrderMet,
     minimumOrderAmount: house.minimumOrderAmount,
     missingAmount,
@@ -133,16 +181,39 @@ export async function estimateCustomerCart(
   });
 }
 
+export type PlaceCustomerOrderInput =
+  | CheckoutInput
+  | (Omit<CheckoutInput, "customerId"> & {
+      customerId?: undefined;
+      guestProfile: {
+        name?: string;
+        phone: string;
+      };
+    });
+
 export async function placeCustomerOrder(
-  input: CheckoutInput
+  input: PlaceCustomerOrderInput
 ): Promise<Result<{ orderId: string; code: string; trackingToken: string }, ValidationFailure>> {
+  const isGuestOrder = !input.customerId;
+  const resolvedCustomerId =
+    input.customerId ??
+    deriveDeterministicGuestId(
+      input.guestProfile.phone,
+      input.idempotencyKey
+    );
+
+  const normalizedInput: CheckoutInput = {
+    ...input,
+    customerId: resolvedCustomerId,
+  };
+
   const context = await buildOrderValidationContext({
-    houseId: input.houseId,
-    customerId: input.customerId,
-    idempotencyKey: input.idempotencyKey,
-    contactPhone: input.contactPhone,
+    houseId: normalizedInput.houseId,
+    customerId: resolvedCustomerId,
+    idempotencyKey: normalizedInput.idempotencyKey,
+    contactPhone: normalizedInput.contactPhone,
   });
-  const validationRes = validateOrderCheckout(input, context);
+  const validationRes = validateOrderCheckout(normalizedInput, context);
 
   if (!validationRes.ok) {
     return err(validationRes.error);
@@ -183,24 +254,32 @@ export async function placeCustomerOrder(
     : computeAcceptanceDeadlines(
         now,
         context.settings.acceptanceDelayMinutes,
-        context.houseHours.filter((h) => h.houseId === input.houseId),
-        context.houseClosures.filter((c) => c.houseId === input.houseId)
+        context.houseHours.filter((h) => h.houseId === normalizedInput.houseId),
+        context.houseClosures.filter((c) => c.houseId === normalizedInput.houseId)
       );
 
   const created = await insertOrderWithDetails({
+    guestUser:
+      isGuestOrder && "guestProfile" in input
+        ? {
+            id: resolvedCustomerId,
+            name: input.guestProfile.name?.trim() || "Client Invité",
+            phone: input.guestProfile.phone,
+          }
+        : undefined,
     order: {
       code: orderCode,
       trackingToken,
-      idempotencyKey: input.idempotencyKey,
-      customerId: input.customerId,
-      houseId: input.houseId,
-      neighborhoodId: input.customerNeighborhoodId,
-      landmark: input.landmark,
-      contactPhone: input.contactPhone,
-      source: input.source ?? "app",
+      idempotencyKey: normalizedInput.idempotencyKey,
+      customerId: resolvedCustomerId,
+      houseId: normalizedInput.houseId,
+      neighborhoodId: normalizedInput.customerNeighborhoodId,
+      landmark: normalizedInput.landmark,
+      contactPhone: normalizedInput.contactPhone,
+      source: normalizedInput.source ?? "app",
       status: initialStatus,
       currency: "CDF",
-      paymentCurrency: input.paymentCurrency ?? "CDF",
+      paymentCurrency: normalizedInput.paymentCurrency ?? "CDF",
       exchangeRateUsed: payload.exchangeRateUsed ?? null,
       itemsTotal: payload.itemsTotal,
       adjustedItemsTotal: null,
@@ -228,49 +307,59 @@ export async function placeCustomerOrder(
       type: "status_change",
       fromStatus: null,
       toStatus: initialStatus,
-      actorId: input.customerId,
+      actorId: resolvedCustomerId,
       actorRole: "customer",
       note: "Commande passée par le client",
     },
   });
 
+  if (created.wasDuplicate) {
+    return ok({
+      orderId: created.orderId,
+      code: created.code,
+      trackingToken: created.trackingToken,
+    });
+  }
+
   // Track order_placed event (Task 10.4)
   trackOrderPlaced({
-    userId: input.customerId,
+    userId: resolvedCustomerId,
     orderId: created.orderId,
-    houseId: input.houseId,
-    source: input.source ?? "app",
+    houseId: normalizedInput.houseId,
+    source: normalizedInput.source ?? "app",
     amount: payload.totalDue,
     currency: "CDF",
   }).catch(() => {});
 
-  // Queue idempotent order confirmation email in background
+  // Queue idempotent order confirmation email in background using server-validated prices
   try {
-    const customer = await getUserById(input.customerId);
+    const customer = await getUserById(resolvedCustomerId);
     if (customer?.email && !customer.isGuest) {
       const baseUrl = getAppBaseUrl();
-      const pickupStartStr = new Date(input.pickupSlot.start).toLocaleTimeString("fr-FR", {
+      const pickupStartStr = new Date(normalizedInput.pickupSlot.start).toLocaleTimeString("fr-FR", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: "Africa/Lubumbashi",
       });
-      const pickupEndStr = new Date(input.pickupSlot.end).toLocaleTimeString("fr-FR", {
+      const pickupEndStr = new Date(normalizedInput.pickupSlot.end).toLocaleTimeString("fr-FR", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: "Africa/Lubumbashi",
       });
 
-      const items = input.items
-        .map((i) => {
-          const itemInfo = context.masterItems.get(i.itemId);
-          const serviceInfo = context.masterServices.get(i.serviceId);
+      const emailItems = payload.items
+        .map((it) => {
+          const itemInfo = context.masterItems.get(it.itemId);
+          const serviceInfo = context.masterServices.get(it.serviceId);
           const itemName = itemInfo?.name;
           if (!itemName) return null;
-          const displayName = serviceInfo?.name ? `${itemName} (${serviceInfo.name})` : itemName;
+          const displayName = serviceInfo?.name
+            ? `${itemName} (${serviceInfo.name})`
+            : itemName;
           return {
             name: displayName,
-            quantity: i.quantity,
-            priceCdf: i.expectedUnitPrice,
+            quantity: it.quantity,
+            priceCdf: it.unitPrice,
           };
         })
         .filter((i): i is NonNullable<typeof i> => i !== null);
@@ -280,20 +369,24 @@ export async function placeCustomerOrder(
         orderId: created.orderId,
         email: customer.email,
         customerName: customer.name || "Client SafiHub",
-        orderCode,
-        houseName: context.houses.get(input.houseId)?.name || "Pressing Partenaire",
+        orderCode: created.code,
+        houseName: context.houses.get(normalizedInput.houseId)?.name || "Pressing Partenaire",
         pickupWindow: `${pickupStartStr} - ${pickupEndStr}`,
-        deliveryAddress: input.landmark || "Bukavu",
-        items,
+        deliveryAddress: normalizedInput.landmark || "Bukavu",
+        items: emailItems,
         totalAmountCdf: payload.totalDue,
-        trackingUrl: `${baseUrl}/track/${trackingToken}`,
+        trackingUrl: `${baseUrl}/track/${created.trackingToken}`,
       });
     }
   } catch (err) {
     console.error("[placeCustomerOrder] Failed to queue order confirmation email:", err);
   }
 
-  return ok(created);
+  return ok({
+    orderId: created.orderId,
+    code: created.code,
+    trackingToken: created.trackingToken,
+  });
 }
 
 export async function cancelCustomerOrder(
