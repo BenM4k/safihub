@@ -1,7 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
 
-export function PartnerSettlementsSkeleton() {
+export function PartnerSettlementsSkeleton({
+  hideHeader = false,
+}: {
+  hideHeader?: boolean;
+} = {}) {
   return (
     <div
       className="space-y-6 sm:space-y-8 pb-24 sm:pb-28 font-sans"
@@ -10,10 +14,12 @@ export function PartnerSettlementsSkeleton() {
       aria-label="Chargement des règlements"
     >
       {/* 1. Page Header */}
-      <div className="border-b border-border/60 pb-5 space-y-1.5 font-sans">
-        <Skeleton className="h-8 sm:h-9 w-52 sm:w-64 rounded-lg" />
-        <Skeleton className="h-4 w-72 sm:w-96 rounded-md" />
-      </div>
+      {!hideHeader && (
+        <div className="border-b border-border/60 pb-5 space-y-1.5 font-sans">
+          <Skeleton className="h-8 sm:h-9 w-52 sm:w-64 rounded-lg" />
+          <Skeleton className="h-4 w-72 sm:w-96 rounded-md" />
+        </div>
+      )}
 
       <div className="space-y-8 sm:space-y-10">
         {/* 2. Hero Balance Card (Solde à recevoir) */}

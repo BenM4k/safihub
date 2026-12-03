@@ -1,13 +1,11 @@
-import { ReactNode } from "react";
-import { getMessages } from "next-intl/server";
+import { Suspense, type ReactNode } from "react";
+import { getLocale, getMessages } from "next-intl/server";
 import { NextIntlClientProvider } from "next-intl";
+import { PartnerShellFallback } from "@/components/house/partner-shell-fallback";
+import { BUKAVU_TIMEZONE } from "@/lib/format/locale-format";
 
-export default async function PartnerRootLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  const messages = await getMessages();
+async function PartnerScopedIntl({ children }: { children: ReactNode }) {
+  const [locale, messages] = await Promise.all([getLocale(), getMessages()]);
   const raw = messages as Record<string, unknown>;
   const adminObj = raw.admin as Record<string, unknown> | undefined;
   const partnerMessages: Record<string, unknown> = { ...raw };
@@ -19,11 +17,28 @@ export default async function PartnerRootLayout({
   } else {
     delete partnerMessages.admin;
   }
+  delete partnerMessages.courier;
 
   return (
-    <NextIntlClientProvider messages={partnerMessages}>
+    <NextIntlClientProvider
+      locale={locale}
+      messages={partnerMessages}
+      timeZone={BUKAVU_TIMEZONE}
+    >
       {children}
     </NextIntlClientProvider>
+  );
+}
+
+export default function PartnerRootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <Suspense fallback={<PartnerShellFallback />}>
+      <PartnerScopedIntl>{children}</PartnerScopedIntl>
+    </Suspense>
   );
 }
 

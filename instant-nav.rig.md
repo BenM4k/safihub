@@ -24,8 +24,8 @@
 
 ## Test Context
 
-- **Routes covered:** Public routes (`/`, `/houses`, `/houses/[houseSlug]`, `/faq`, `/coverage`, `/partners/apply`, `/privacy`, `/track`) and auth routes (`/login`, `/register`, `/forgot-password`).
-- **Authentication:** `public; no authentication` (guest visitor state).
+- **Routes covered:** Public routes (`/`, `/houses`, `/houses/[houseSlug]`, `/faq`, `/coverage`, `/partners/apply`, `/privacy`, `/terms`, `/security`, `/consent`, `/track`), customer/auth flows (`/login`, `/register`, `/forgot-password`, `/cart`, `/checkout`), and partner workspace routes (`/partner/[houseSlug]/*` via `e2e/08-partner-instant.spec.ts`).
+- **Authentication:** `public; no authentication` for `06-*` and `07-*`; `08-partner-instant.spec.ts` uses optional `E2E_PARTNER_EMAIL`, `E2E_PARTNER_PASSWORD`, and `E2E_PARTNER_SLUG` (skips cleanly when unset).
 - **Locale:** Cookie-based `NEXT_LOCALE` (`fr` default, `en`, `sw` supported; no `/[locale]` URL prefix).
 - **Viewports verified (D2):** Desktop `1280x800` and Mobile `390x844`.
 

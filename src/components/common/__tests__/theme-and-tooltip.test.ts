@@ -40,8 +40,11 @@ describe("ClientShellAddons Preferences Widget Mobile Positioning & Enter Animat
     // No legacy Radix exit animation delay
     expect(content).not.toContain("animate-out");
     expect(panelContent).not.toContain("animate-out");
-    // Downward positioning on mobile
+    // Downward positioning on mobile (lifted above customer & portal bottom nav bars)
     expect(content).toContain('hasBottomNav ? "bottom-[4.25rem]" : "bottom-5"');
+    expect(content).toContain('pathname.startsWith("/partner/")');
+    expect(content).toContain('pathname.startsWith("/courier")');
+    expect(content).toContain('pathname.startsWith("/admin")');
   });
 });
 

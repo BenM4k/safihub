@@ -8,6 +8,8 @@ import {
   getLatestExchangeRate,
   getHouseReviews,
   getHouseRatingStats,
+  getMasterItems,
+  getMasterFabrics,
   type NeighborhoodRecord,
   type ZoneRecord,
   type ZoneFeeRecord,
@@ -15,6 +17,8 @@ import {
   type CustomerHouseDetailData,
   type HouseReviewItem,
   type HouseReviewStatsData,
+  type MasterItemRecord,
+  type MasterFabricRecord,
 } from "@/dal";
 import {
   applyCustomerHousesFilter,
@@ -56,6 +60,20 @@ export async function getCachedExchangeRate(
   cacheLife("catalog");
   cacheTag(CACHE_TAGS.catalogItems);
   return getLatestExchangeRate(baseCurrency, quoteCurrency);
+}
+
+export async function getCachedMasterItems(): Promise<MasterItemRecord[]> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag(CACHE_TAGS.catalogItems);
+  return getMasterItems();
+}
+
+export async function getCachedMasterFabrics(): Promise<MasterFabricRecord[]> {
+  "use cache";
+  cacheLife("catalog");
+  cacheTag(CACHE_TAGS.catalogItems);
+  return getMasterFabrics();
 }
 
 export async function getCachedCustomerHousesBaseData(): Promise<CustomerHousesBaseData> {

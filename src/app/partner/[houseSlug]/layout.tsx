@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { guardHouseRoute } from "@/services/auth";
@@ -9,6 +9,7 @@ import {
   getPartnerOnboarding,
 } from "@/dal";
 import { PartnerShell } from "@/components/house/partner-shell";
+import { PartnerShellFallback } from "@/components/house/partner-shell-fallback";
 import { constructMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = constructMetadata({
@@ -17,15 +18,12 @@ export const metadata: Metadata = constructMetadata({
   noIndex: true,
 });
 
-// instant = false: kept on purpose — authenticated partner house workspace
-export const instant = false;
-
 interface PartnerWorkspaceLayoutProps {
   children: ReactNode;
   params: Promise<{ houseSlug: string }>;
 }
 
-export default async function PartnerWorkspaceLayout({
+async function PartnerWorkspaceShell({
   children,
   params,
 }: PartnerWorkspaceLayoutProps) {
@@ -64,5 +62,16 @@ export default async function PartnerWorkspaceLayout({
     >
       {children}
     </PartnerShell>
+  );
+}
+
+export default function PartnerWorkspaceLayout({
+  children,
+  params,
+}: PartnerWorkspaceLayoutProps) {
+  return (
+    <Suspense fallback={<PartnerShellFallback />}>
+      <PartnerWorkspaceShell params={params}>{children}</PartnerWorkspaceShell>
+    </Suspense>
   );
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { guardHouseRoute } from "@/services/auth";
 import { getHouses } from "@/dal";
@@ -5,6 +6,7 @@ import {
   PartnerChooserMemberships,
   PartnerChooserAdmin,
   PartnerChooserEmpty,
+  PartnerChooserSkeleton,
 } from "@/components/house/chooser";
 import type { Metadata } from "next";
 import { constructMetadata } from "@/lib/seo";
@@ -15,13 +17,7 @@ export const metadata: Metadata = constructMetadata({
   noIndex: true,
 });
 
-// instant = false: kept on purpose — authenticated partner chooser route
-export const instant = false;
-
-/**
- * Route page for /partner - routes user to their single house or presents the chooser.
- */
-export default async function PartnerChooserPage() {
+async function PartnerChooserContent() {
   const authCtx = await guardHouseRoute();
 
   // If house user with exactly one membership, redirect immediately
@@ -50,4 +46,15 @@ export default async function PartnerChooserPage() {
 
   // Default empty state if no memberships assigned
   return <PartnerChooserEmpty />;
+}
+
+/**
+ * Route page for /partner - routes user to their single house or presents the chooser.
+ */
+export default function PartnerChooserPage() {
+  return (
+    <Suspense fallback={<PartnerChooserSkeleton />}>
+      <PartnerChooserContent />
+    </Suspense>
+  );
 }

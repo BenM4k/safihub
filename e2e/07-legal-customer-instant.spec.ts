@@ -86,7 +86,7 @@ for (const vp of VIEWPORTS) {
       await expect(page.locator("main h3").first()).toBeVisible();
     });
 
-    test("unauthenticated visits to /orders, /account, /notifications, and /courier enforce server-side redirects", async ({
+    test("unauthenticated visits to /orders, /account, /notifications, /courier, and /partner enforce server-side guards", async ({
       page,
     }) => {
       for (const protectedRoute of [
@@ -106,10 +106,23 @@ for (const vp of VIEWPORTS) {
           path: "/courier",
           expectedUrl: /\/login(\?|$)/,
         },
+        {
+          path: "/partner",
+          expectedUrl: /\/login(\?|$)/,
+        },
       ]) {
         await page.goto(`${BASE_URL}${protectedRoute.path}`);
         await expect(page).toHaveURL(protectedRoute.expectedUrl);
       }
+
+      await page.goto(`${BASE_URL}/partner/kivu-pressing-pro`);
+      await expect(page.getByText("404", { exact: true }).first()).toBeVisible();
+      await expect(
+        page.getByRole("heading", { level: 1 }).first()
+      ).toBeVisible();
+      await expect(
+        page.locator('a[href="/partner/kivu-pressing-pro/orders"]')
+      ).toHaveCount(0);
     });
   });
 }

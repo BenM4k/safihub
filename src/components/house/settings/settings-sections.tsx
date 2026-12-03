@@ -3,13 +3,15 @@ import "server-only";
 import {
   getHouseTodayOrdersCount,
   getHouseExclusions,
-  getMasterItems,
-  getMasterFabrics,
   getHouseCatalogueItems,
   getHouseStaff,
   getUserActiveSessions,
   type HouseRecord,
 } from "@/dal";
+import {
+  getCachedMasterItems,
+  getCachedMasterFabrics,
+} from "@/lib/cached-data";
 import { getNextPayoutDate } from "@/dal/partner-settlements.dal";
 import type { AuthenticatedUser } from "@/services/auth";
 import { CommandesTab } from "./commandes-tab";
@@ -34,8 +36,8 @@ function ProfilTabSection({ house }: { house: HouseRecord }) {
 async function ExclusionsTabSection({ houseId }: { houseId: string }) {
   const [exclusions, masterItems, masterFabrics, catalogueItems] = await Promise.all([
     getHouseExclusions(houseId),
-    getMasterItems(),
-    getMasterFabrics(),
+    getCachedMasterItems(),
+    getCachedMasterFabrics(),
     getHouseCatalogueItems(houseId),
   ]);
 

@@ -101,10 +101,8 @@ SafiHub already has `cacheComponents: true` enabled in `next.config.ts`. Combini
 - **Current SafiHub Status:**
   - `cacheComponents: true` is enabled in `next.config.ts`.
   - **0 public routes** carry `export const instant = false`.
-  - **4 authenticated portal files** still carry `export const instant = false`:
+  - **2 authenticated portal files** still carry `export const instant = false`:
     - `src/app/admin/layout.tsx`
-    - `src/app/partner/page.tsx`
-    - `src/app/partner/[houseSlug]/layout.tsx`
     - `src/app/house/page.tsx`
 - **Adoption Loop:**
   1. Walk top-down (layouts before descendant pages; removing a leaf opt-out while an ancestor holds `instant = false` hides validation).
@@ -286,7 +284,18 @@ Walk `/account`, `/orders`, `/partner/[houseSlug]`, `/courier`, and `/admin` top
 ### 6.3 Verification Summary
 - **`EXPOSE_TESTING_API=1 pnpm build`:** Passed (`130/130` routes generated cleanly, 0 warnings, `57` house detail paths prerendered).
 - **`@next/playwright` `instant()` (`e2e/06-public-auth-instant.spec.ts` + `instant-nav.rig.md`):** `15/15` tests passed (`56.6s`) across desktop (`1280×800`) and mobile (`390×844`).
-- **Authenticated Portals (Next Phase):** `/partner`, `/partner/[houseSlug]`, `/house`, and `/admin` remain ready for Phase 5 adoption (`export const instant = false` removal + deferred `AuthGate`).
+- **Authenticated Portals (Next Phase):** `/house` and `/admin` remain ready for Phase 5 adoption (`export const instant = false` removal + deferred `AuthGate`).
+
+### 6.5 Partner Workspace Adoption (`/partner`, `/partner/[houseSlug]/*`)
+- **Layouts & Chooser (`src/app/partner/layout.tsx`, `src/app/partner/page.tsx`, `src/app/partner/[houseSlug]/layout.tsx`):**
+  - Removed `export const instant = false` from `/partner` and `/partner/[houseSlug]` layout.
+  - Wrapped `PartnerScopedIntl` (including `timeZone={BUKAVU_TIMEZONE}` and stripping `"admin"` + `"courier"` namespaces) inside `<Suspense fallback={<PartnerShellFallback />}>`.
+  - Wrapped `PartnerChooserContent` (`guardHouseRoute()`) inside `<Suspense fallback={<PartnerChooserSkeleton />}>` on `/partner`, and wrapped `PartnerWorkspaceShell` (`guardHouseRoute({ houseSlug })` enforcing AC 23 404 before rendering shell or `{children}`) inside `<Suspense fallback={<PartnerShellFallback />}>`.
+- **Order & Workspace Sub-Pages (`/partner/[houseSlug]/*`):**
+  - Hoisted client headers (`PartnerOrdersHeader`, `PartnerCatalogueHeader`, `PartnerSettlementsHeader`) above `<Suspense>` on `/orders`, `/catalogue`, and `/settlements` (with a tight `<Suspense>` leaf for `<PartnerCatalogueAction />` `RequestItemModal`).
+  - Cached global catalog tables `getCachedMasterItems()` and `getCachedMasterFabrics()` in `src/lib/cached-data.ts` (`cacheLife("catalog")`, `cacheTag(CACHE_TAGS.catalogItems)`) for Settings -> Exclusions (`ExclusionsTabSection`).
+  - Wrapped `PartnerOrderDetailContent` inside `<Suspense fallback={<PartnerOrderDetailSkeleton />}>` and deferred R2 presigned URL signing into `<Suspense fallback={<OrderPhotosSkeleton />}>` on `/partner/[houseSlug]/orders/[id]`.
+  - Added `loading.tsx` files reusing existing skeletons and hoisted headers across all 8 `/partner/[houseSlug]/*` routes, plus authenticated `instant()` coverage in `e2e/08-partner-instant.spec.ts`.
 
 ### 6.4 Legal, Customer App & Courier Portal Adoption (`/(legal)`, `/cart`, `/checkout`, `/account`, `/notifications`, `/orders`, `/courier`)
 - **Legal (`/(legal)/consent` + `privacy`, `terms`, `security`):** Converted `LegalPageHeader`, `LegalPageSkeleton`, and the four `Consent*` section components to client-bundled translations (`useTranslations`) and removed the coarse `<Suspense>` wrapper on `/consent` so all four legal pages commit complete static `<article>` shells on soft navigation.

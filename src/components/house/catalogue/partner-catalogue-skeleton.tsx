@@ -126,7 +126,11 @@ export function ItemRequestsSkeleton() {
   );
 }
 
-export function PartnerCatalogueSkeleton() {
+export function PartnerCatalogueSkeleton({
+  hideHeader = false,
+}: {
+  hideHeader?: boolean;
+} = {}) {
   return (
     <div
       role="status"
@@ -136,13 +140,15 @@ export function PartnerCatalogueSkeleton() {
       className="space-y-6 sm:space-y-8 pb-24 sm:pb-28 font-sans"
     >
       {/* 1. Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
-        <div className="space-y-1.5">
-          <Skeleton className="h-8 sm:h-9 w-48 sm:w-64 rounded-lg" />
-          <Skeleton className="h-4 w-72 sm:w-96 rounded-md" />
+      {!hideHeader && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border/60 pb-5">
+          <div className="space-y-1.5">
+            <Skeleton className="h-8 sm:h-9 w-48 sm:w-64 rounded-lg" />
+            <Skeleton className="h-4 w-72 sm:w-96 rounded-md" />
+          </div>
+          <Skeleton className="h-9 w-44 rounded-lg shrink-0 self-start sm:self-auto" />
         </div>
-        <Skeleton className="h-9 w-44 rounded-lg shrink-0 self-start sm:self-auto" />
-      </div>
+      )}
 
       <CatalogueGridSkeleton />
       <ItemRequestsSkeleton />
