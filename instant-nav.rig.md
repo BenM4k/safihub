@@ -9,7 +9,7 @@
 - **Start production server on port 3000:**
   - Before starting, ensure no previous listener owns port `3000` (`fuser -k 3000/tcp` or stop the previous daemon task).
   ```bash
-  pnpm start --port 3000
+  EXPOSE_TESTING_API=1 pnpm start --port 3000
   ```
 - **Next.js config gating:** `next.config.ts` sets `experimental.exposeTestingApiInProductionBuild: process.env.EXPOSE_TESTING_API === "1"` alongside `cacheComponents: true` and `partialPrefetching: true`.
 
@@ -31,7 +31,7 @@
 
 ## Drift
 
-- **Root i18n cookie boundary:** SafiHub keeps cookie-based `NEXT_LOCALE` i18n without a `/[locale]` segment (`src/i18n/request.ts` reads `cookies()` unless an explicit `locale` is passed). Under `@next/playwright` `instant()`, cookie reads are not gated out by the lock, so initial loads (`page.goto`) on `/` and `/login` commit full hero/form UI, while soft navigations (`<Link>` clicks) commit each destination's prefetched App Shell directly.
+- **Root i18n cookie boundary:** SafiHub keeps cookie-based `NEXT_LOCALE` i18n without a `/[locale]` segment (`src/i18n/request.ts` reads `cookies()` unless an explicit `locale` is passed), inside `RootLayout`'s `<Suspense fallback={<RootShellFallback />}>` wrapping `<RootProviders>`. Under `@next/playwright` `instant()` with `EXPOSE_TESTING_API=1` active at server runtime, initial hard loads (`page.goto`) commit `<RootShellFallback />` (`[role="status"]`) immediately while the lock holds `cookies()`, then stream hero/form UI upon lock release; soft navigations (`<Link>` clicks) keep `RootProviders` mounted and commit each destination's prefetched App Shell directly inside `instant()`.
 - **Next.js 16 `<Activity>` offscreen DOM:** Soft navigations preserve the previous route's DOM with `display: none` inside `<Activity>`, so Playwright assertions must filter for visible elements (`.filter({ visible: true }).first()`).
 - **Per-link prefetching:** List cards on `/houses` use default shared App Shell prefetch (`SessionNavbar` + `HouseDetailSkeleton`) to save 3G bandwidth across 57+ houses, while `MapHousePreview` uses `prefetch={true}` after explicit map-pin selection.
 - **Database dependency:** `/houses` and `/houses/[houseSlug]` card navigation checks depend on at least one active approved house in the configured `DATABASE_URL` (tests guard gracefully if empty).

@@ -84,7 +84,7 @@ export function NavbarFallback({ variant = "transparent" }: NavbarFallbackProps)
           >
             <Link href="/houses">{tNav("order")}</Link>
           </Button>
-          <MobileNav user={null} />
+          <MobileNav />
         </div>
       </div>
     </header>

@@ -143,6 +143,7 @@ export async function moderateReviewAction(rawInput: unknown) {
   }
 
   updateTag(CACHE_TAGS.housesList);
+  updateTag(CACHE_TAGS.house(res.value.houseId));
   revalidatePath(`/houses`);
   return { success: true, data: res.value };
 }

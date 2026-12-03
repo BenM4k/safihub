@@ -13,34 +13,38 @@ for (const vp of VIEWPORTS) {
   test.describe(`Public & Auth instant() navigation (${vp.label})`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height } });
 
-    test("initial load on / commits hero heading and primary CTA under instant()", async ({
+    test("initial load on / commits root fallback shell under instant(), then streams hero heading and primary CTA", async ({
       page,
     }) => {
       await instant(
         page,
         async () => {
           await page.goto(`${BASE_URL}/`);
-          await expect(page.locator("h1").first()).toBeVisible();
-          await expect(
-            page.getByRole("link", { name: /commander|order/i }).first()
-          ).toBeVisible();
+          await expect(page.locator('[role="status"]').first()).toBeVisible();
         },
         { baseURL: BASE_URL }
       );
+
+      await expect(page.locator("h1").first()).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: /commander|order/i }).first()
+      ).toBeVisible();
     });
 
-    test("initial load on /login commits form inputs under instant()", async ({
+    test("initial load on /login commits root fallback shell under instant(), then streams form inputs", async ({
       page,
     }) => {
       await instant(
         page,
         async () => {
           await page.goto(`${BASE_URL}/login`);
-          await expect(page.locator("#login-email")).toBeVisible();
-          await expect(page.locator("#login-password")).toBeVisible();
+          await expect(page.locator('[role="status"]').first()).toBeVisible();
         },
         { baseURL: BASE_URL }
       );
+
+      await expect(page.locator("#login-email")).toBeVisible();
+      await expect(page.locator("#login-password")).toBeVisible();
     });
 
     test("soft navigation / -> /houses commits navbar and search skeleton under instant(), then streams houses", async ({
@@ -183,14 +187,22 @@ for (const vp of VIEWPORTS) {
 
     test("soft navigation /houses -> /houses/[houseSlug] commits shared App Shell under instant() and streams house storefront", async ({
       page,
+      request,
     }) => {
+      const sitemapRes = await request.get(`${BASE_URL}/sitemap.xml`);
+      expect(sitemapRes.ok()).toBe(true);
+      const sitemapXml = await sitemapRes.text();
+      const hasSeededHouse = /<loc>[^<]*\/houses\/[^</]+<\/loc>/.test(
+        sitemapXml
+      );
+      test.skip(!hasSeededHouse, "No active approved houses seeded in database");
+
       await page.goto(`${BASE_URL}/houses`);
       const firstHouseLink = page.locator('a[href^="/houses/"]').first();
-      const hasHouse = (await firstHouseLink.count()) > 0;
-      test.skip(!hasHouse, "No active approved houses seeded in database");
+      await expect(firstHouseLink).toBeVisible();
 
       const targetHref = await firstHouseLink.getAttribute("href");
-      await expect(firstHouseLink).toBeVisible();
+      expect(targetHref).toBeTruthy();
 
       await instant(page, async () => {
         await firstHouseLink.click();
