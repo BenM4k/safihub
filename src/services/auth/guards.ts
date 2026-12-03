@@ -65,6 +65,15 @@ const getFreshRequestSession = cache(async () => {
   });
 });
 
+const getCachedRequestHouseBySlug = cache(async (slug: string) =>
+  getHouseBySlug(slug)
+);
+
+const getCachedRequestHouseMemberRole = cache(
+  async (userId: string, houseId: string) =>
+    getUserHouseMemberRole(userId, houseId)
+);
+
 /**
  * Validates that the active session belongs to a user with one of the allowed roles
  * and that the account is active (not blocked).
@@ -162,7 +171,7 @@ export async function requireHouseAccess(
   let targetHouseSlug = options?.houseSlug;
 
   if (targetHouseSlug && !targetHouseId) {
-    const houseRecord = await getHouseBySlug(targetHouseSlug);
+    const houseRecord = await getCachedRequestHouseBySlug(targetHouseSlug);
     if (!houseRecord) {
       if (options?.returnNotFoundOnUnauthorized) {
         notFound();
@@ -187,7 +196,10 @@ export async function requireHouseAccess(
 
   // House staff user: must verify active membership
   if (targetHouseId) {
-    const memberRole = await getUserHouseMemberRole(user.id, targetHouseId);
+    const memberRole = await getCachedRequestHouseMemberRole(
+      user.id,
+      targetHouseId
+    );
     if (!memberRole) {
       if (options?.returnNotFoundOnUnauthorized) {
         notFound();
