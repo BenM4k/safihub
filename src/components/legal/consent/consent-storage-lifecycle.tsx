@@ -1,8 +1,10 @@
-import { getTranslations } from "next-intl/server";
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Cloud, Clock, RefreshCw } from "lucide-react";
 
-export async function ConsentStorageLifecycle() {
-  const t = await getTranslations("consentPage");
+export function ConsentStorageLifecycle() {
+  const t = useTranslations("consentPage");
 
   return (
     <section className="scroll-mt-28 space-y-6">

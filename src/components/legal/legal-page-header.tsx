@@ -1,3 +1,5 @@
+"use client";
+
 import { useFormatter, useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { BUKAVU_TIMEZONE } from "@/lib/format/locale-format";
@@ -21,12 +23,25 @@ export function LegalPageHeader({
   activeTab,
 }: LegalPageHeaderProps) {
   const t = useTranslations("legal");
+  const tConsent = useTranslations("consentPage");
   const format = useFormatter();
   const locale = useLocale();
 
-  const resolvedBadge = badge ?? t(`${activeTab}.badge`);
-  const resolvedTitle = title ?? t(`${activeTab}.title`);
-  const resolvedDescription = description ?? t(`${activeTab}.description`);
+  const resolvedBadge =
+    badge ??
+    (activeTab === "consent"
+      ? tConsent("headerBadge")
+      : t(`${activeTab}.badge`));
+  const resolvedTitle =
+    title ??
+    (activeTab === "consent"
+      ? tConsent("headerTitle")
+      : t(`${activeTab}.title`));
+  const resolvedDescription =
+    description ??
+    (activeTab === "consent"
+      ? tConsent("headerDescription")
+      : t(`${activeTab}.description`));
   const formattedLastUpdated = ISO_DATE_PATTERN.test(lastUpdated)
     ? format.dateTime(new Date(`${lastUpdated}T12:00:00Z`), {
         day: "numeric",

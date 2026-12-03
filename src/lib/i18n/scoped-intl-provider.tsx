@@ -11,8 +11,6 @@ export const ROOT_STRIPPED_CLIENT_NAMESPACES = [
   "admin",
   "house",
   "courier",
-  "account",
-  "checkout",
 ] as const;
 
 export type StrippedClientNamespace =

@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 
 const {
   mockRevalidatePath,
-  mockRevalidateTag,
+  mockUpdateTag,
   mockGetCurrentUser,
   mockGetCachedNeighborhoods,
   mockUpdateCustomerProfileInfo,
@@ -16,7 +16,7 @@ const {
   mockGetNotificationById,
 } = vi.hoisted(() => ({
   mockRevalidatePath: vi.fn(),
-  mockRevalidateTag: vi.fn(),
+  mockUpdateTag: vi.fn(),
   mockGetCurrentUser: vi.fn(),
   mockGetCachedNeighborhoods: vi.fn(),
   mockUpdateCustomerProfileInfo: vi.fn(),
@@ -30,7 +30,7 @@ const {
 
 vi.mock("next/cache", () => ({
   revalidatePath: mockRevalidatePath,
-  revalidateTag: mockRevalidateTag,
+  updateTag: mockUpdateTag,
 }));
 
 vi.mock("next-intl/server", () => ({
@@ -71,6 +71,7 @@ import {
 } from "../customer-account.actions";
 import { markNotificationReadAction } from "../notifications.actions";
 import { getNotification } from "@/services/notifications/notifications.service";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 
 const VALID_UUID = "11111111-1111-4111-8111-111111111111";
 const VALID_ADDR_UUID = "22222222-2222-4222-8222-222222222222";
@@ -112,6 +113,20 @@ describe("Phase 6 — Account & Notifications Actions + Ownership", () => {
       error: "t:phoneRequired",
     });
     expect(mockUpdateCustomerProfileInfo).not.toHaveBeenCalled();
+  });
+
+  it("updateProfileAction calls updateTag(CACHE_TAGS.userSession) on success", async () => {
+    mockUpdateCustomerProfileInfo.mockResolvedValue({ ok: true, value: undefined });
+    const fd = new FormData();
+    fd.set("name", "Jean Bahati");
+    fd.set("contactPhone", "+243991234567");
+
+    expect(await updateProfileAction({ success: false }, fd)).toEqual({
+      success: true,
+      message: "t:profileSuccess",
+    });
+    expect(mockUpdateTag).toHaveBeenCalledWith(CACHE_TAGS.userSession("usr_cust_1"));
+    expect(mockRevalidatePath).toHaveBeenCalledWith("/account");
   });
 
   it("createAddressAction rejects non-UUID neighborhood, short landmark, and unserved neighborhoods", async () => {

@@ -1,8 +1,10 @@
-import { getTranslations } from "next-intl/server";
+"use client";
+
+import { useTranslations } from "next-intl";
 import { Camera, ShieldCheck, CheckCircle2 } from "lucide-react";
 
-export async function ConsentPolicyHero() {
-  const t = await getTranslations("consentPage");
+export function ConsentPolicyHero() {
+  const t = useTranslations("consentPage");
   return (
     <section className="scroll-mt-28">
       <div className="rounded-2xl border border-sky-100 dark:border-sky-900/40 bg-sky-50/50 dark:bg-sky-950/20 p-6 sm:p-8">

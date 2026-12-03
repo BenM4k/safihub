@@ -1,10 +1,16 @@
+"use client";
+
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /**
  * Skeleton placeholder matching the customer account page (/account).
  */
-export function AccountSkeleton() {
+export function AccountSkeleton({
+  hideHeader = false,
+}: {
+  hideHeader?: boolean;
+} = {}) {
   const t = useTranslations("account");
 
   return (
@@ -17,10 +23,12 @@ export function AccountSkeleton() {
       <span className="sr-only">{t("loadingAccount")}</span>
 
       {/* Header */}
-      <div className="space-y-2">
-        <Skeleton className="h-8 w-44 rounded-lg animate-shimmer" />
-        <Skeleton className="h-4 w-72 rounded animate-shimmer" />
-      </div>
+      {!hideHeader && (
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-44 rounded-lg animate-shimmer" />
+          <Skeleton className="h-4 w-72 rounded animate-shimmer" />
+        </div>
+      )}
 
       {/* 2-column grid: Profile + Addresses */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">

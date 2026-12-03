@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MapPin, Phone, Building2 } from "lucide-react";
@@ -7,8 +8,9 @@ import { getCourierMissionDetailService } from "@/services/courier";
 import { Badge } from "@/components/ui/badge";
 import { PickupChecklist } from "@/components/courier/pickup-checklist";
 import { DeliveryCompletionForm } from "@/components/courier/delivery-completion-form";
+import { CourierMissionDetailSkeleton } from "@/components/courier/courier-mission-detail-skeleton";
 
-export default async function CourierMissionDetailPage({
+async function CourierMissionDetailContent({
   params,
 }: {
   params: Promise<{ missionId: string }>;
@@ -125,5 +127,17 @@ export default async function CourierMissionDetailPage({
         <DeliveryCompletionForm detail={detail} />
       )}
     </div>
+  );
+}
+
+export default function CourierMissionDetailPage({
+  params,
+}: {
+  params: Promise<{ missionId: string }>;
+}) {
+  return (
+    <Suspense fallback={<CourierMissionDetailSkeleton />}>
+      <CourierMissionDetailContent params={params} />
+    </Suspense>
   );
 }
