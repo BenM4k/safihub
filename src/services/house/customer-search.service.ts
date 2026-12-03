@@ -37,33 +37,35 @@ export interface CustomerHousesPageData {
   availableServices: Array<{ slug: string; nameFr: string; nameSw: string }>;
 }
 
-export async function getCustomerHousesData(
-  filter: CustomerHouseSearchFilter = {}
-): Promise<CustomerHousesPageData> {
-  const hasRadiusFilter =
-    typeof filter.lat === "number" &&
-    Number.isFinite(filter.lat) &&
-    typeof filter.lng === "number" &&
-    Number.isFinite(filter.lng) &&
-    typeof filter.radiusKm === "number" &&
-    Number.isFinite(filter.radiusKm) &&
-    filter.radiusKm > 0;
+export interface CustomerHousesBaseData {
+  houses: CustomerHouseSummary[];
+  neighborhoods: NeighborhoodRecord[];
+  zones: ZoneRecord[];
+  zoneFees: ZoneFeeRecord[];
+}
 
-  const [allHouses, neighborhoods, zones, zoneFees, nearbyRows] =
-    await Promise.all([
-      getCustomerHousesList(),
-      getNeighborhoods(),
-      getZones(),
-      getZoneFees(),
-      hasRadiusFilter
-        ? findHousesWithinRadius({
-            lat: filter.lat!,
-            lng: filter.lng!,
-            radiusMeters: Math.round(Math.min(filter.radiusKm!, 50) * 1000),
-          })
-        : Promise.resolve(null),
-    ]);
+export async function getCustomerHousesBaseData(): Promise<CustomerHousesBaseData> {
+  const [houses, neighborhoods, zones, zoneFees] = await Promise.all([
+    getCustomerHousesList(),
+    getNeighborhoods(),
+    getZones(),
+    getZoneFees(),
+  ]);
 
+  return {
+    houses,
+    neighborhoods,
+    zones,
+    zoneFees,
+  };
+}
+
+export function applyCustomerHousesFilter(
+  baseData: CustomerHousesBaseData,
+  filter: CustomerHouseSearchFilter = {},
+  nearbyRows: Array<{ houseId: string; distanceMeters: number }> | null = null
+): CustomerHousesPageData {
+  const { houses: allHouses, neighborhoods, zones, zoneFees } = baseData;
   let filtered = [...allHouses];
 
   const nearbyDistanceMap =
@@ -174,6 +176,32 @@ export async function getCustomerHousesData(
     zoneFees,
     availableServices: Array.from(serviceMap.values()),
   };
+}
+
+export async function getCustomerHousesData(
+  filter: CustomerHouseSearchFilter = {}
+): Promise<CustomerHousesPageData> {
+  const hasRadiusFilter =
+    typeof filter.lat === "number" &&
+    Number.isFinite(filter.lat) &&
+    typeof filter.lng === "number" &&
+    Number.isFinite(filter.lng) &&
+    typeof filter.radiusKm === "number" &&
+    Number.isFinite(filter.radiusKm) &&
+    filter.radiusKm > 0;
+
+  const [baseData, nearbyRows] = await Promise.all([
+    getCustomerHousesBaseData(),
+    hasRadiusFilter
+      ? findHousesWithinRadius({
+          lat: filter.lat!,
+          lng: filter.lng!,
+          radiusMeters: Math.round(Math.min(filter.radiusKm!, 50) * 1000),
+        })
+      : Promise.resolve(null),
+  ]);
+
+  return applyCustomerHousesFilter(baseData, filter, nearbyRows);
 }
 
 export async function getCustomerHouseProfile(

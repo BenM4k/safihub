@@ -1,14 +1,12 @@
-import { getTranslations } from "next-intl/server";
 import { AuthLogo } from "@/components/auth/auth-logo";
 import { AuthSidebar } from "@/components/auth/auth-sidebar";
+import { AuthFooterCopyright } from "@/components/auth/auth-footer-copyright";
 
-export default async function AuthLayout({
+export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const t = await getTranslations("auth");
-
   return (
     <div className="min-h-dvh w-full bg-background grid grid-cols-1 lg:grid-cols-2">
       {/* Left Column: Navigation, Form, Copyright */}
@@ -22,7 +20,7 @@ export default async function AuthLayout({
         </main>
 
         <footer className="w-full text-xs text-muted-foreground pt-4">
-          <p>{t("footerCopyright")}</p>
+          <AuthFooterCopyright />
         </footer>
       </div>
 

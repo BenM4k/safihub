@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import {
+  findHousesWithinRadius,
   getNeighborhoods,
   getZones,
   getZoneFees,
@@ -16,57 +17,34 @@ import {
   type HouseReviewStatsData,
 } from "@/dal";
 import {
-  getCustomerHousesData,
+  applyCustomerHousesFilter,
+  getCustomerHousesBaseData,
   getCustomerHouseProfile,
+  type CustomerHousesBaseData,
   type CustomerHouseSearchFilter,
   type CustomerHousesPageData,
 } from "@/services/house";
 import type { Result } from "@/lib/result";
 import { CACHE_TAGS } from "./cache-tags";
 
-function safeCacheConfig(
-  profile: "minutes" | "hours",
-  ...tags: string[]
-): void {
-  try {
-    if (profile === "hours") {
-      cacheLife("hours");
-    } else {
-      cacheLife("minutes");
-    }
-    if (tags.length > 0) {
-      cacheTag(...tags);
-    }
-  } catch {
-    // No-op when invoked directly inside unit test runners outside Next.js workUnitAsyncStorage
-  }
-}
-
-function safeCacheTag(...tags: string[]): void {
-  try {
-    if (tags.length > 0) {
-      cacheTag(...tags);
-    }
-  } catch {
-    // No-op when invoked directly inside unit test runners outside Next.js workUnitAsyncStorage
-  }
-}
-
 export async function getCachedNeighborhoods(): Promise<NeighborhoodRecord[]> {
   "use cache";
-  safeCacheConfig("hours", CACHE_TAGS.coverageZones);
+  cacheLife("coverage");
+  cacheTag(CACHE_TAGS.coverageZones);
   return getNeighborhoods();
 }
 
 export async function getCachedZones(): Promise<ZoneRecord[]> {
   "use cache";
-  safeCacheConfig("hours", CACHE_TAGS.coverageZones);
+  cacheLife("coverage");
+  cacheTag(CACHE_TAGS.coverageZones);
   return getZones();
 }
 
 export async function getCachedZoneFees(): Promise<ZoneFeeRecord[]> {
   "use cache";
-  safeCacheConfig("hours", CACHE_TAGS.coverageZones);
+  cacheLife("coverage");
+  cacheTag(CACHE_TAGS.coverageZones);
   return getZoneFees();
 }
 
@@ -75,29 +53,54 @@ export async function getCachedExchangeRate(
   quoteCurrency: "CDF" | "USD" = "CDF"
 ): Promise<ExchangeRateRecord | null> {
   "use cache";
-  safeCacheConfig("hours", CACHE_TAGS.catalogItems);
+  cacheLife("catalog");
+  cacheTag(CACHE_TAGS.catalogItems);
   return getLatestExchangeRate(baseCurrency, quoteCurrency);
+}
+
+export async function getCachedCustomerHousesBaseData(): Promise<CustomerHousesBaseData> {
+  "use cache";
+  cacheLife("houses");
+  cacheTag(
+    CACHE_TAGS.housesList,
+    CACHE_TAGS.coverageZones,
+    CACHE_TAGS.catalogItems
+  );
+  return getCustomerHousesBaseData();
 }
 
 export async function getCachedCustomerHousesData(
   filter: CustomerHouseSearchFilter = {}
 ): Promise<CustomerHousesPageData> {
-  "use cache";
-  safeCacheConfig(
-    "minutes",
-    CACHE_TAGS.housesList,
-    CACHE_TAGS.coverageZones,
-    CACHE_TAGS.catalogItems
-  );
-  return getCustomerHousesData(filter);
+  const hasRadiusFilter =
+    typeof filter.lat === "number" &&
+    Number.isFinite(filter.lat) &&
+    typeof filter.lng === "number" &&
+    Number.isFinite(filter.lng) &&
+    typeof filter.radiusKm === "number" &&
+    Number.isFinite(filter.radiusKm) &&
+    filter.radiusKm > 0;
+
+  const [baseData, nearbyRows] = await Promise.all([
+    getCachedCustomerHousesBaseData(),
+    hasRadiusFilter
+      ? findHousesWithinRadius({
+          lat: filter.lat!,
+          lng: filter.lng!,
+          radiusMeters: Math.round(Math.min(filter.radiusKm!, 50) * 1000),
+        })
+      : Promise.resolve(null),
+  ]);
+
+  return applyCustomerHousesFilter(baseData, filter, nearbyRows);
 }
 
 export async function getCachedCustomerHouseProfile(
   houseSlugOrId: string
 ): Promise<Result<CustomerHouseDetailData>> {
   "use cache";
-  safeCacheConfig(
-    "minutes",
+  cacheLife("houses");
+  cacheTag(
     CACHE_TAGS.housesList,
     CACHE_TAGS.house(houseSlugOrId),
     CACHE_TAGS.coverageZones,
@@ -105,7 +108,7 @@ export async function getCachedCustomerHouseProfile(
   );
   const res = await getCustomerHouseProfile(houseSlugOrId);
   if (res.ok) {
-    safeCacheTag(
+    cacheTag(
       CACHE_TAGS.house(res.value.house.id),
       CACHE_TAGS.house(res.value.house.slug)
     );
@@ -118,7 +121,8 @@ export async function getCachedHouseReviews(
   limit = 10
 ): Promise<{ reviews: HouseReviewItem[]; total: number }> {
   "use cache";
-  safeCacheConfig("minutes", CACHE_TAGS.house(houseId));
+  cacheLife("reviews");
+  cacheTag(CACHE_TAGS.house(houseId));
   return getHouseReviews(houseId, { limit });
 }
 
@@ -126,6 +130,7 @@ export async function getCachedHouseRatingStats(
   houseId: string
 ): Promise<HouseReviewStatsData> {
   "use cache";
-  safeCacheConfig("minutes", CACHE_TAGS.house(houseId));
+  cacheLife("reviews");
+  cacheTag(CACHE_TAGS.house(houseId));
   return getHouseRatingStats(houseId);
 }

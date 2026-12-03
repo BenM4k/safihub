@@ -1,8 +1,10 @@
-import { Users, Truck, WalletCards } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+"use client";
 
-export async function PartnerBenefits() {
-  const t = await getTranslations("partnerApply");
+import { Users, Truck, WalletCards } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+export function PartnerBenefits() {
+  const t = useTranslations("partnerApply");
 
   const benefits = [
     {

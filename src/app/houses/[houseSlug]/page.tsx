@@ -6,6 +6,7 @@ import { SessionNavbar } from "@/components/home/header/session-navbar";
 import { getCurrentUser } from "@/services/auth";
 import { getHouseViewerContext } from "@/services/house/customer-search.service";
 import {
+  getCachedCustomerHousesBaseData,
   getCachedCustomerHouseProfile,
   getCachedHouseReviews,
   getCachedHouseRatingStats,
@@ -16,10 +17,33 @@ import {
 import { HouseCatalogueView } from "@/components/houses/detail/house-catalogue-view";
 import { HouseDetailSkeleton } from "@/components/houses/detail/house-detail-skeleton";
 import { PressingJsonLd } from "@/components/houses/detail/pressing-json-ld";
+import {
+  PressingWriteReviewButton,
+  PressingWriteReviewFallback,
+} from "@/components/houses/detail/pressing-write-review-button";
 import { getAppBaseUrl } from "@/lib/app-url";
+import type { CustomerHouseDetailData, NeighborhoodRecord } from "@/dal";
+import type { HouseReviewItem, HouseReviewStatsData } from "@/dal/review.dal";
 
 interface HouseDetailPageProps {
   params: Promise<{ houseSlug: string }>;
+}
+
+export async function generateStaticParams(): Promise<
+  Array<{ houseSlug: string }>
+> {
+  try {
+    const baseData = await getCachedCustomerHousesBaseData();
+    const slugs = baseData.houses
+      .map((house) => house.slug)
+      .filter((slug) => Boolean(slug));
+    if (slugs.length > 0) {
+      return slugs.map((houseSlug) => ({ houseSlug }));
+    }
+  } catch {
+    // Fallback below keeps Cache Components build valid if DB is unreachable
+  }
+  return [{ houseSlug: "__placeholder__" }];
 }
 
 export async function generateMetadata({
@@ -100,16 +124,87 @@ export async function generateMetadata({
   };
 }
 
-async function HouseDetailContent({ params }: HouseDetailPageProps) {
-  const [{ houseSlug }, t] = await Promise.all([
-    params,
+async function HouseReviewActionStream({
+  houseId,
+  houseName,
+}: {
+  houseId: string;
+  houseName: string;
+}) {
+  const user = await getCurrentUser();
+  const viewerContext = await getHouseViewerContext({
+    houseId,
+    userId: user?.id,
+    userRole: user?.role,
+    isApproved: true,
+  });
+
+  return (
+    <PressingWriteReviewButton
+      houseId={houseId}
+      houseName={houseName}
+      eligibleOrders={viewerContext.eligibleOrders}
+      isAuthenticated={Boolean(user)}
+    />
+  );
+}
+
+async function UnapprovedHousePreview({
+  data,
+  initialReviews,
+  stats,
+  neighborhoods,
+  zoneFees,
+  usdExchangeRate,
+  pageUrl,
+}: {
+  data: CustomerHouseDetailData;
+  initialReviews: HouseReviewItem[];
+  stats: HouseReviewStatsData;
+  neighborhoods: NeighborhoodRecord[];
+  zoneFees: Record<string, number>;
+  usdExchangeRate: number | null;
+  pageUrl: string;
+}) {
+  const [user, t] = await Promise.all([
+    getCurrentUser(),
     getTranslations("customerHouses"),
   ]);
+  const viewerContext = await getHouseViewerContext({
+    houseId: data.house.id,
+    userId: user?.id,
+    userRole: user?.role,
+    isApproved: false,
+  });
 
-  const [user, profileRes] = await Promise.all([
-    getCurrentUser(),
-    getCachedCustomerHouseProfile(houseSlug),
-  ]);
+  if (!viewerContext.canPreviewUnapproved) {
+    notFound();
+  }
+
+  return (
+    <>
+      <PressingJsonLd house={data.house} url={pageUrl} />
+      <div className="bg-warning/15 border-b border-warning/30 text-foreground py-2.5 px-4 text-center text-xs font-bold flex items-center justify-center gap-2">
+        <span className="size-2 rounded-full bg-warning animate-pulse" />
+        <span>{t("previewPendingBanner")}</span>
+      </div>
+      <HouseCatalogueView
+        data={data}
+        initialReviews={initialReviews}
+        stats={stats}
+        eligibleOrders={viewerContext.eligibleOrders}
+        neighborhoods={neighborhoods}
+        zoneFees={zoneFees}
+        usdExchangeRate={usdExchangeRate}
+        isAuthenticated={Boolean(user)}
+      />
+    </>
+  );
+}
+
+async function HouseDetailContent({ params }: HouseDetailPageProps) {
+  const { houseSlug } = await params;
+  const profileRes = await getCachedCustomerHouseProfile(houseSlug);
 
   if (!profileRes.ok || !profileRes.value.house.isActive) {
     notFound();
@@ -120,30 +215,14 @@ async function HouseDetailContent({ params }: HouseDetailPageProps) {
     ? data.house.reviewStatus === "approved"
     : true;
 
-  const [
-    viewerContext,
-    reviewsData,
-    stats,
-    neighborhoods,
-    zoneFeesRows,
-    rateRecord,
-  ] = await Promise.all([
-    getHouseViewerContext({
-      houseId: data.house.id,
-      userId: user?.id,
-      userRole: user?.role,
-      isApproved,
-    }),
-    getCachedHouseReviews(data.house.id, 10),
-    getCachedHouseRatingStats(data.house.id),
-    getCachedNeighborhoods(),
-    getCachedZoneFees(),
-    getCachedExchangeRate("USD", "CDF"),
-  ]);
-
-  if (!isApproved && !viewerContext.canPreviewUnapproved) {
-    notFound();
-  }
+  const [reviewsData, stats, neighborhoods, zoneFeesRows, rateRecord] =
+    await Promise.all([
+      getCachedHouseReviews(data.house.id, 10),
+      getCachedHouseRatingStats(data.house.id),
+      getCachedNeighborhoods(),
+      getCachedZoneFees(),
+      getCachedExchangeRate("USD", "CDF"),
+    ]);
 
   const zoneFeesMap: Record<string, number> = {};
   for (const fee of zoneFeesRows) {
@@ -156,24 +235,40 @@ async function HouseDetailContent({ params }: HouseDetailPageProps) {
   const baseUrl = getAppBaseUrl();
   const pageUrl = `${baseUrl}/houses/${data.house.slug}`;
 
+  if (!isApproved) {
+    return (
+      <Suspense fallback={<HouseDetailSkeleton />}>
+        <UnapprovedHousePreview
+          data={data}
+          initialReviews={reviewsData.reviews}
+          stats={stats}
+          neighborhoods={neighborhoods}
+          zoneFees={zoneFeesMap}
+          usdExchangeRate={usdExchangeRate}
+          pageUrl={pageUrl}
+        />
+      </Suspense>
+    );
+  }
+
   return (
     <>
       <PressingJsonLd house={data.house} url={pageUrl} />
-      {!isApproved && (
-        <div className="bg-warning/15 border-b border-warning/30 text-foreground py-2.5 px-4 text-center text-xs font-bold flex items-center justify-center gap-2">
-          <span className="size-2 rounded-full bg-warning animate-pulse" />
-          <span>{t("previewPendingBanner")}</span>
-        </div>
-      )}
       <HouseCatalogueView
         data={data}
         initialReviews={reviewsData.reviews}
         stats={stats}
-        eligibleOrders={viewerContext.eligibleOrders}
         neighborhoods={neighborhoods}
         zoneFees={zoneFeesMap}
         usdExchangeRate={usdExchangeRate}
-        isAuthenticated={Boolean(user)}
+        reviewActionSlot={
+          <Suspense fallback={<PressingWriteReviewFallback />}>
+            <HouseReviewActionStream
+              houseId={data.house.id}
+              houseName={data.house.name}
+            />
+          </Suspense>
+        }
       />
     </>
   );

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/services/auth";
@@ -73,8 +73,8 @@ export async function submitReviewAction(rawInput: unknown) {
     return { success: false, error: tErrors(key) };
   }
 
-  revalidateTag(CACHE_TAGS.housesList, "max");
-  revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+  updateTag(CACHE_TAGS.housesList);
+  updateTag(CACHE_TAGS.house(parsed.data.houseId));
   revalidatePath(`/houses`);
   return { success: true, data: res.value };
 }
@@ -97,8 +97,8 @@ export async function submitReviewReplyAction(rawInput: unknown) {
     return { success: false, error: tErrors(key) };
   }
 
-  revalidateTag(CACHE_TAGS.housesList, "max");
-  revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+  updateTag(CACHE_TAGS.housesList);
+  updateTag(CACHE_TAGS.house(parsed.data.houseId));
   revalidatePath(`/houses`);
   return { success: true, data: res.value };
 }
@@ -142,7 +142,7 @@ export async function moderateReviewAction(rawInput: unknown) {
     return { success: false, error: tErrors(key) };
   }
 
-  revalidateTag(CACHE_TAGS.housesList, "max");
+  updateTag(CACHE_TAGS.housesList);
   revalidatePath(`/houses`);
   return { success: true, data: res.value };
 }

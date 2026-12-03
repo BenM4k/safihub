@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/services/auth";
 import { err, type Result } from "@/lib/result";
@@ -71,8 +71,8 @@ export async function createMasterItemAction(formData: FormData): Promise<Result
 
   const res = await addAdminMasterItem(parsed.data);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/catalogue");
   }
   return res;
@@ -89,8 +89,8 @@ export async function toggleMasterItemActiveAction(itemId: string, isActive: boo
 
   const res = await toggleAdminMasterItemActive(parsed.data.id, parsed.data.isActive);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/catalogue");
   }
   return res;
@@ -112,8 +112,8 @@ export async function createMasterFabricAction(formData: FormData): Promise<Resu
 
   const res = await addAdminMasterFabric(parsed.data);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/catalogue");
   }
   return res;
@@ -130,8 +130,8 @@ export async function toggleMasterFabricActiveAction(fabricId: string, isActive:
 
   const res = await toggleAdminMasterFabricActive(parsed.data.id, parsed.data.isActive);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/catalogue");
   }
   return res;
@@ -154,8 +154,8 @@ export async function createMasterServiceAction(formData: FormData): Promise<Res
 
   const res = await addAdminMasterService(parsed.data);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/catalogue");
   }
   return res;
@@ -185,8 +185,8 @@ export async function approveItemRequestAction(formData: FormData): Promise<Resu
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/catalogue");
   }
   return res;
@@ -211,8 +211,8 @@ export async function rejectItemRequestAction(formData: FormData): Promise<Resul
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/catalogue");
   }
   return res;

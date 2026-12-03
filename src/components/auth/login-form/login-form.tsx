@@ -2,7 +2,6 @@
 
 import { useState, useTransition, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -24,16 +23,12 @@ import {
   type LoginFormValues,
 } from "@/lib/validations/auth.schema";
 
-function LoginFormInner() {
+export function LoginForm() {
   const t = useTranslations("auth");
-  const searchParams = useSearchParams();
   const [serverError, setServerError] = useState<string | null>(null);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [isPending, startTransition] = useTransition();
-
-  const callbackUrl =
-    searchParams.get("callbackUrl") || searchParams.get("next") || "";
 
   const schema = getLoginSchema((k) => t(k as Parameters<typeof t>[0]));
 
@@ -58,6 +53,12 @@ function LoginFormInner() {
         const formData = new FormData();
         formData.append("email", data.email);
         formData.append("password", data.password);
+        const urlParams =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search)
+            : null;
+        const callbackUrl =
+          urlParams?.get("callbackUrl") || urlParams?.get("next") || "";
         if (callbackUrl) {
           formData.append("callbackUrl", callbackUrl);
         }
@@ -100,7 +101,9 @@ function LoginFormInner() {
     <div className="w-full max-w-sm sm:max-w-md mx-auto animate-enter">
       <LoginHeader />
 
-      <LoginBanner />
+      <Suspense fallback={null}>
+        <LoginBanner />
+      </Suspense>
 
       {serverError && (
         <Alert variant="destructive" className="mb-4">
@@ -181,13 +184,5 @@ function LoginFormInner() {
 
       <LoginSwitch />
     </div>
-  );
-}
-
-export function LoginForm() {
-  return (
-    <Suspense fallback={<div className="w-full max-w-sm sm:max-w-md mx-auto h-96 rounded-2xl bg-muted animate-shimmer" />}>
-      <LoginFormInner />
-    </Suspense>
   );
 }

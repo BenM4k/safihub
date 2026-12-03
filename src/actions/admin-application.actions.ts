@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/services/auth";
 import { err, ok, type Result } from "@/lib/result";
@@ -68,7 +68,7 @@ export async function approveApplicationAction(formData: FormData): Promise<
 
   if (!res.ok) return err(res.error);
 
-  revalidateTag(CACHE_TAGS.housesList, "max");
+  updateTag(CACHE_TAGS.housesList);
   revalidatePath("/admin/applications");
   revalidatePath("/admin/houses");
   revalidatePath("/admin/users");
