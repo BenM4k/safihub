@@ -169,3 +169,11 @@ In accordance with Section 11 (AC 1, AC 20):
   - **Courier Shift & Zone Enforcement (AC 20):** Cross-checks `courier_shifts` (`weekday`, `startTime`, `endTime`, `isActive=true`) for active couriers covering both `neighborhood.zoneId` (customer) and `house.neighborhood.zoneId` (house facility) via `courier_zones`.
 - If no slots are available today, the response suggests `nextAvailableSlot` on the next feasible date.
 
+---
+
+## 8. Guest Checkout Phone Matching & Idempotency
+
+- When `placeCustomerOrder` runs without an authenticated `customerId`, it first calls `resolveCustomerByPhone` (`src/services/customer/phone-lookup.service.ts`) using the normalized 9-digit DRC national number.
+- If an active customer record matches (registered accounts prioritized over the most recent guest profile), the order is linked directly to that `customerId` without creating a duplicate `usr_guest_*` record; the visitor still receives the public `/track/[token]` link.
+- If no match exists, `placeCustomerOrder` falls back to `deriveDeterministicGuestId(phone, idempotencyKey)` and creates the guest profile transactionally inside `insertOrderWithDetails`, preserving `(customerId, idempotencyKey)` deduplication across 3G retries.
+

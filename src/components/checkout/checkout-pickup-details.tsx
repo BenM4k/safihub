@@ -2,6 +2,7 @@
 
 import { SlotPicker } from "./slot-picker";
 import { AddressPicker } from "./address-picker";
+import type { PhoneAccountMatchState } from "./use-phone-account-lookup";
 import type { TimeSlot } from "@/services/availability";
 import type { CustomerAddressRecord, NeighborhoodRecord } from "@/dal";
 
@@ -28,6 +29,7 @@ interface CheckoutPickupDetailsProps {
   customerName: string;
   onChangeCustomerName: (val: string) => void;
   isGuest: boolean;
+  phoneMatch?: PhoneAccountMatchState;
 }
 
 export function CheckoutPickupDetails({
@@ -53,6 +55,7 @@ export function CheckoutPickupDetails({
   customerName,
   onChangeCustomerName,
   isGuest,
+  phoneMatch,
 }: CheckoutPickupDetailsProps) {
   return (
     <div className="lg:col-span-7 xl:col-span-8 space-y-6">
@@ -83,6 +86,7 @@ export function CheckoutPickupDetails({
         customerName={customerName}
         onChangeCustomerName={onChangeCustomerName}
         isGuest={isGuest}
+        phoneMatch={phoneMatch}
       />
     </div>
   );

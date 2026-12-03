@@ -13,6 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SavedAddressesGrid } from "./saved-addresses-grid";
+import { CheckoutContactFields } from "./checkout-contact-fields";
+import type { PhoneAccountMatchState } from "./use-phone-account-lookup";
 import type { CustomerAddressRecord, NeighborhoodRecord } from "@/dal";
 
 interface AddressPickerProps {
@@ -29,6 +31,7 @@ interface AddressPickerProps {
   customerName?: string;
   onChangeCustomerName?: (val: string) => void;
   isGuest?: boolean;
+  phoneMatch?: PhoneAccountMatchState;
 }
 
 export function AddressPicker({
@@ -45,6 +48,7 @@ export function AddressPicker({
   customerName,
   onChangeCustomerName,
   isGuest = false,
+  phoneMatch,
 }: AddressPickerProps) {
   const t = useTranslations("checkout");
   const tHouses = useTranslations("customerHouses");
@@ -81,23 +85,14 @@ export function AddressPicker({
       />
 
       <div className="space-y-3.5 pt-1">
-        {isGuest && onChangeCustomerName && (
-          <div className="space-y-1.5">
-            <Label htmlFor="checkout-customer-name" className="text-xs font-semibold text-muted-foreground">
-              {t("customerName")}
-            </Label>
-            <Input
-              id="checkout-customer-name"
-              type="text"
-              required
-              maxLength={120}
-              value={customerName || ""}
-              onChange={(e) => onChangeCustomerName(e.target.value)}
-              placeholder={t("customerNamePlaceholder")}
-              className="text-base sm:text-sm"
-            />
-          </div>
-        )}
+        <CheckoutContactFields
+          phone={phone}
+          onChangePhone={onChangePhone}
+          customerName={customerName}
+          onChangeCustomerName={onChangeCustomerName}
+          isGuest={isGuest}
+          phoneMatch={phoneMatch}
+        />
 
         <div className="space-y-1.5">
           <Label htmlFor="checkout-neighborhood-select" className="text-xs font-semibold text-muted-foreground">
@@ -159,22 +154,6 @@ export function AddressPicker({
             value={landmark}
             onChange={(e) => onChangeLandmark(e.target.value)}
             placeholder={t("landmarkPlaceholder")}
-            className="text-base sm:text-sm"
-          />
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="checkout-phone" className="text-xs font-semibold text-muted-foreground">
-            {t("contactPhone")}
-          </Label>
-          <Input
-            id="checkout-phone"
-            type="tel"
-            required
-            maxLength={30}
-            value={phone}
-            onChange={(e) => onChangePhone(e.target.value)}
-            placeholder={t("phonePlaceholder")}
             className="text-base sm:text-sm"
           />
         </div>

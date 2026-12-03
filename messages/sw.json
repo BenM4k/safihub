@@ -3837,7 +3837,22 @@
     "houseNotAvailable": "Dobi hili halipatikani kupokea maagizo kwa sasa.",
     "coverageRejected": "Mtaa huu hauhudumiwi na dobi hili kwa sasa.",
     "slotInvalid": "Muda wa uchukuaji uliochaguliwa haupatikani tena.",
-    "itemUnavailable": "Kipengee kimoja au zaidi hakitolewi tena na dobi hili."
+    "itemUnavailable": "Kipengee kimoja au zaidi hakitolewi tena na dobi hili.",
+    "phoneAccountMatched": "Karibu tena, {name}! Agizo hili litaongezwa kwenye akaunti yako.",
+    "phoneAccountMatchedNoName": "Namba hii tayari imeunganishwa na akaunti. Agizo litaongezwa humo.",
+    "phoneAccountChecking": "Inakagua…",
+    "reviewOrder": "Kagua agizo langu",
+    "reviewTitle": "Thibitisha agizo lako",
+    "reviewDescription": "Kagua maelezo hapa chini kabla ya kuthibitisha.",
+    "reviewHouse": "Dobi",
+    "reviewCustomer": "Mteja",
+    "reviewPickup": "Kuchukua",
+    "reviewAddress": "Anwani",
+    "reviewPhone": "Simu",
+    "reviewItems": "Bidhaa",
+    "reviewPayment": "Malipo kwa pesa taslimu wakati wa kupokea",
+    "reviewEdit": "Badilisha",
+    "reviewConfirm": "Thibitisha agizo"
   },
   "orders": {
     "title": "Maagizo Yangu",

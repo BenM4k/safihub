@@ -5,6 +5,7 @@ import {
   getCustomerHouseDetail,
   getCustomerOrders,
   getOrderById,
+  getOrderByIdempotencyKey,
   getOrderEvents,
   getOrderItems,
   getOrderByTrackingToken,
@@ -18,6 +19,8 @@ import {
   type OrderListItemRecord,
 } from "@/dal";
 import { err, ok, type Result } from "@/lib/result";
+import { toDrcNationalDigits } from "@/lib/phone-utils";
+import { resolveCustomerByPhone } from "@/services/customer/phone-lookup.service";
 import type { OrderStatus } from "@/services/db/schema";
 import {
   fromBukavuDateTime,
@@ -53,6 +56,13 @@ export function deriveDeterministicGuestId(
     .digest("hex")
     .slice(0, 32);
   return `usr_guest_${digest}`;
+}
+
+function isSameCheckoutPhone(a: string, b: string): boolean {
+  const digitsA = toDrcNationalDigits(a);
+  const digitsB = toDrcNationalDigits(b);
+  if (digitsA && digitsB) return digitsA === digitsB;
+  return a.trim().replace(/\s+/g, "") === b.trim().replace(/\s+/g, "");
 }
 
 export interface CartEstimateResult {
@@ -199,13 +209,33 @@ export type PlaceCustomerOrderInput =
 export async function placeCustomerOrder(
   input: PlaceCustomerOrderInput
 ): Promise<Result<{ orderId: string; code: string; trackingToken: string }, ValidationFailure>> {
-  const isGuestOrder = !input.customerId;
-  const resolvedCustomerId =
-    input.customerId ??
-    deriveDeterministicGuestId(
+  let resolvedCustomerId: string;
+  let isGuestOrder = false;
+
+  if ("guestProfile" in input && !input.customerId) {
+    const derivedGuestId = deriveDeterministicGuestId(
       input.guestProfile.phone,
       input.idempotencyKey
     );
+    const existingByKey = await getOrderByIdempotencyKey(input.idempotencyKey);
+    if (
+      existingByKey &&
+      (existingByKey.customerId === derivedGuestId ||
+        isSameCheckoutPhone(existingByKey.contactPhone, input.guestProfile.phone))
+    ) {
+      resolvedCustomerId = existingByKey.customerId;
+    } else {
+      const matchRes = await resolveCustomerByPhone(input.guestProfile.phone);
+      if (matchRes.ok && matchRes.value) {
+        resolvedCustomerId = matchRes.value.id;
+      } else {
+        isGuestOrder = true;
+        resolvedCustomerId = derivedGuestId;
+      }
+    }
+  } else {
+    resolvedCustomerId = input.customerId ?? "";
+  }
 
   const normalizedInput: CheckoutInput = {
     ...input,

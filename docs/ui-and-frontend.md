@@ -192,7 +192,7 @@ To maintain high PageSpeed Insights scores (90+ mobile & desktop) and adhere to 
     ```
   - Standardized across all workspaces:
     - **Partner:** `RequestItemDialog`, `BulkToolsModal`, `SaveConfirmDialog`, `DeselectImpactDialog`, `ZeroCoverageDialog`, `CoverageExtensionTicketDialog`, `ClosureModal`, `HolidaysImportModal`, `PartnerOrderDetailSheet`, `PartnerOrderTicketDialog`, `PartnerOrderRejectDialog`, `PartnerOrderIssueDialog`, `ExclusionSheet`, `InviteModal`, `PayoutDetailSheet`, `SupportTicketDialog`, `StatementModal`, `PayoutReceiptModal`.
-    - **Customer:** `PressingLightbox`, `PressingReviewFormDialog`, `SwitchHouseDialog`, `PriceChangeModal`.
+    - **Customer:** `PressingLightbox`, `PressingReviewFormDialog`, `SwitchHouseDialog`, `PriceChangeModal`, `OrderReviewModal` (two-step checkout review-then-confirm modal summarizing server-estimated items, delivery fee, pickup slot, address, and cash-on-delivery payment before order creation).
     - **Admin:** `OrderDetailsSheet`, `OrderReassignDialog`, `OrderCancelDialog`, `DispatchOrderDetailsSheet`, `DispatchCallOutcomeModal`, `DispatchReassignDialog`, `NeighborhoodCentroidDialog`.
     - **Courier:** `ConflictResolutionDialog`, `PickupFailureDialog`, `DeliveryFailureDialog`.
 

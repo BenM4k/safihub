@@ -3837,7 +3837,22 @@
     "houseNotAvailable": "This laundry house is not currently available to accept orders.",
     "coverageRejected": "This neighborhood is not currently served by this laundry house.",
     "slotInvalid": "The selected pickup slot is no longer available.",
-    "itemUnavailable": "One or more items are no longer offered by this laundry house."
+    "itemUnavailable": "One or more items are no longer offered by this laundry house.",
+    "phoneAccountMatched": "Welcome back, {name}! This order will be added to your account.",
+    "phoneAccountMatchedNoName": "This number is already linked to an account. The order will be added to it.",
+    "phoneAccountChecking": "Checking…",
+    "reviewOrder": "Review my order",
+    "reviewTitle": "Confirm your order",
+    "reviewDescription": "Check the details below before validating.",
+    "reviewHouse": "Laundry",
+    "reviewCustomer": "Customer",
+    "reviewPickup": "Pickup",
+    "reviewAddress": "Address",
+    "reviewPhone": "Phone",
+    "reviewItems": "Items",
+    "reviewPayment": "Payment in cash on delivery",
+    "reviewEdit": "Edit",
+    "reviewConfirm": "Confirm order"
   },
   "orders": {
     "title": "My Orders",
