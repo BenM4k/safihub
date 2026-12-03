@@ -9,6 +9,7 @@ import { getCachedNeighborhoods } from "@/lib/cached-data";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { CheckoutSkeleton } from "@/components/checkout/checkout-skeleton";
 import { constructMetadata } from "@/lib/seo";
+import type { NeighborhoodRecord } from "@/dal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("checkout");
@@ -19,12 +20,15 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-async function CheckoutContent() {
+async function CheckoutContent({
+  neighborhoods,
+}: {
+  neighborhoods: NeighborhoodRecord[];
+}) {
   const user = await getCurrentUser();
-  const [savedAddresses, neighborhoods] = await Promise.all([
-    user ? getCustomerSavedAddresses(user.id) : Promise.resolve([]),
-    getCachedNeighborhoods(),
-  ]);
+  const savedAddresses = user
+    ? await getCustomerSavedAddresses(user.id)
+    : [];
 
   const checkoutUser = user
     ? {
@@ -44,13 +48,15 @@ async function CheckoutContent() {
   );
 }
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+  const neighborhoods = await getCachedNeighborhoods();
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SessionNavbar variant="solid" />
       <main className="flex-1 flex flex-col py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
         <Suspense fallback={<CheckoutSkeleton />}>
-          <CheckoutContent />
+          <CheckoutContent neighborhoods={neighborhoods} />
         </Suspense>
       </main>
       <Footer />

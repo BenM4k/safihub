@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { getCurrentUser } from "@/services/auth";
 import { CACHE_TAGS } from "@/lib/cache-tags";
@@ -70,7 +70,7 @@ export async function updateProfileAction(
     };
   }
 
-  revalidateTag(CACHE_TAGS.userSession(user.id), "max");
+  updateTag(CACHE_TAGS.userSession(user.id));
   revalidatePath("/account");
   return { success: true, message: t("profileSuccess") };
 }

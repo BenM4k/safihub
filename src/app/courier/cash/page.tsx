@@ -1,8 +1,10 @@
+import { Suspense } from "react";
 import { guardCourierRoute } from "@/services/auth";
 import { getCourierCashService } from "@/services/courier";
 import { CashOverviewCard } from "@/components/courier/cash-overview-card";
+import { CourierCashSkeleton } from "@/components/courier/courier-cash-skeleton";
 
-export default async function CourierCashPage() {
+async function CourierCashContent() {
   const auth = await guardCourierRoute();
 
   const cashRes = await getCourierCashService(auth.user.id);
@@ -11,4 +13,12 @@ export default async function CourierCashPage() {
   }
 
   return <CashOverviewCard data={cashRes.value} />;
+}
+
+export default function CourierCashPage() {
+  return (
+    <Suspense fallback={<CourierCashSkeleton />}>
+      <CourierCashContent />
+    </Suspense>
+  );
 }

@@ -12,7 +12,9 @@ import { AddressesList } from "@/components/account/addresses-list";
 import { ConsentsHistory } from "@/components/account/consents-history";
 import { PasskeyManagerCard } from "@/components/auth/passkey-manager-card";
 import { AccountSkeleton } from "@/components/account/account-skeleton";
+import { AccountPageHeader } from "@/components/account/account-page-header";
 import { constructMetadata } from "@/lib/seo";
+import type { NeighborhoodRecord } from "@/dal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("account");
@@ -23,38 +25,25 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-async function AccountContent() {
+async function AccountContent({
+  servedNeighborhoods,
+}: {
+  servedNeighborhoods: NeighborhoodRecord[];
+}) {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/login?callbackUrl=/account");
   }
 
-  const [accountRes, neighborhoods, t] = await Promise.all([
-    getCustomerAccountData(user.id),
-    getCachedNeighborhoods(),
-    getTranslations("account"),
-  ]);
-
+  const accountRes = await getCustomerAccountData(user.id);
   if (!accountRes.ok) {
     redirect("/login?callbackUrl=/account");
   }
 
   const { user: profile, addresses, consents } = accountRes.value;
-  const servedNeighborhoods = neighborhoods.filter(
-    (n) => n.status === "served"
-  );
 
   return (
     <div className="space-y-8 animate-enter">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-black text-heading tracking-tight">
-          {t("title")}
-        </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-          {t("subtitle")}
-        </p>
-      </div>
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <ProfileForm user={profile} />
         <AddressesList
@@ -71,14 +60,22 @@ async function AccountContent() {
   );
 }
 
-export default function AccountPage() {
+export default async function AccountPage() {
+  const neighborhoods = await getCachedNeighborhoods();
+  const servedNeighborhoods = neighborhoods.filter(
+    (n) => n.status === "served"
+  );
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <SessionNavbar variant="solid" />
       <main className="flex-1 py-10 px-4 sm:px-6 max-w-4xl mx-auto w-full">
-        <Suspense fallback={<AccountSkeleton />}>
-          <AccountContent />
-        </Suspense>
+        <div className="space-y-8">
+          <AccountPageHeader />
+          <Suspense fallback={<AccountSkeleton hideHeader />}>
+            <AccountContent servedNeighborhoods={servedNeighborhoods} />
+          </Suspense>
+        </div>
       </main>
       <Footer />
     </div>

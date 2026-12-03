@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { NotificationsInboxWidget } from "@/components/notifications/notifications-inbox-widget";
 
 interface CourierHeaderProps {
-  courierName: string;
+  courierName?: string;
 }
 
 export function CourierHeader({ courierName }: CourierHeaderProps) {
@@ -31,10 +31,14 @@ export function CourierHeader({ courierName }: CourierHeaderProps) {
               <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">
                 SafiHub
               </span>
-              <span className="text-slate-400 text-xs">•</span>
-              <span className="text-xs text-slate-300 font-medium truncate max-w-[120px]">
-                {courierName}
-              </span>
+              {courierName && (
+                <>
+                  <span className="text-slate-400 text-xs">•</span>
+                  <span className="text-xs text-slate-300 font-medium truncate max-w-[120px]">
+                    {courierName}
+                  </span>
+                </>
+              )}
             </div>
             <h1 className="text-sm font-bold text-slate-100 leading-tight">
               {t("title")}

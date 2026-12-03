@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
@@ -5,13 +6,14 @@ import { User, Phone, Mail, Shield, LogOut, ArrowRight, Wallet } from "lucide-re
 import { guardCourierRoute } from "@/services/auth";
 import { logoutAction } from "@/actions/auth.actions";
 import { Button } from "@/components/ui/button";
+import { CourierAccountSkeleton } from "@/components/courier/courier-account-skeleton";
 
 export const metadata: Metadata = {
   title: "Mon compte coursier | SafiHub",
   description: "Profil et paramètres du compte coursier SafiHub Bukavu",
 };
 
-export default async function CourierAccountPage() {
+async function CourierAccountContent() {
   const auth = await guardCourierRoute();
   const [tNav, tAccount] = await Promise.all([
     getTranslations("nav"),
@@ -95,5 +97,13 @@ export default async function CourierAccountPage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function CourierAccountPage() {
+  return (
+    <Suspense fallback={<CourierAccountSkeleton />}>
+      <CourierAccountContent />
+    </Suspense>
   );
 }

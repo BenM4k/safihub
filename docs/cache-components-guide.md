@@ -101,9 +101,8 @@ SafiHub already has `cacheComponents: true` enabled in `next.config.ts`. Combini
 - **Current SafiHub Status:**
   - `cacheComponents: true` is enabled in `next.config.ts`.
   - **0 public routes** carry `export const instant = false`.
-  - **5 authenticated portal files** still carry `export const instant = false`:
+  - **4 authenticated portal files** still carry `export const instant = false`:
     - `src/app/admin/layout.tsx`
-    - `src/app/courier/layout.tsx`
     - `src/app/partner/page.tsx`
     - `src/app/partner/[houseSlug]/layout.tsx`
     - `src/app/house/page.tsx`
@@ -287,4 +286,14 @@ Walk `/account`, `/orders`, `/partner/[houseSlug]`, `/courier`, and `/admin` top
 ### 6.3 Verification Summary
 - **`EXPOSE_TESTING_API=1 pnpm build`:** Passed (`130/130` routes generated cleanly, 0 warnings, `57` house detail paths prerendered).
 - **`@next/playwright` `instant()` (`e2e/06-public-auth-instant.spec.ts` + `instant-nav.rig.md`):** `15/15` tests passed (`56.6s`) across desktop (`1280×800`) and mobile (`390×844`).
-- **Authenticated Portals (Next Phase):** `/account`, `/orders`, `/partner/[houseSlug]`, `/courier`, and `/admin` remain ready for Phase 5 adoption (`export const instant = false` removal + deferred `AuthGate`).
+- **Authenticated Portals (Next Phase):** `/partner`, `/partner/[houseSlug]`, `/house`, and `/admin` remain ready for Phase 5 adoption (`export const instant = false` removal + deferred `AuthGate`).
+
+### 6.4 Legal, Customer App & Courier Portal Adoption (`/(legal)`, `/cart`, `/checkout`, `/account`, `/notifications`, `/orders`, `/courier`)
+- **Legal (`/(legal)/consent` + `privacy`, `terms`, `security`):** Converted `LegalPageHeader`, `LegalPageSkeleton`, and the four `Consent*` section components to client-bundled translations (`useTranslations`) and removed the coarse `<Suspense>` wrapper on `/consent` so all four legal pages commit complete static `<article>` shells on soft navigation.
+- **Account & Checkout Layouts (`src/lib/i18n/scoped-intl-provider.tsx`):** Removed lightweight `"account"` (2.9 KB) and `"checkout"` (3.8 KB) namespaces from `ROOT_STRIPPED_CLIENT_NAMESPACES` (keeping bulky `"admin"`, `"house"`, `"courier"` stripped) and made `src/app/account/layout.tsx` + `src/app/checkout/layout.tsx` synchronous pass-through layouts.
+- **Cart & Checkout (`/cart`, `/checkout`):** Removed redundant `<Suspense>` around client `<CartView />`, hoisted cached `getCachedNeighborhoods()` above `<Suspense>` on `/checkout`, and aligned `cart/loading.tsx` and `checkout/loading.tsx` with `SessionNavbar`, semantic `bg-background`, and `Footer`.
+- **Account, Notifications & Orders (`/account`, `/notifications`, `/orders`, `/orders/[orderId]`, `/orders/[orderId]/dispute`):**
+  - Marked all five translation-reading skeleton components (`AccountSkeleton`, `NotificationsSkeleton`, `OrdersListSkeleton`, `OrderDetailSkeleton`, `DisputeSkeleton`) with `"use client"` so `<Suspense>` and `loading.tsx` boundaries prerender without reading server `cookies()`.
+  - Hoisted `AccountPageHeader` (`getCachedNeighborhoods()` served list included) and `OrdersPageHeader` above `<Suspense>` on `/account` and `/orders`, keeping `getCurrentUser()` + `redirect()` inside the deferred `<Suspense>` content leaf.
+  - Aligned `loading.tsx` files across `/account`, `/notifications`, `/orders/[orderId]`, and `/orders/[orderId]/dispute`, and switched `updateProfileAction` (`src/actions/customer-account.actions.ts`) to `updateTag(CACHE_TAGS.userSession(user.id))`.
+- **Courier Workspace (`/courier/*`):** Removed `export const instant = false` from `src/app/courier/layout.tsx`, isolated `CourierScopedIntl` (`COURIER_CLIENT_NAMESPACES` + `BUKAVU_TIMEZONE`) behind `<Suspense fallback={<CourierShellFallback />}>`, deferred `guardCourierRoute()` in `AuthenticatedCourierHeader` (`<Suspense fallback={<CourierHeader />}>`), and wrapped all five courier pages (`/courier`, `/cash`, `/history`, `/account`, `/missions/[missionId]`) in `<Suspense>` with their matching skeletons while keeping `guardCourierRoute()` on every server query leaf.

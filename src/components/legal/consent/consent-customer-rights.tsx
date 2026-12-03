@@ -1,8 +1,10 @@
-import { getTranslations } from "next-intl/server";
+"use client";
+
+import { useTranslations } from "next-intl";
 import { UserCheck, MessageSquare } from "lucide-react";
 
-export async function ConsentCustomerRights() {
-  const t = await getTranslations("consentPage");
+export function ConsentCustomerRights() {
+  const t = useTranslations("consentPage");
 
   return (
     <section className="scroll-mt-28 space-y-6">
