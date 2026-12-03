@@ -3837,7 +3837,22 @@
     "houseNotAvailable": "Ce pressing n’est pas disponible pour recevoir des commandes actuellement.",
     "coverageRejected": "Ce quartier n’est pas desservi par ce pressing actuellement.",
     "slotInvalid": "Le créneau de collecte sélectionné n’est plus disponible.",
-    "itemUnavailable": "Un ou plusieurs articles ne sont plus proposés par cet établissement."
+    "itemUnavailable": "Un ou plusieurs articles ne sont plus proposés par cet établissement.",
+    "phoneAccountMatched": "Bon retour, {name} ! Cette commande sera ajoutée à votre compte.",
+    "phoneAccountMatchedNoName": "Ce numéro est déjà lié à un compte. La commande y sera ajoutée.",
+    "phoneAccountChecking": "Vérification…",
+    "reviewOrder": "Vérifier ma commande",
+    "reviewTitle": "Confirmez votre commande",
+    "reviewDescription": "Vérifiez les détails ci-dessous avant de valider.",
+    "reviewHouse": "Pressing",
+    "reviewCustomer": "Client",
+    "reviewPickup": "Collecte",
+    "reviewAddress": "Adresse",
+    "reviewPhone": "Téléphone",
+    "reviewItems": "Articles",
+    "reviewPayment": "Paiement en espèces à la livraison",
+    "reviewEdit": "Modifier",
+    "reviewConfirm": "Confirmer la commande"
   },
   "orders": {
     "title": "Mes commandes",

@@ -85,6 +85,16 @@ export function isValidDrcPhone(input: string | null | undefined): boolean {
 }
 
 /**
+ * Returns the 9-digit DRC national number (e.g. "991234567") or null if invalid.
+ */
+export function toDrcNationalDigits(
+  input: string | null | undefined
+): string | null {
+  if (!isValidDrcPhone(input)) return null;
+  return input!.replace(/\D/g, "").slice(-9);
+}
+
+/**
  * Masks a phone number for partner privacy, revealing country/carrier prefix and last 4 digits.
  * e.g. "+243 99 123 4567" -> "+243 99 ••• 4567"
  */

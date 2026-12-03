@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   insertOrderWithDetails: vi.fn(),
   getOrderById: vi.fn(),
   getUserById: vi.fn(),
+  findCustomerByNationalPhone: vi.fn(),
   queueEmailNotification: vi.fn(),
   trackOrderPlaced: vi.fn(),
 }));
@@ -40,6 +41,8 @@ vi.mock("@/dal", () => ({
     mocks.insertOrderWithDetails(...args),
   getOrderById: (...args: unknown[]) => mocks.getOrderById(...args),
   getUserById: (...args: unknown[]) => mocks.getUserById(...args),
+  findCustomerByNationalPhone: (...args: unknown[]) =>
+    mocks.findCustomerByNationalPhone(...args),
   createDisputeTransaction: vi.fn(),
   getCustomerHouseDetail: vi.fn(),
   getCustomerOrders: vi.fn(),
@@ -183,6 +186,7 @@ const VALID_SLOT = {
 describe("Public Phase 4 Cart & Checkout Hardening", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.findCustomerByNationalPhone.mockResolvedValue(null);
     mocks.trackOrderPlaced.mockResolvedValue(undefined);
     mocks.queueEmailNotification.mockResolvedValue({ success: true });
   });
@@ -485,6 +489,151 @@ describe("Public Phase 4 Cart & Checkout Hardening", () => {
       expect(
         formatCheckoutValidationError({ code: "CAPACITY_REACHED" }, "fr", t)
       ).toBe("capacityReached");
+    });
+  });
+
+  describe("Guest checkout phone matching", () => {
+    it("links order to matched existing customer and passes guestUser: undefined", async () => {
+      mocks.findCustomerByNationalPhone.mockResolvedValueOnce({
+        id: "usr_registered_99",
+        name: "Jean Kabamba",
+        isGuest: false,
+      });
+      mocks.buildOrderValidationContext.mockResolvedValueOnce(makeBaseContext());
+      mocks.insertOrderWithDetails.mockResolvedValueOnce({
+        orderId: "order-matched-1",
+        code: "ORD-20260615-1111",
+        trackingToken: "tok-matched-1",
+        wasDuplicate: false,
+      });
+      mocks.getUserById.mockResolvedValueOnce({
+        id: "usr_registered_99",
+        name: "Jean Kabamba",
+        email: "jean@safihub.cd",
+        isGuest: false,
+      });
+
+      const res = await placeCustomerOrder({
+        idempotencyKey: "55555555-5555-4555-8555-eeeeeeeeeeee",
+        houseId: HOUSE_ID,
+        customerNeighborhoodId: NEIGH_ID,
+        landmark: "Avenue Lumumba 50",
+        contactPhone: "099 123 4567",
+        guestProfile: { name: "", phone: "099 123 4567" },
+        pickupSlot: VALID_SLOT,
+        items: [
+          {
+            houseItemId: HOUSE_ITEM_ID,
+            serviceId: SERVICE_ID,
+            itemId: ITEM_ID,
+            fabricId: FABRIC_ID,
+            quantity: 2,
+            expectedUnitPrice: 3500,
+          },
+        ],
+      });
+
+      expect(res.ok).toBe(true);
+      expect(mocks.findCustomerByNationalPhone).toHaveBeenCalledWith("991234567");
+      const insertArgs = mocks.insertOrderWithDetails.mock.calls[0]?.[0];
+      expect(insertArgs.guestUser).toBeUndefined();
+      expect(insertArgs.order.customerId).toBe("usr_registered_99");
+    });
+
+    it("falls back to deterministic guest user when no customer matches phone", async () => {
+      mocks.findCustomerByNationalPhone.mockResolvedValueOnce(null);
+      mocks.buildOrderValidationContext.mockResolvedValueOnce(makeBaseContext());
+      mocks.insertOrderWithDetails.mockResolvedValueOnce({
+        orderId: "order-guest-1",
+        code: "ORD-20260615-2222",
+        trackingToken: "tok-guest-1",
+        wasDuplicate: false,
+      });
+
+      const idemKey = "66666666-6666-4666-8666-ffffffffffff";
+      const expectedGuestId = deriveDeterministicGuestId("0998887766", idemKey);
+
+      const res = await placeCustomerOrder({
+        idempotencyKey: idemKey,
+        houseId: HOUSE_ID,
+        customerNeighborhoodId: NEIGH_ID,
+        landmark: "Avenue Lumumba 55",
+        contactPhone: "0998887766",
+        guestProfile: { name: "Amina", phone: "0998887766" },
+        pickupSlot: VALID_SLOT,
+        items: [
+          {
+            houseItemId: HOUSE_ITEM_ID,
+            serviceId: SERVICE_ID,
+            itemId: ITEM_ID,
+            fabricId: FABRIC_ID,
+            quantity: 2,
+            expectedUnitPrice: 3500,
+          },
+        ],
+      });
+
+      expect(res.ok).toBe(true);
+      const insertArgs = mocks.insertOrderWithDetails.mock.calls[0]?.[0];
+      expect(insertArgs.order.customerId).toBe(expectedGuestId);
+      expect(insertArgs.guestUser).toEqual({
+        id: expectedGuestId,
+        name: "Amina",
+        phone: "0998887766",
+      });
+    });
+
+    it("deduplicates cleanly on retry after guest profile creation", async () => {
+      const idemKey = "77777777-7777-4777-8777-111111111111";
+      const createdGuestId = deriveDeterministicGuestId("0998887766", idemKey);
+      mocks.findCustomerByNationalPhone.mockResolvedValueOnce({
+        id: createdGuestId,
+        name: "Amina",
+        isGuest: true,
+      });
+      mocks.buildOrderValidationContext.mockResolvedValueOnce(
+        makeBaseContext({
+          existingOrders: [
+            {
+              id: "existing-retry-order",
+              code: "ORD-20260615-3333",
+              trackingToken: "tok-retry-1",
+              customerId: createdGuestId,
+              idempotencyKey: idemKey,
+            },
+          ],
+        })
+      );
+
+      const res = await placeCustomerOrder({
+        idempotencyKey: idemKey,
+        houseId: HOUSE_ID,
+        customerNeighborhoodId: NEIGH_ID,
+        landmark: "Avenue Lumumba 55",
+        contactPhone: "0998887766",
+        guestProfile: { name: "Amina", phone: "0998887766" },
+        pickupSlot: VALID_SLOT,
+        items: [
+          {
+            houseItemId: HOUSE_ITEM_ID,
+            serviceId: SERVICE_ID,
+            itemId: ITEM_ID,
+            fabricId: FABRIC_ID,
+            quantity: 2,
+            expectedUnitPrice: 3500,
+          },
+        ],
+      });
+
+      expect(res).toEqual({
+        ok: true,
+        value: {
+          orderId: "existing-retry-order",
+          code: "ORD-20260615-3333",
+          trackingToken: "tok-retry-1",
+        },
+      });
+      expect(mocks.insertOrderWithDetails).not.toHaveBeenCalled();
     });
   });
 });

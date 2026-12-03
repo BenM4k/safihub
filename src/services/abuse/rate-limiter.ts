@@ -395,6 +395,14 @@ export function rateLimitNearbySearch(ip: string): Promise<RateLimitResult> {
   return recordRateLimitHit(`nearby:${safeIp}`, 30, 60);
 }
 
+/**
+ * Rate limit public checkout phone lookups: max 15 per 10 minutes per IP.
+ */
+export function rateLimitPhoneLookup(ip: string): Promise<RateLimitResult> {
+  const safeIp = ip.trim() || "unknown";
+  return recordRateLimitHit(`phone_lookup:${safeIp}`, 15, 10 * 60);
+}
+
 const DELIVERY_CODE_MAX_ATTEMPTS = 5;
 const DELIVERY_CODE_WINDOW_SECONDS = 15 * 60;
 

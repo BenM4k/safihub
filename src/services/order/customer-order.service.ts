@@ -18,6 +18,7 @@ import {
   type OrderListItemRecord,
 } from "@/dal";
 import { err, ok, type Result } from "@/lib/result";
+import { resolveCustomerByPhone } from "@/services/customer/phone-lookup.service";
 import type { OrderStatus } from "@/services/db/schema";
 import {
   fromBukavuDateTime,
@@ -199,13 +200,23 @@ export type PlaceCustomerOrderInput =
 export async function placeCustomerOrder(
   input: PlaceCustomerOrderInput
 ): Promise<Result<{ orderId: string; code: string; trackingToken: string }, ValidationFailure>> {
-  const isGuestOrder = !input.customerId;
-  const resolvedCustomerId =
-    input.customerId ??
-    deriveDeterministicGuestId(
-      input.guestProfile.phone,
-      input.idempotencyKey
-    );
+  let resolvedCustomerId: string;
+  let isGuestOrder = false;
+
+  if ("guestProfile" in input && !input.customerId) {
+    const matchRes = await resolveCustomerByPhone(input.guestProfile.phone);
+    if (matchRes.ok && matchRes.value) {
+      resolvedCustomerId = matchRes.value.id;
+    } else {
+      isGuestOrder = true;
+      resolvedCustomerId = deriveDeterministicGuestId(
+        input.guestProfile.phone,
+        input.idempotencyKey
+      );
+    }
+  } else {
+    resolvedCustomerId = input.customerId ?? "";
+  }
 
   const normalizedInput: CheckoutInput = {
     ...input,

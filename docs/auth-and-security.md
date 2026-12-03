@@ -103,6 +103,10 @@ Many customers in Bukavu place orders over phone calls or WhatsApp. The admin cr
   - Allows full visibility of progress steps and condition photos.
   - **Price Adjustment Approval:** Guests can directly review and approve price adjustments from this page.
 - **Account Merging:** If a guest customer subsequently registers an account using their phone number, the admin or system can merge past orders into the authenticated account.
+- **Guest Checkout Phone Recognition (`lookupCheckoutPhoneAction`):**
+  - When a logged-out visitor enters a valid DRC mobile number on `/checkout`, `resolveCustomerByPhone` queries `findCustomerByNationalPhone` using the normalized 9-digit national suffix (prioritizing active registered customer accounts over the most recent active guest profile, excluding `merged`, `blocked`, and `banned` users).
+  - **Privacy Controls:** The action is a no-op for authenticated sessions, rate-limited per IP (`rateLimitPhoneLookup`, max 15 requests per 10 minutes), and returns **only `{ firstName }`** (placeholder names like `"Client Invité"` / `"Client Manuel"` resolve to `null`). User IDs, emails, and addresses are never returned to the client.
+  - **Server-Side Linking:** Order association is always re-resolved server-side inside `placeCustomerOrder` on submission; the client never supplies a matched `customerId`.
 
 ---
 

@@ -121,7 +121,7 @@ export function CheckoutSummary({
             </>
           ) : (
             <>
-              <span>{t("submitOrder")}</span>
+              <span>{t("reviewOrder")}</span>
               <ArrowRight className="size-5" aria-hidden="true" />
             </>
           )}

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq, gt, ne, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "./db";
 import { ok, err, type Result } from "@/lib/result";
 import { sanitizeServiceError } from "@/lib/service-errors";
@@ -58,6 +58,39 @@ export async function getUserByContactPhone(
     .limit(1);
 
   return users[0] ?? null;
+}
+
+/**
+ * Finds an active customer matching the given 9-digit DRC national phone number.
+ * Prioritizes registered (non-guest) accounts over the most recently updated guest profile,
+ * and returns a restricted projection without email, phone, or credentials.
+ */
+export async function findCustomerByNationalPhone(
+  nationalDigits: string,
+): Promise<{ id: string; name: string; isGuest: boolean } | null> {
+  if (!/^[89]\d{8}$/.test(nationalDigits)) {
+    return null;
+  }
+
+  const [row] = await db
+    .select({
+      id: schema.user.id,
+      name: schema.user.name,
+      isGuest: schema.user.isGuest,
+    })
+    .from(schema.user)
+    .where(
+      and(
+        sql`right(regexp_replace(${schema.user.contactPhone}, '\\D', '', 'g'), 9) = ${nationalDigits}`,
+        eq(schema.user.role, "customer"),
+        notInArray(schema.user.status, ["merged", "blocked"]),
+        or(isNull(schema.user.banned), eq(schema.user.banned, false)),
+      ),
+    )
+    .orderBy(asc(schema.user.isGuest), desc(schema.user.updatedAt))
+    .limit(1);
+
+  return row ?? null;
 }
 
 /**

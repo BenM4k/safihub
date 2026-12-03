@@ -7,9 +7,11 @@ import { z } from "zod";
 import { getCurrentUser } from "@/services/auth";
 import {
   rateLimitCheckout,
+  rateLimitPhoneLookup,
   rateLimitTrackingMutation,
   rateLimitTrackingMutationByIp,
 } from "@/services/abuse";
+import { resolveCustomerByPhone } from "@/services/customer/phone-lookup.service";
 import { disputeFormSchema } from "@/lib/validations/dispute.schema";
 import { extractClientIp } from "@/lib/http/client-ip";
 import { resolvePublicErrorKey } from "@/lib/errors/public-error-keys";
@@ -114,6 +116,37 @@ export async function getCartEstimateAction(
     return { success: false, error };
   }
   return { success: true, data: res.value };
+}
+
+const phoneLookupSchema = z.string().trim().min(6).max(30);
+
+export async function lookupCheckoutPhoneAction(phone: string): Promise<{
+  success: boolean;
+  match: { firstName: string | null } | null;
+  error?: string;
+}> {
+  const parsed = phoneLookupSchema.safeParse(phone);
+  if (!parsed.success) {
+    return { success: true, match: null };
+  }
+
+  if (await getCurrentUser()) {
+    return { success: true, match: null };
+  }
+
+  const reqHeaders = await headers();
+  const clientIp = extractClientIp(reqHeaders) ?? "unknown";
+  const rateLimit = await rateLimitPhoneLookup(clientIp);
+  if (!rateLimit.allowed) {
+    const tErrors = await getTranslations("errors");
+    return { success: false, match: null, error: tErrors("rateLimited") };
+  }
+
+  const res = await resolveCustomerByPhone(parsed.data);
+  return {
+    success: true,
+    match: res.ok && res.value ? { firstName: res.value.firstName } : null,
+  };
 }
 
 const checkoutOrderActionSchema = z.object({

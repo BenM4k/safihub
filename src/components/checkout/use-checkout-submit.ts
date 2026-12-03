@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { checkoutOrderAction } from "@/actions/customer-order.actions";
+import { validateCheckoutFields } from "./validate-checkout-fields";
 import type { TimeSlot } from "@/services/availability";
 import type { CartLineItemInput } from "@/services/order/validation";
 
@@ -41,27 +42,47 @@ export function useCheckoutSubmit({
   const router = useRouter();
   const t = useTranslations("checkout");
   const tErrors = useTranslations("errors");
+  const [isReviewOpen, setIsReviewOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const submitOrder = async (e: React.FormEvent) => {
+  const requestReview = (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
 
-    if (!selectedSlot) {
-      setServerError(t("selectSlotError"));
+    const errorKey = validateCheckoutFields({
+      selectedSlot,
+      neighborhoodId,
+      landmark,
+      phone,
+    });
+    if (errorKey) {
+      setServerError(t(errorKey));
       return;
     }
-    if (!neighborhoodId) {
-      setServerError(t("selectNeighborhoodError"));
-      return;
+
+    setServerError(null);
+    setIsReviewOpen(true);
+  };
+
+  const closeReview = () => {
+    if (!isSubmitting) {
+      setIsReviewOpen(false);
     }
-    if (!landmark.trim()) {
-      setServerError(t("landmarkError"));
-      return;
-    }
-    if (!phone.trim()) {
-      setServerError(t("phoneError"));
+  };
+
+  const confirmOrder = async () => {
+    if (isSubmitting) return;
+
+    const errorKey = validateCheckoutFields({
+      selectedSlot,
+      neighborhoodId,
+      landmark,
+      phone,
+    });
+    if (errorKey || !selectedSlot || !neighborhoodId) {
+      setIsReviewOpen(false);
+      setServerError(t(errorKey ?? "generalError"));
       return;
     }
 
@@ -90,6 +111,7 @@ export function useCheckoutSubmit({
       });
 
       if (!res.success) {
+        setIsReviewOpen(false);
         setServerError(res.error || t("generalError"));
         if (res.nextAvailableSlot) {
           setNextProposedSlot(res.nextAvailableSlot);
@@ -107,6 +129,7 @@ export function useCheckoutSubmit({
         router.push(`/track/${res.trackingToken}`);
       }
     } catch {
+      setIsReviewOpen(false);
       setServerError(tErrors("networkError"));
     } finally {
       setIsSubmitting(false);
@@ -114,9 +137,12 @@ export function useCheckoutSubmit({
   };
 
   return {
+    isReviewOpen,
+    closeReview,
+    requestReview,
+    confirmOrder,
     isSubmitting,
     serverError,
     setServerError,
-    submitOrder,
   };
 }

@@ -8,6 +8,8 @@ const {
   mockGetCurrentUser,
   mockRateLimitTrackingMutationByIp,
   mockRateLimitTrackingMutation,
+  mockRateLimitPhoneLookup,
+  mockResolveCustomerByPhone,
   mockCancelCustomerOrder,
   mockApproveCustomerPriceAdjustment,
   mockConfirmCustomerDeliverySlot,
@@ -18,6 +20,8 @@ const {
   mockGetCurrentUser: vi.fn(),
   mockRateLimitTrackingMutationByIp: vi.fn(),
   mockRateLimitTrackingMutation: vi.fn(),
+  mockRateLimitPhoneLookup: vi.fn(),
+  mockResolveCustomerByPhone: vi.fn(),
   mockCancelCustomerOrder: vi.fn(),
   mockApproveCustomerPriceAdjustment: vi.fn(),
   mockConfirmCustomerDeliverySlot: vi.fn(),
@@ -44,8 +48,13 @@ vi.mock("@/services/auth", () => ({
 
 vi.mock("@/services/abuse", () => ({
   rateLimitCheckout: vi.fn().mockResolvedValue({ allowed: true }),
+  rateLimitPhoneLookup: mockRateLimitPhoneLookup,
   rateLimitTrackingMutationByIp: mockRateLimitTrackingMutationByIp,
   rateLimitTrackingMutation: mockRateLimitTrackingMutation,
+}));
+
+vi.mock("@/services/customer/phone-lookup.service", () => ({
+  resolveCustomerByPhone: mockResolveCustomerByPhone,
 }));
 
 vi.mock("@/services/order", () => ({
@@ -64,6 +73,7 @@ import {
   approvePriceAdjustmentAction,
   cancelOrderAction,
   confirmDeliverySlotAction,
+  lookupCheckoutPhoneAction,
   openDisputeAction,
 } from "../customer-order.actions";
 import { getDisputeFormSchema } from "@/lib/validations/dispute.schema";
@@ -78,6 +88,8 @@ describe("Phase 5 — customer-order.actions boundary hardening", () => {
     );
     mockRateLimitTrackingMutationByIp.mockResolvedValue({ allowed: true });
     mockRateLimitTrackingMutation.mockResolvedValue({ allowed: true });
+    mockRateLimitPhoneLookup.mockResolvedValue({ allowed: true });
+    mockResolveCustomerByPhone.mockResolvedValue({ ok: true, value: null });
     mockGetCurrentUser.mockResolvedValue({ id: "usr_cust_1", role: "customer" });
   });
 
@@ -207,5 +219,55 @@ describe("Phase 5 — customer-order.actions boundary hardening", () => {
     if (valid.success) {
       expect(valid.data.description).toBe("Montant incorrect sur le reçu");
     }
+  });
+
+  describe("lookupCheckoutPhoneAction", () => {
+    it("returns firstName only without id or isGuest when unauthenticated visitor matches", async () => {
+      mockGetCurrentUser.mockResolvedValueOnce(null);
+      mockResolveCustomerByPhone.mockResolvedValueOnce({
+        ok: true,
+        value: { id: "usr_123", firstName: "Jean", isGuest: false },
+      });
+
+      const res = await lookupCheckoutPhoneAction("+243 99 123 4567");
+
+      expect(res).toEqual({ success: true, match: { firstName: "Jean" } });
+      expect(res.match).not.toHaveProperty("id");
+      expect(res.match).not.toHaveProperty("isGuest");
+      expect(mockRateLimitPhoneLookup).toHaveBeenCalledWith("198.51.100.10");
+      expect(mockResolveCustomerByPhone).toHaveBeenCalledWith("+243 99 123 4567");
+    });
+
+    it("is a no-op when user is already authenticated", async () => {
+      mockGetCurrentUser.mockResolvedValueOnce({ id: "usr_cust_1", role: "customer" });
+
+      const res = await lookupCheckoutPhoneAction("0991234567");
+
+      expect(res).toEqual({ success: true, match: null });
+      expect(mockRateLimitPhoneLookup).not.toHaveBeenCalled();
+      expect(mockResolveCustomerByPhone).not.toHaveBeenCalled();
+    });
+
+    it("returns rate-limited error when IP exceeds phone lookup quota", async () => {
+      mockGetCurrentUser.mockResolvedValueOnce(null);
+      mockRateLimitPhoneLookup.mockResolvedValueOnce({ allowed: false });
+
+      const res = await lookupCheckoutPhoneAction("0991234567");
+
+      expect(res).toEqual({
+        success: false,
+        match: null,
+        error: "t:rateLimited",
+      });
+      expect(mockResolveCustomerByPhone).not.toHaveBeenCalled();
+    });
+
+    it("returns match: null without calling service for short or invalid phone strings", async () => {
+      const res = await lookupCheckoutPhoneAction("123");
+
+      expect(res).toEqual({ success: true, match: null });
+      expect(mockGetCurrentUser).not.toHaveBeenCalled();
+      expect(mockResolveCustomerByPhone).not.toHaveBeenCalled();
+    });
   });
 });

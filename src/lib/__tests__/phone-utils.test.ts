@@ -3,6 +3,7 @@ import {
   formatDrcPhone,
   isValidDrcPhone,
   normalizeDrcPhone,
+  toDrcNationalDigits,
 } from "../phone-utils";
 
 describe("phone-utils", () => {
@@ -29,5 +30,18 @@ describe("phone-utils", () => {
     expect(isValidDrcPhone("0712345678")).toBe(false); // 7 is not mobile network
     expect(isValidDrcPhone("")).toBe(false);
     expect(isValidDrcPhone(null)).toBe(false);
+  });
+
+  it("extracts 9-digit DRC national digits or returns null when invalid", () => {
+    expect(toDrcNationalDigits("0991234567")).toBe("991234567");
+    expect(toDrcNationalDigits("+243 99 123 4567")).toBe("991234567");
+    expect(toDrcNationalDigits("243991234567")).toBe("991234567");
+    expect(toDrcNationalDigits("991234567")).toBe("991234567");
+    expect(toDrcNationalDigits("081 234 5678")).toBe("812345678");
+    expect(toDrcNationalDigits("0712345678")).toBeNull();
+    expect(toDrcNationalDigits("123456")).toBeNull();
+    expect(toDrcNationalDigits("")).toBeNull();
+    expect(toDrcNationalDigits(null)).toBeNull();
+    expect(toDrcNationalDigits(undefined)).toBeNull();
   });
 });
