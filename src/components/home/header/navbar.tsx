@@ -132,7 +132,7 @@ export function Navbar({ variant = "transparent", user }: NavbarProps = {}) {
           >
             <Link href={ctaHref}>{ctaLabel}</Link>
           </Button>
-          <MobileNav user={user} />
+          <MobileNav user={user ?? null} />
         </div>
       </div>
     </header>

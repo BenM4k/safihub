@@ -1,8 +1,10 @@
-import { getTranslations } from "next-intl/server";
+"use client";
+
+import { useTranslations } from "next-intl";
 import { MapPin, Truck, Clock, ShieldCheck } from "lucide-react";
 
-export async function CoverageInfoCard() {
-  const t = await getTranslations("coverage");
+export function CoverageInfoCard() {
+  const t = useTranslations("coverage");
 
   const features = [
     {

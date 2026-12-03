@@ -1,5 +1,6 @@
 "use client";
 
+import { type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -35,22 +36,24 @@ interface HouseCatalogueViewProps {
   data: CustomerHouseDetailData;
   initialReviews: HouseReviewItem[];
   stats: HouseReviewStatsData;
-  eligibleOrders: Array<{ id: string; createdAt: Date }>;
+  eligibleOrders?: Array<{ id: string; createdAt: Date }>;
   neighborhoods: NeighborhoodRecord[];
   zoneFees: Record<string, number>;
   usdExchangeRate?: number | null;
-  isAuthenticated: boolean;
+  isAuthenticated?: boolean;
+  reviewActionSlot?: ReactNode;
 }
 
 export function HouseCatalogueView({
   data,
   initialReviews,
   stats,
-  eligibleOrders,
+  eligibleOrders = [],
   neighborhoods,
   zoneFees,
   usdExchangeRate,
-  isAuthenticated,
+  isAuthenticated = false,
+  reviewActionSlot,
 }: HouseCatalogueViewProps) {
   const router = useRouter();
   const cart = useCartHydrated();
@@ -198,6 +201,7 @@ export function HouseCatalogueView({
               stats={stats}
               eligibleOrders={eligibleOrders}
               isAuthenticated={isAuthenticated}
+              reviewActionSlot={reviewActionSlot}
             />
           </div>
 

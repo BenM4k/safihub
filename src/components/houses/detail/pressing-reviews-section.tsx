@@ -1,31 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
-import { MessageSquarePlus, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { PressingReviewItem } from "./pressing-review-item";
 import { PressingReviewsSummary } from "./pressing-reviews-summary";
 import { PressingReviewsFilterBar } from "./pressing-reviews-filter-bar";
+import { PressingWriteReviewButton } from "./pressing-write-review-button";
 import type { HouseReviewItem, HouseReviewStatsData } from "@/dal/review.dal";
-
-const PressingReviewFormDialog = dynamic(
-  () =>
-    import("./pressing-review-form-dialog").then(
-      (m) => m.PressingReviewFormDialog
-    ),
-  { ssr: false }
-);
 
 interface PressingReviewsSectionProps {
   houseId: string;
   houseName: string;
   initialReviews: HouseReviewItem[];
   stats: HouseReviewStatsData;
-  eligibleOrders: Array<{ id: string; createdAt: Date }>;
-  isAuthenticated: boolean;
+  eligibleOrders?: Array<{ id: string; createdAt: Date }>;
+  isAuthenticated?: boolean;
+  reviewActionSlot?: ReactNode;
 }
 
 export function PressingReviewsSection({
@@ -33,40 +24,20 @@ export function PressingReviewsSection({
   houseName,
   initialReviews,
   stats,
-  eligibleOrders,
-  isAuthenticated,
+  eligibleOrders = [],
+  isAuthenticated = false,
+  reviewActionSlot,
 }: PressingReviewsSectionProps) {
   const t = useTranslations("customerHouses");
-  const router = useRouter();
   const [selectedStarFilter, setSelectedStarFilter] = useState<number | null>(
     null
   );
   const [sortBy, setSortBy] = useState<"recent" | "highest" | "lowest">(
     "recent"
   );
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [displayCount, setDisplayCount] = useState(5);
-  const [eligibilityNotice, setEligibilityNotice] = useState<string | null>(
-    null
-  );
 
   const reviewCount = stats.reviewCount;
-
-  const handleWriteReviewClick = () => {
-    if (!isAuthenticated) {
-      const returnUrl =
-        typeof window !== "undefined"
-          ? encodeURIComponent(window.location.pathname)
-          : "";
-      router.push(`/login?callbackUrl=${returnUrl}`);
-      return;
-    }
-    if (eligibleOrders.length === 0) {
-      setEligibilityNotice(t("reviewEligibilityNotice"));
-      return;
-    }
-    setIsDialogOpen(true);
-  };
 
   // Derive directly from initialReviews so router.refresh() updates immediately
   const filteredReviews = initialReviews
@@ -94,31 +65,15 @@ export function PressingReviewsSection({
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleWriteReviewClick}
-          className="font-bold text-xs gap-1.5 shrink-0 min-h-10 border-primary/40 text-primary hover:bg-primary/5 rounded-lg press cursor-pointer"
-        >
-          <MessageSquarePlus className="size-3.5" aria-hidden="true" />
-          <span>{t("writeReview")}</span>
-        </Button>
+        {reviewActionSlot ?? (
+          <PressingWriteReviewButton
+            houseId={houseId}
+            houseName={houseName}
+            eligibleOrders={eligibleOrders}
+            isAuthenticated={isAuthenticated}
+          />
+        )}
       </div>
-
-      {eligibilityNotice && (
-        <div className="border-l-2 border-primary/50 bg-muted/40 pl-3.5 p-3 rounded-r-xl text-xs text-muted-foreground font-medium flex items-center justify-between animate-in fade-in">
-          <span>{eligibilityNotice}</span>
-          <button
-            type="button"
-            onClick={() => setEligibilityNotice(null)}
-            aria-label={t("dismissNoticeAria")}
-            className="min-h-8 min-w-8 flex items-center justify-center text-muted-foreground hover:text-foreground ml-2 cursor-pointer"
-          >
-            <X className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-      )}
 
       <PressingReviewsSummary
         stats={stats}
@@ -164,19 +119,6 @@ export function PressingReviewsSection({
             </div>
           )}
         </div>
-      )}
-
-      {isDialogOpen && (
-        <PressingReviewFormDialog
-          isOpen={isDialogOpen}
-          onClose={() => setIsDialogOpen(false)}
-          houseId={houseId}
-          houseName={houseName}
-          eligibleOrders={eligibleOrders}
-          onReviewSubmitted={() => {
-            router.refresh();
-          }}
-        />
       )}
     </section>
   );

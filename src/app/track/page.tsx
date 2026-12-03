@@ -18,13 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-async function TrackLookupContent() {
-  const user = await getCurrentUser();
-  const orders = user ? await getCustomerOrdersList(user.id) : [];
-  return <TrackLookupCard recentOrders={orders} />;
-}
-
-export default async function TrackLookupPage() {
+async function TrackBreadcrumbsJsonLd() {
   const t = await getTranslations("track");
   const breadcrumbsJsonLd = createBreadcrumbJsonLd([
     { name: t("backHome"), path: "/" },
@@ -32,11 +26,25 @@ export default async function TrackLookupPage() {
   ]);
 
   return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
+    />
+  );
+}
+
+async function TrackLookupContent() {
+  const user = await getCurrentUser();
+  const orders = user ? await getCustomerOrdersList(user.id) : [];
+  return <TrackLookupCard recentOrders={orders} />;
+}
+
+export default function TrackLookupPage() {
+  return (
     <div className="min-h-screen flex flex-col bg-background">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
-      />
+      <Suspense fallback={null}>
+        <TrackBreadcrumbsJsonLd />
+      </Suspense>
       <SessionNavbar variant="solid" />
       <main className="flex-1 flex flex-col">
         <Suspense fallback={<TrackLookupCard recentOrders={[]} />}>

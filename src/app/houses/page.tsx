@@ -20,6 +20,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 type SearchParamsInput = Promise<Record<string, string | string[] | undefined>>;
 
+async function HousesBreadcrumbsJsonLd() {
+  const tNav = await getTranslations("nav");
+  const breadcrumbsJsonLd = createBreadcrumbJsonLd([
+    { name: tNav("home"), path: "/" },
+    { name: tNav("houses"), path: "/houses" },
+  ]);
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
+    />
+  );
+}
+
 async function HousesResultsContent({
   searchParams,
 }: {
@@ -38,23 +53,16 @@ async function HousesResultsContent({
   );
 }
 
-export default async function CustomerHousesPage({
+export default function CustomerHousesPage({
   searchParams,
 }: {
   searchParams: SearchParamsInput;
 }) {
-  const tNav = await getTranslations("nav");
-  const breadcrumbsJsonLd = createBreadcrumbJsonLd([
-    { name: tNav("home"), path: "/" },
-    { name: tNav("houses"), path: "/houses" },
-  ]);
-
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
-      />
+      <Suspense fallback={null}>
+        <HousesBreadcrumbsJsonLd />
+      </Suspense>
       <SessionNavbar variant="solid" />
       <main className="flex-1 overflow-hidden">
         <Suspense fallback={<HousesSearchSkeleton />}>

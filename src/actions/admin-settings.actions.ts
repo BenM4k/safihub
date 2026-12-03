@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/services/auth";
 import { err, type Result } from "@/lib/result";
@@ -94,8 +94,8 @@ export async function updatePlatformSettingsAction(formData: FormData): Promise<
   const res = await updateAdminPlatformSettings(parsed.data);
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.coverageZones, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.coverageZones);
     revalidatePath("/admin/settings");
   }
 
@@ -122,8 +122,8 @@ export async function recordDailyExchangeRateAction(formData: FormData): Promise
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.catalogItems, "max");
-    revalidateTag(CACHE_TAGS.coverageZones, "max");
+    updateTag(CACHE_TAGS.catalogItems);
+    updateTag(CACHE_TAGS.coverageZones);
     revalidatePath("/admin/settings");
   }
 

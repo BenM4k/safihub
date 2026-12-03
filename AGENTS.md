@@ -106,4 +106,5 @@ For exhaustive schemas, state transitions, algorithms, and workflows, consult [`
 | **Cash Ledger & Settlements** | [`docs/cash-ledger-and-settlements.md`](./docs/cash-ledger-and-settlements.md) | Cash on delivery, append-only `cash_ledger`, courier ceiling lockouts, daily reconciliation, settlements. |
 | **File Storage & Photos**     | [`docs/file-storage-and-photos.md`](./docs/file-storage-and-photos.md)         | Cloudflare R2 presigned URLs, client compression (< 300KB), 90-day retention, offline queue.              |
 | **UI & Frontend**             | [`docs/ui-and-frontend.md`](./docs/ui-and-frontend.md)                         | Mobile-first 360px design, `@ui-sdk/react` mandate, Server vs Client leaves, courier PWA, bilingual next-intl.  |
+| **Cache Components & PPR**    | [`docs/cache-components-guide.md`](./docs/cache-components-guide.md)           | Next.js 16 Cache Components, `next/root-params` i18n, public-route audit, Partial Prefetching & `instant()` rig. |
 | **Testing & Troubleshooting** | [`docs/testing-and-troubleshooting.md`](./docs/testing-and-troubleshooting.md) | Vitest test runner commands, quality gates, 16 gotchas & traps.     |

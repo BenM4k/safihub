@@ -35,6 +35,38 @@ const nextConfig: NextConfig = {
   /* config options here */
   reactCompiler: true,
   cacheComponents: true,
+  partialPrefetching: true,
+  cacheLife: {
+    staticContent: {
+      stale: 3600,
+      revalidate: 86400,
+      expire: 604800,
+    },
+    coverage: {
+      stale: 600,
+      revalidate: 3600,
+      expire: 86400,
+    },
+    catalog: {
+      stale: 600,
+      revalidate: 3600,
+      expire: 86400,
+    },
+    houses: {
+      stale: 300,
+      revalidate: 600,
+      expire: 3600,
+    },
+    reviews: {
+      stale: 300,
+      revalidate: 600,
+      expire: 3600,
+    },
+  },
+  experimental: {
+    exposeTestingApiInProductionBuild:
+      process.env.EXPOSE_TESTING_API === "1",
+  },
   images: {
     deviceSizes: [640, 750, 828, 1080, 1200],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],

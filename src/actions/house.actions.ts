@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { requireHouseAccess } from "@/services/auth";
@@ -283,8 +283,8 @@ export async function updateHouseCatalogueItemAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -334,8 +334,8 @@ export async function updateHouseCatalogueBatchAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -411,8 +411,8 @@ export async function updateHouseHoursAction(input: {
 
   const res = await updateHouseHoursSchedule(authCtx.value.houseId, parsed.data.hours);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -455,8 +455,8 @@ export async function addHouseClosureAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -500,8 +500,8 @@ export async function updateHouseClosureAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -542,8 +542,8 @@ export async function importHouseHolidaysAction(input: {
 
   const res = await importHouseHolidays(authCtx.value.houseId, parsed.data.holidays);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -572,8 +572,8 @@ export async function deleteHouseClosureAction(input: {
 
   const res = await deleteHouseClosureEntry(authCtx.value.houseId, parsed.data.closureId);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -610,8 +610,8 @@ export async function updateNeighborhoodCoverageAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -651,8 +651,8 @@ export async function updateNeighborhoodCoverageBatchAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -740,8 +740,8 @@ export async function updateHouseGeneralSettingsAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -780,8 +780,8 @@ export async function addHouseExclusionAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -800,8 +800,8 @@ export async function deleteHouseExclusionAction(input: {
 
   const res = await deleteHouseExclusionRule(authCtx.value.houseId, input.exclusionId);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -843,8 +843,8 @@ export async function updateHouseExclusionAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -878,8 +878,8 @@ export async function toggleHousePauseAction(input: {
       pausedUntil: null,
     });
 
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
     return ok(undefined);
@@ -936,8 +936,8 @@ export async function updateHouseCommandesAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -1069,8 +1069,8 @@ export async function updateHouseImagesAction(input: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(authCtx.value.houseId));
     revalidatePath("/partner", "layout");
     revalidatePath("/houses");
   }
@@ -1136,8 +1136,8 @@ export async function uploadHouseAssetDirectAction(
     return err(updateRes.error);
   }
 
-  revalidateTag(CACHE_TAGS.housesList, "max");
-  revalidateTag(CACHE_TAGS.house(houseId), "max");
+  updateTag(CACHE_TAGS.housesList);
+  updateTag(CACHE_TAGS.house(houseId));
   revalidatePath("/partner", "layout");
   revalidatePath("/houses");
 
@@ -1175,8 +1175,8 @@ export async function updateHouseLocationAction(input: {
     return err(tErrors(key));
   }
 
-  revalidateTag(CACHE_TAGS.housesList, "max");
-  revalidateTag(CACHE_TAGS.house(authCtx.value.houseId), "max");
+  updateTag(CACHE_TAGS.housesList);
+  updateTag(CACHE_TAGS.house(authCtx.value.houseId));
   revalidatePath("/partner", "layout");
   revalidatePath(`/admin/houses/${authCtx.value.houseId}`);
   revalidatePath("/houses");

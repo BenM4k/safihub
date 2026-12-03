@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Fingerprint } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,12 @@ const getWebAuthnSupported = () =>
   typeof window.PublicKeyCredential !== "undefined";
 const getWebAuthnServerSnapshot = () => true;
 
+function getCallbackUrlFromWindow(): string | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  return params.get("callbackUrl") || params.get("next");
+}
+
 /**
  * Passkey (WebAuthn/FIDO2) sign-in button with optional Conditional UI autofill.
  * Uses `@better-auth/passkey/client` and resolves role/callback redirects server-side.
@@ -31,7 +37,6 @@ export function PasskeyLoginButton({
 }: PasskeyLoginButtonProps) {
   const t = useTranslations("auth");
   const router = useRouter();
-  const searchParams = useSearchParams();
   const [isPending, setIsPending] = useState(false);
   const isSupported = useSyncExternalStore(
     emptySubscribe,
@@ -39,9 +44,6 @@ export function PasskeyLoginButton({
     getWebAuthnServerSnapshot
   );
   const conditionalStartedRef = useRef(false);
-
-  const callbackUrl =
-    searchParams.get("callbackUrl") || searchParams.get("next");
 
   useEffect(() => {
     if (!isSupported || conditionalStartedRef.current) return;
@@ -58,7 +60,7 @@ export function PasskeyLoginButton({
         autoFill: true,
         fetchOptions: {
           onSuccess: async () => {
-            const dest = await getPostPasskeyRedirectAction(callbackUrl);
+            const dest = await getPostPasskeyRedirectAction(getCallbackUrlFromWindow());
             router.replace(dest);
             router.refresh();
           },
@@ -69,7 +71,7 @@ export function PasskeyLoginButton({
     return () => {
       cancelled = true;
     };
-  }, [callbackUrl, isSupported, router]);
+  }, [isSupported, router]);
 
   if (!isSupported) return null;
 
@@ -96,7 +98,7 @@ export function PasskeyLoginButton({
         return;
       }
 
-      const dest = await getPostPasskeyRedirectAction(callbackUrl);
+      const dest = await getPostPasskeyRedirectAction(getCallbackUrlFromWindow());
       router.replace(dest);
       router.refresh();
     } catch {

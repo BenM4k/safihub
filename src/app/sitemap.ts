@@ -1,12 +1,24 @@
 import type { MetadataRoute } from "next";
 import { getAppBaseUrl } from "@/lib/app-url";
-import { getCustomerHousesData } from "@/services/house/customer-search.service";
+import { getCachedCustomerHousesBaseData } from "@/lib/cached-data";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getAppBaseUrl();
+
+  // Fetch cached houses BEFORE reading current wall-clock time so "use cache"
+  // runs inside the prerender window without triggering HANGING_PROMISE_REJECTION.
+  let houseSlugs: string[] = [];
+  try {
+    const pageData = await getCachedCustomerHousesBaseData();
+    if (pageData && Array.isArray(pageData.houses)) {
+      houseSlugs = pageData.houses.map((house) => house.slug);
+    }
+  } catch (error) {
+    console.error("[sitemap] Failed to fetch dynamic houses for sitemap:", error);
+  }
+
   const now = new Date();
 
-  // 1. Static high-value landing and information pages
   const staticRoutes: MetadataRoute.Sitemap = [
     {
       url: `${baseUrl}`,
@@ -70,22 +82,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  // 2. Dynamic laundry house profile routes
-  let houseRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const pageData = await getCustomerHousesData({});
-    if (pageData && Array.isArray(pageData.houses)) {
-      houseRoutes = pageData.houses.map((house) => ({
-        url: `${baseUrl}/houses/${house.slug}`,
-        lastModified: now,
-        changeFrequency: "daily" as const,
-        priority: 0.8,
-      }));
-    }
-  } catch (error) {
-    console.error("[sitemap] Failed to fetch dynamic houses for sitemap:", error);
-  }
+  const houseRoutes: MetadataRoute.Sitemap = houseSlugs.map((slug) => ({
+    url: `${baseUrl}/houses/${slug}`,
+    lastModified: now,
+    changeFrequency: "daily" as const,
+    priority: 0.8,
+  }));
 
   return [...staticRoutes, ...houseRoutes];
 }
-

@@ -109,6 +109,7 @@ export function MapHousePreview({
 
         <Link
           href={`/houses/${targetSlug}`}
+          prefetch={true}
           className="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary text-white text-xs font-bold hover:bg-primary-hover shadow-2xs transition"
         >
           <span>{t("selectHouse")}</span>

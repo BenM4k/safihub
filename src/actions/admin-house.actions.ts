@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/services/auth";
 import { err, type Result } from "@/lib/result";
@@ -87,7 +87,7 @@ export async function createHouseAction(formData: FormData): Promise<Result<unkn
 
   const res = await createAdminHouse(parsed.data);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
+    updateTag(CACHE_TAGS.housesList);
     revalidatePath("/admin/houses");
   }
   return res;
@@ -140,8 +140,8 @@ export async function updateHouseProfileAction(
   const res = await updateAdminHouseProfile(validatedHouseId, updateData);
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(validatedHouseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(validatedHouseId));
     revalidatePath(`/admin/houses/${validatedHouseId}`);
     revalidatePath("/admin/houses");
   }
@@ -188,8 +188,8 @@ export async function toggleHouseActiveStatusAction(params: {
   });
 
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(parsed.data.houseId));
     revalidatePath("/admin/houses");
     revalidatePath(`/admin/houses/${parsed.data.houseId}`);
   }
@@ -270,8 +270,8 @@ export async function updateHouseHoursAction(
 
   const res = await updateAdminHouseHours(parsed.data.houseId, parsed.data.hours);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(parsed.data.houseId));
     revalidatePath(`/admin/houses/${parsed.data.houseId}`);
   }
   return res;
@@ -294,8 +294,8 @@ export async function addHouseClosureAction(formData: FormData): Promise<Result<
 
   const res = await addAdminHouseClosure(parsed.data);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(parsed.data.houseId));
     revalidatePath(`/admin/houses/${parsed.data.houseId}`);
   }
   return res;
@@ -315,8 +315,8 @@ export async function removeHouseClosureAction(
 
   const res = await removeAdminHouseClosure(parsed.data.closureId);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(parsed.data.houseId));
     revalidatePath(`/admin/houses/${parsed.data.houseId}`);
   }
   return res;
@@ -342,8 +342,8 @@ export async function addHouseExclusionAction(formData: FormData): Promise<Resul
 
   const res = await addAdminHouseExclusion(parsed.data);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(parsed.data.houseId));
     revalidatePath(`/admin/houses/${parsed.data.houseId}`);
   }
   return res;
@@ -363,8 +363,8 @@ export async function removeHouseExclusionAction(
 
   const res = await removeAdminHouseExclusion(parsed.data.exclusionId);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(parsed.data.houseId));
     revalidatePath(`/admin/houses/${parsed.data.houseId}`);
   }
   return res;
@@ -385,8 +385,8 @@ export async function toggleHouseCoverageAction(
 
   const res = await toggleAdminHouseCoverage(parsed.data);
   if (res.ok) {
-    revalidateTag(CACHE_TAGS.housesList, "max");
-    revalidateTag(CACHE_TAGS.house(parsed.data.houseId), "max");
+    updateTag(CACHE_TAGS.housesList);
+    updateTag(CACHE_TAGS.house(parsed.data.houseId));
     revalidatePath(`/admin/houses/${parsed.data.houseId}`);
   }
   return res;

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { getLocale, getTranslations } from "next-intl/server";
 import { SessionNavbar } from "@/components/home/header/session-navbar";
 import { Footer } from "@/components/home/footer/footer";
@@ -18,7 +19,7 @@ import {
 } from "@/lib/faq-data";
 import { constructMetadata } from "@/lib/seo";
 import { createBreadcrumbJsonLd, createFaqJsonLd } from "@/lib/json-ld";
-import { DEFAULT_LOCALE, isValidLocale } from "@/i18n/config";
+import { DEFAULT_LOCALE, isValidLocale, type AppLocale } from "@/i18n/config";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [rawLocale, t] = await Promise.all([
@@ -34,8 +35,10 @@ export async function generateMetadata(): Promise<Metadata> {
   });
 }
 
-async function FaqPageContent() {
-  const t = await getTranslations("faq");
+async function getCachedFaqPageData(locale: AppLocale) {
+  "use cache";
+  cacheLife("staticContent");
+  const t = await getTranslations({ locale, namespace: "faq" });
 
   const items: LocalizedFaqItem[] = FAQ_ITEMS_META.map((meta) => ({
     id: meta.id,
@@ -64,47 +67,69 @@ async function FaqPageContent() {
     { name: t("page.breadcrumbFaq"), path: "/faq" },
   ]);
 
+  return {
+    items,
+    categories,
+    faqJsonLd,
+    breadcrumbsJsonLd,
+    badge: t("page.badge"),
+    breadcrumbHome: t("page.breadcrumbHome"),
+    breadcrumbFaq: t("page.breadcrumbFaq"),
+    title: t("title"),
+    subtitle: t("subtitle"),
+    quickLinksTitle: t("page.quickLinksTitle"),
+    quickLinks: [
+      {
+        href: "/houses",
+        title: t("page.quickLinkHousesTitle"),
+        description: t("page.quickLinkHousesDesc"),
+        icon: "houses" as const,
+      },
+      {
+        href: "/coverage",
+        title: t("page.quickLinkCoverageTitle"),
+        description: t("page.quickLinkCoverageDesc"),
+        icon: "coverage" as const,
+      },
+      {
+        href: "/track",
+        title: t("page.quickLinkTrackTitle"),
+        description: t("page.quickLinkTrackDesc"),
+        icon: "track" as const,
+      },
+    ],
+  };
+}
+
+async function FaqPageContent() {
+  const rawLocale = await getLocale();
+  const locale = isValidLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const data = await getCachedFaqPageData(locale);
+
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(data.breadcrumbsJsonLd),
+        }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(data.faqJsonLd) }}
       />
       <div className="container-page flex flex-col items-center animate-enter">
         <FaqPageHero
-          badge={t("page.badge")}
-          breadcrumbHome={t("page.breadcrumbHome")}
-          breadcrumbFaq={t("page.breadcrumbFaq")}
-          title={t("title")}
-          subtitle={t("subtitle")}
+          badge={data.badge}
+          breadcrumbHome={data.breadcrumbHome}
+          breadcrumbFaq={data.breadcrumbFaq}
+          title={data.title}
+          subtitle={data.subtitle}
         />
-        <FaqExplorer items={items} categories={categories} />
+        <FaqExplorer items={data.items} categories={data.categories} />
         <FaqQuickLinks
-          title={t("page.quickLinksTitle")}
-          links={[
-            {
-              href: "/houses",
-              title: t("page.quickLinkHousesTitle"),
-              description: t("page.quickLinkHousesDesc"),
-              icon: "houses",
-            },
-            {
-              href: "/coverage",
-              title: t("page.quickLinkCoverageTitle"),
-              description: t("page.quickLinkCoverageDesc"),
-              icon: "coverage",
-            },
-            {
-              href: "/track",
-              title: t("page.quickLinkTrackTitle"),
-              description: t("page.quickLinkTrackDesc"),
-              icon: "track",
-            },
-          ]}
+          title={data.quickLinksTitle}
+          links={data.quickLinks}
         />
         <FaqContactBanner />
       </div>

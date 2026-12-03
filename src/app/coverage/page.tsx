@@ -10,6 +10,7 @@ import { CoverageRequestForm } from "@/components/coverage/coverage-request-form
 import { Skeleton } from "@/components/ui/skeleton";
 import { constructMetadata } from "@/lib/seo";
 import { createBreadcrumbJsonLd } from "@/lib/json-ld";
+import type { NeighborhoodRecord } from "@/dal";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("coverage.meta");
@@ -24,11 +25,28 @@ interface CoveragePageProps {
   searchParams: Promise<{ neighborhoodId?: string }>;
 }
 
-async function CoverageFormStream({ searchParams }: CoveragePageProps) {
-  const [{ neighborhoodId }, user, neighborhoods] = await Promise.all([
+async function CoverageBreadcrumbsJsonLd() {
+  const tNav = await getTranslations("nav");
+  const breadcrumbsJsonLd = createBreadcrumbJsonLd([
+    { name: tNav("home"), path: "/" },
+    { name: tNav("coverage"), path: "/coverage" },
+  ]);
+
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
+    />
+  );
+}
+
+async function CoverageFormStream({
+  searchParams,
+  neighborhoods,
+}: CoveragePageProps & { neighborhoods: NeighborhoodRecord[] }) {
+  const [{ neighborhoodId }, user] = await Promise.all([
     searchParams,
     getCurrentUser(),
-    getCachedNeighborhoods(),
   ]);
 
   return (
@@ -41,18 +59,13 @@ async function CoverageFormStream({ searchParams }: CoveragePageProps) {
 }
 
 export default async function CoveragePage({ searchParams }: CoveragePageProps) {
-  const tNav = await getTranslations("nav");
-  const breadcrumbsJsonLd = createBreadcrumbJsonLd([
-    { name: tNav("home"), path: "/" },
-    { name: tNav("coverage"), path: "/coverage" },
-  ]);
+  const neighborhoods = await getCachedNeighborhoods();
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbsJsonLd) }}
-      />
+      <Suspense fallback={null}>
+        <CoverageBreadcrumbsJsonLd />
+      </Suspense>
       <SessionNavbar variant="solid" />
       <main className="flex-1 py-12 px-4 sm:px-6 flex items-center justify-center">
         <div className="w-full max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -70,7 +83,10 @@ export default async function CoveragePage({ searchParams }: CoveragePageProps) 
                 </div>
               }
             >
-              <CoverageFormStream searchParams={searchParams} />
+              <CoverageFormStream
+                searchParams={searchParams}
+                neighborhoods={neighborhoods}
+              />
             </Suspense>
           </div>
         </div>
