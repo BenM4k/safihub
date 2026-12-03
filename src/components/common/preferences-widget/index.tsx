@@ -18,7 +18,12 @@ const WidgetPanel = dynamic(
 
 export function PreferencesWidget() {
   const pathname = usePathname() || "";
-  const hasBottomNav = shouldShowCustomerBottomNav(pathname);
+  const hasPortalBottomNav =
+    pathname.startsWith("/partner/") ||
+    pathname.startsWith("/courier") ||
+    pathname.startsWith("/admin");
+  const hasBottomNav =
+    shouldShowCustomerBottomNav(pathname) || hasPortalBottomNav;
   const t = useTranslations("preferences");
   const currentLocale = useLocale() as AppLocale;
   const [isOpen, setIsOpen] = useState(false);

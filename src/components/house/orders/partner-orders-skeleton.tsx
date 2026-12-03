@@ -119,16 +119,22 @@ export function PartnerOrdersTabsSkeleton() {
   );
 }
 
-export function PartnerOrdersPageSkeleton() {
+export function PartnerOrdersPageSkeleton({
+  hideHeader = false,
+}: {
+  hideHeader?: boolean;
+} = {}) {
   return (
     <div className="space-y-6 sm:space-y-8 font-sans">
       {/* Page Header Skeleton */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-5">
-        <div className="space-y-1.5">
-          <Skeleton className="h-8 sm:h-9 w-48 sm:w-60 rounded-lg" />
-          <Skeleton className="h-4 w-64 sm:w-80 rounded-md" />
+      {!hideHeader && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-5">
+          <div className="space-y-1.5">
+            <Skeleton className="h-8 sm:h-9 w-48 sm:w-60 rounded-lg" />
+            <Skeleton className="h-4 w-64 sm:w-80 rounded-md" />
+          </div>
         </div>
-      </div>
+      )}
 
       <PartnerOrdersTabsSkeleton />
 
