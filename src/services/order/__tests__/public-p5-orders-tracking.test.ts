@@ -22,6 +22,7 @@ const {
 
 vi.mock("@/dal", () => ({
   getOrderById: mockGetOrderById,
+  getOrderByIdempotencyKey: vi.fn(),
   updateOrderDeliverySlot: mockUpdateOrderDeliverySlot,
   createDisputeTransaction: mockCreateDisputeTransaction,
   getOrderItems: mockGetOrderItems,

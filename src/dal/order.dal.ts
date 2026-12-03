@@ -412,6 +412,34 @@ export async function getOrdersForFilteredExport(
     .limit(maxLimit);
 }
 
+/**
+ * Finds an existing order by idempotency key so guest checkout retries keep
+ * a stable customerId even if phone-to-account resolution changes between retries.
+ */
+export async function getOrderByIdempotencyKey(
+  idempotencyKey: string,
+): Promise<{
+  id: string;
+  code: string;
+  trackingToken: string;
+  customerId: string;
+  contactPhone: string;
+} | null> {
+  const [row] = await db
+    .select({
+      id: schema.orders.id,
+      code: schema.orders.code,
+      trackingToken: schema.orders.trackingToken,
+      customerId: schema.orders.customerId,
+      contactPhone: schema.orders.contactPhone,
+    })
+    .from(schema.orders)
+    .where(eq(schema.orders.idempotencyKey, idempotencyKey))
+    .limit(1);
+
+  return row ?? null;
+}
+
 export async function getOrderById(
   orderId: string,
 ): Promise<OrderDetailRecord | null> {

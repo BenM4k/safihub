@@ -23,6 +23,7 @@ const mocks = vi.hoisted(() => ({
   buildSlotAvailabilityContext: vi.fn(),
   insertOrderWithDetails: vi.fn(),
   getOrderById: vi.fn(),
+  getOrderByIdempotencyKey: vi.fn(),
   getUserById: vi.fn(),
   findCustomerByNationalPhone: vi.fn(),
   queueEmailNotification: vi.fn(),
@@ -40,6 +41,8 @@ vi.mock("@/dal", () => ({
   insertOrderWithDetails: (...args: unknown[]) =>
     mocks.insertOrderWithDetails(...args),
   getOrderById: (...args: unknown[]) => mocks.getOrderById(...args),
+  getOrderByIdempotencyKey: (...args: unknown[]) =>
+    mocks.getOrderByIdempotencyKey(...args),
   getUserById: (...args: unknown[]) => mocks.getUserById(...args),
   findCustomerByNationalPhone: (...args: unknown[]) =>
     mocks.findCustomerByNationalPhone(...args),
@@ -186,6 +189,9 @@ const VALID_SLOT = {
 describe("Public Phase 4 Cart & Checkout Hardening", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.getOrderByIdempotencyKey.mockReset();
+    mocks.getOrderByIdempotencyKey.mockResolvedValue(null);
+    mocks.findCustomerByNationalPhone.mockReset();
     mocks.findCustomerByNationalPhone.mockResolvedValue(null);
     mocks.trackOrderPlaced.mockResolvedValue(undefined);
     mocks.queueEmailNotification.mockResolvedValue({ success: true });
@@ -634,6 +640,168 @@ describe("Public Phase 4 Cart & Checkout Hardening", () => {
         },
       });
       expect(mocks.insertOrderWithDetails).not.toHaveBeenCalled();
+    });
+
+    it("reuses prior guest customerId on retry even if phone now matches a newly registered user", async () => {
+      const idemKey = "88888888-8888-4888-8888-222222222222";
+      const createdGuestId = deriveDeterministicGuestId("0998887766", idemKey);
+      mocks.getOrderByIdempotencyKey.mockResolvedValueOnce({
+        id: "existing-guest-order",
+        code: "ORD-20260615-4444",
+        trackingToken: "tok-retry-guest",
+        customerId: createdGuestId,
+        contactPhone: "0998887766",
+      });
+      mocks.findCustomerByNationalPhone.mockResolvedValueOnce({
+        id: "usr_registered_new",
+        name: "Amina New",
+        isGuest: false,
+      });
+      mocks.buildOrderValidationContext.mockResolvedValueOnce(
+        makeBaseContext({
+          existingOrders: [
+            {
+              id: "existing-guest-order",
+              code: "ORD-20260615-4444",
+              trackingToken: "tok-retry-guest",
+              customerId: createdGuestId,
+              idempotencyKey: idemKey,
+            },
+          ],
+        })
+      );
+
+      const res = await placeCustomerOrder({
+        idempotencyKey: idemKey,
+        houseId: HOUSE_ID,
+        customerNeighborhoodId: NEIGH_ID,
+        landmark: "Avenue Lumumba 55",
+        contactPhone: "0998887766",
+        guestProfile: { name: "Amina", phone: "0998887766" },
+        pickupSlot: VALID_SLOT,
+        items: [
+          {
+            houseItemId: HOUSE_ITEM_ID,
+            serviceId: SERVICE_ID,
+            itemId: ITEM_ID,
+            fabricId: FABRIC_ID,
+            quantity: 2,
+            expectedUnitPrice: 3500,
+          },
+        ],
+      });
+
+      expect(res).toEqual({
+        ok: true,
+        value: {
+          orderId: "existing-guest-order",
+          code: "ORD-20260615-4444",
+          trackingToken: "tok-retry-guest",
+        },
+      });
+      expect(mocks.findCustomerByNationalPhone).not.toHaveBeenCalled();
+      expect(mocks.insertOrderWithDetails).not.toHaveBeenCalled();
+    });
+
+    it("reuses prior matched customerId on retry even if phone lookup later returns null", async () => {
+      const idemKey = "99999999-9999-4999-8999-333333333333";
+      mocks.getOrderByIdempotencyKey.mockResolvedValueOnce({
+        id: "existing-matched-order",
+        code: "ORD-20260615-5555",
+        trackingToken: "tok-retry-matched",
+        customerId: "usr_registered_99",
+        contactPhone: "+243 99 123 4567",
+      });
+      mocks.findCustomerByNationalPhone.mockResolvedValueOnce(null);
+      mocks.buildOrderValidationContext.mockResolvedValueOnce(
+        makeBaseContext({
+          existingOrders: [
+            {
+              id: "existing-matched-order",
+              code: "ORD-20260615-5555",
+              trackingToken: "tok-retry-matched",
+              customerId: "usr_registered_99",
+              idempotencyKey: idemKey,
+            },
+          ],
+        })
+      );
+
+      const res = await placeCustomerOrder({
+        idempotencyKey: idemKey,
+        houseId: HOUSE_ID,
+        customerNeighborhoodId: NEIGH_ID,
+        landmark: "Avenue Lumumba 50",
+        contactPhone: "0991234567",
+        guestProfile: { name: "", phone: "0991234567" },
+        pickupSlot: VALID_SLOT,
+        items: [
+          {
+            houseItemId: HOUSE_ITEM_ID,
+            serviceId: SERVICE_ID,
+            itemId: ITEM_ID,
+            fabricId: FABRIC_ID,
+            quantity: 2,
+            expectedUnitPrice: 3500,
+          },
+        ],
+      });
+
+      expect(res).toEqual({
+        ok: true,
+        value: {
+          orderId: "existing-matched-order",
+          code: "ORD-20260615-5555",
+          trackingToken: "tok-retry-matched",
+        },
+      });
+      expect(mocks.findCustomerByNationalPhone).not.toHaveBeenCalled();
+      expect(mocks.insertOrderWithDetails).not.toHaveBeenCalled();
+    });
+
+    it("does not reuse an order with the same idempotencyKey when both customerId and phone differ", async () => {
+      const idemKey = "aaaaaaaa-aaaa-4aaa-8aaa-444444444444";
+      mocks.getOrderByIdempotencyKey.mockResolvedValueOnce({
+        id: "other-customer-order",
+        code: "ORD-20260615-6666",
+        trackingToken: "tok-other",
+        customerId: "usr_someone_else",
+        contactPhone: "0810000000",
+      });
+      mocks.findCustomerByNationalPhone.mockResolvedValueOnce(null);
+      mocks.buildOrderValidationContext.mockResolvedValueOnce(makeBaseContext());
+      mocks.insertOrderWithDetails.mockResolvedValueOnce({
+        orderId: "new-guest-order",
+        code: "ORD-20260615-7777",
+        trackingToken: "tok-new-guest",
+        wasDuplicate: false,
+      });
+
+      const expectedGuestId = deriveDeterministicGuestId("0998887766", idemKey);
+      const res = await placeCustomerOrder({
+        idempotencyKey: idemKey,
+        houseId: HOUSE_ID,
+        customerNeighborhoodId: NEIGH_ID,
+        landmark: "Avenue Lumumba 55",
+        contactPhone: "0998887766",
+        guestProfile: { name: "Amina", phone: "0998887766" },
+        pickupSlot: VALID_SLOT,
+        items: [
+          {
+            houseItemId: HOUSE_ITEM_ID,
+            serviceId: SERVICE_ID,
+            itemId: ITEM_ID,
+            fabricId: FABRIC_ID,
+            quantity: 2,
+            expectedUnitPrice: 3500,
+          },
+        ],
+      });
+
+      expect(res.ok).toBe(true);
+      expect(mocks.findCustomerByNationalPhone).toHaveBeenCalledWith("998887766");
+      const insertArgs = mocks.insertOrderWithDetails.mock.calls[0]?.[0];
+      expect(insertArgs.order.customerId).toBe(expectedGuestId);
     });
   });
 });

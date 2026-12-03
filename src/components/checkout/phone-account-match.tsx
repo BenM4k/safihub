@@ -30,7 +30,7 @@ export function PhoneAccountMatch({ match }: PhoneAccountMatchProps) {
       )}
 
       {match.status === "matched" && (
-        <Alert variant="success" className="mt-1.5 py-2.5 px-3 text-xs">
+        <Alert variant="success" role="status" className="mt-1.5 py-2.5 px-3 text-xs">
           <UserCheck className="size-4" aria-hidden="true" />
           <AlertDescription className="text-xs">
             {match.firstName

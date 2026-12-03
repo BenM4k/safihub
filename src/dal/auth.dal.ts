@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gt, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { db, schema } from "./db";
 import { ok, err, type Result } from "@/lib/result";
 import { sanitizeServiceError } from "@/lib/service-errors";
@@ -72,6 +72,13 @@ export async function findCustomerByNationalPhone(
     return null;
   }
 
+  const normalizedCandidates = [
+    nationalDigits,
+    `0${nationalDigits}`,
+    `243${nationalDigits}`,
+    `00243${nationalDigits}`,
+  ];
+
   const [row] = await db
     .select({
       id: schema.user.id,
@@ -81,7 +88,11 @@ export async function findCustomerByNationalPhone(
     .from(schema.user)
     .where(
       and(
-        sql`right(regexp_replace(${schema.user.contactPhone}, '\\D', '', 'g'), 9) = ${nationalDigits}`,
+        isNotNull(schema.user.contactPhone),
+        inArray(
+          sql<string>`regexp_replace(${schema.user.contactPhone}, '\\D', '', 'g')`,
+          normalizedCandidates,
+        ),
         eq(schema.user.role, "customer"),
         notInArray(schema.user.status, ["merged", "blocked"]),
         or(isNull(schema.user.banned), eq(schema.user.banned, false)),
